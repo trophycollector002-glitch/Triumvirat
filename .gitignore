@@ -1,0 +1,61 @@
+# ==========================================
+# Agents & Skills (externes)
+# ==========================================
+.agents/
+
+# ==========================================
+# Godot 4.x
+# ==========================================
+# Dossier de cache, d'importation et de métadonnées interne de Godot 4
+.godot/
+
+# Fichiers de traduction générés
+*.translation
+
+# ==========================================
+# Exports & Builds
+# ==========================================
+# Dossiers usuels de build / export
+build/
+builds/
+export/
+exports/
+dist/
+
+# Préférences d'export (décommenter si le fichier contient des clés/certificats privés)
+# export_presets.cfg
+
+# ==========================================
+# Godot C# / .NET (si utilisé)
+# ==========================================
+.mono/
+data_*/
+mono_crash.*.json
+[Bb]in/
+[Oo]bj/
+*.csproj
+*.sln
+
+# ==========================================
+# Fichiers temporaires & crash logs
+# ==========================================
+*.tmp
+*.log
+crash.*.log
+
+# ==========================================
+# IDEs & Éditeurs de code
+# ==========================================
+.vscode/
+.idea/
+*.suo
+*.user
+*.userprefs
+
+# ==========================================
+# Fichiers Système / OS
+# ==========================================
+.DS_Store
+Thumbs.db
+ehthumbs.db
+[Dd]esktop.ini
