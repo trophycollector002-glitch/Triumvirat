@@ -1,0 +1,95 @@
+name: Triumvirat CI
+
+on:
+  push:
+    branches:
+      - develop
+  pull_request:
+    branches:
+      - develop
+      - master
+  workflow_dispatch:
+    inputs:
+      build_executable:
+        description: "Generate and upload standalone Windows playtest executable"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Automated Validation
+    runs-on: windows-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: "pip"
+
+      - name: Install Python Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install Pillow
+
+      - name: Download and Cache Godot Engine 4.7.2
+        id: setup-godot
+        shell: pwsh
+        run: |
+          $godotVersion = "4.7.2-stable"
+          $godotZip = "$env:RUNNER_TEMP\godot.zip"
+          $godotDir = "$env:RUNNER_TEMP\godot"
+          $url = "https://github.com/godotengine/godot-builds/releases/download/$godotVersion/Godot_v${godotVersion}_win64.exe.zip"
+
+          Write-Host "Downloading Godot $godotVersion from $url..."
+          Invoke-WebRequest -Uri $url -OutFile $godotZip
+          Expand-Archive -Path $godotZip -DestinationPath $godotDir -Force
+
+          $exe = Get-ChildItem -Path $godotDir -Filter "*win64*.exe" | Select-Object -First 1 -ExpandProperty FullName
+          Write-Host "Resolved Godot executable: $exe"
+          echo "GODOT_BIN=$exe" >> $env:GITHUB_ENV
+
+      - name: Run Unified Validation Suite
+        shell: pwsh
+        run: |
+          powershell -ExecutionPolicy Bypass -File .\tools\validation\validate.ps1 -GodotPath $env:GODOT_BIN
+
+      - name: Setup Export Templates (Manual Build Dispatch)
+        if: ${{ github.event.inputs.build_executable == 'true' }}
+        shell: pwsh
+        run: |
+          $godotVersion = "4.7.2-stable"
+          $tpzUrl = "https://github.com/godotengine/godot-builds/releases/download/$godotVersion/Godot_v${godotVersion}_export_templates.tpz"
+          $tpzZip = "$env:RUNNER_TEMP\templates.zip"
+          $tpzExtract = "$env:RUNNER_TEMP\templates"
+          $targetDir = "$env:APPDATA\Godot\export_templates\4.7.2.stable"
+
+          Write-Host "Downloading Godot export templates from $tpzUrl..."
+          Invoke-WebRequest -Uri $tpzUrl -OutFile $tpzZip
+          Expand-Archive -Path $tpzZip -DestinationPath $tpzExtract -Force
+
+          New-Item -ItemType Directory -Path $targetDir -Force | Out-Null
+          Copy-Item -Path "$tpzExtract\templates\*" -Destination $targetDir -Recurse -Force
+          Write-Host "Export templates installed to $targetDir"
+
+      - name: Build Windows Playtest Executable (Manual Build Dispatch)
+        if: ${{ github.event.inputs.build_executable == 'true' }}
+        shell: pwsh
+        run: |
+          powershell -ExecutionPolicy Bypass -File .\tools\build\build_windows.ps1 -GodotPath $env:GODOT_BIN
+
+      - name: Upload Windows Playtest Artifact
+        if: ${{ github.event.inputs.build_executable == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: Triumvirat-Windows-Playtest
+          path: build/windows/
+          retention-days: 14

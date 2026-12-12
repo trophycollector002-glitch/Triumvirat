@@ -5,14 +5,14 @@
 ## Current Status & Build Availability
 
 - **Project Phase**: Initialization (`I00 — Project Foundation`).
-- **Playable Build**: **None currently available**. The project is in active initial setup; the permanent Windows playtest executable pipeline (`build/windows/Triumvirat.exe`, D022) is scheduled for `I00-P05`.
+- **Playable Build**: **Available**. Standalone Windows playtest executable delivered at `build/windows/Triumvirat.exe` (104.22 MB, Full HD 1920x1080, D022). Generated via `tools/build/build_windows.ps1`.
 
 ## Technology Baseline
 
 - **Game Engine**: Godot 4.7.2-stable (GL Compatibility renderer)
 - **Reference Resolution**: 1920 × 1080 (16:9 Full HD, D021)
 - **Language**: Typed GDScript
-- **Target Platform**: Windows Desktop (initial release target)
+- **Target Platform**: Windows Desktop (standalone x86_64 executable)
 - **Version Control & Repository**: Git / GitHub
 
 ## Development & Collaboration Workflow
@@ -37,6 +37,7 @@ The project is developed collaboratively following an agile, gameplay-focused li
   - [docs/vision.md](docs/vision.md) — Confirmed game vision, core principles, and unresolved design topics.
   - [docs/decisions.md](docs/decisions.md) — Register of approved architectural and design decisions (D001–D022).
   - [docs/technical/validation.md](docs/technical/validation.md) — Unified validation suite (`validate.ps1`) and testing guide.
+  - [docs/technical/build-and-export.md](docs/technical/build-and-export.md) — Windows build pipeline (`build_windows.ps1`) & export guide.
   - [docs/technical/ai-tooling.md](docs/technical/ai-tooling.md) — Progressive context loading & AI tooling integration.
   - [docs/technical/development-environment.md](docs/technical/development-environment.md) — Setup guide, diagnostic tooling & external skills.
 - **Art Direction & Pipeline**:
@@ -50,11 +51,12 @@ The project is developed collaboratively following an agile, gameplay-focused li
 ## Repository Organization
 
 ```text
+├── export_presets.cfg       # Version-controlled Godot export configuration
 ├── project.godot            # Root Godot 4.7 project configuration
 ├── src/                     # Source code (core logic, scenes, UI, data)
 ├── assets/                  # Artwork, fonts, UI, audio assets
 ├── tests/                   # Headless GDScript and asset unit test suites
-├── tools/                   # Automation scripts (validation, environment, assets)
+├── tools/                   # Automation scripts (build, validation, environment, assets)
 ├── docs/                    # Architecture, technical guides, iteration docs
 ├── AGENTS.md                # AI agent instructions
 ├── README.md                # Repository entry point

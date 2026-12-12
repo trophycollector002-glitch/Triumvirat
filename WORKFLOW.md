@@ -69,10 +69,11 @@ GitHub serves as the single persistent, authoritative source of truth for:
 8. **Commit and push for repository review**: Stage changes on `develop` for review.
 9. **Review the implementation**: ChatGPT and owner inspect diffs and test logs.
 10. **Correct identified issues**: Execute corrective prompts (`-FZZ`) if flaws are detected.
-11. **Perform owner playtesting**: Owner validates gameplay directly.
-12. **Approve the iteration**: Formal owner sign-off.
-13. **Prepare the release**: Tagging, changelog update, and standalone build creation.
-14. **Adjust the roadmap**: Incorporate playtest feedback into upcoming iterations.
+11. **Deliver Windows playtest executable**: Execute automated build pipeline to deliver updated standalone executable at `build/windows/Triumvirat.exe` (per D022).
+12. **Perform owner playtesting**: Owner validates player experience directly using the standalone executable.
+13. **Approve the iteration**: Formal owner sign-off.
+14. **Prepare the release**: Official release packaging, tagging, and distribution preparation upon explicit owner approval.
+15. **Adjust the roadmap**: Incorporate playtest feedback into upcoming iterations.
 
 ---
 

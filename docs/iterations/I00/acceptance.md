@@ -18,7 +18,7 @@ The complete foundation iteration `I00` will be considered complete and ready fo
 8. **Windows Export Operational**: A functional Windows desktop executable can be built through headless export.
 9. **Readiness for Gameplay**: The repository structure is ready for the first gameplay prototype in `I01`.
 
-> **Status Notice**: The conditions above represent the **future completion criteria** for the entire `I00` iteration. They are not yet fully satisfied at this stage of initialization.
+> **Status Notice**: Conditions 1 through 8 are currently satisfied. Condition 9 will be formally proven in iteration closure task `I00-VAL01`.
 
 ---
 
@@ -29,8 +29,8 @@ The complete foundation iteration `I00` will be considered complete and ready fo
 | **`I00-P01`** | Governance, AI workflow & documentation | **Yes** (Reviewed by ChatGPT project) | **Reviewed** |
 | **`I00-P02`** | Shared skills, dependency inventory and AI tooling | **Yes** (Reviewed by ChatGPT project) | **Reviewed** |
 | **`I00-P03`** | Minimal Godot project initialization | **Yes** (Reviewed by ChatGPT project) | **Reviewed** |
-| **`I00-P04`** | Automated testing & validation tooling | **Yes** (Verified against P04 acceptance checklist) | **Implemented (Pending Review)** |
-| `I00-P05` | Windows export & CI | Pending | Planned |
+| **`I00-P04`** | Automated testing & validation tooling | **Yes** (Reviewed by ChatGPT project) | **Reviewed** |
+| **`I00-P05`** | Windows export & CI | **Yes** (Verified against P05 acceptance checklist) | **Implemented (Pending Review)** |
 | `I00-VAL01` | Foundation validation | Pending | Planned |
 
 ---
@@ -51,29 +51,35 @@ Task `I00-P03` has been formally reviewed and approved by the ChatGPT project. R
 ---
 
 ## Task I00-P04 Acceptance Verification
+Task `I00-P04` has been formally reviewed and approved by the ChatGPT project. Review observations R01–R08 were addressed in I00-P05.
 
-Task `I00-P04` was validated against its specific acceptance criteria:
-- [x] I00-P03 marked as reviewed in operational documentation.
-- [x] Review observations addressed:
-  - R01: `skills-lock.json` hash semantics and upstream tracking limitation explicitly documented in `docs/technical/development-environment.md`.
-  - R02: Strict Godot reference version checking (`4.7.2.stable.official.ed1daf0bf`) enforced in `tools/environment/doctor.ps1`.
-- [x] Single Full HD reference resolution (1920 × 1080, 16:9) approved and recorded as decision `D021`.
-- [x] `project.godot` configured with `viewport_width=1920`, `viewport_height=1080`, `canvas_items` mode, `keep` aspect ratio.
-- [x] Permanent Windows playtest executable policy (`build/windows/Triumvirat.exe`) approved and recorded as decision `D022`.
-- [x] Iteration workflow and definition of done updated in `WORKFLOW.md` and `AGENTS.md`.
-- [x] Native headless GDScript test runner created (`tests/test_runner.gd`) without external dependencies.
-- [x] Initial project test coverage implemented and passing (6 tests, 19 assertions):
-  - Viewport resolution is 1920x1080.
-  - Stretch mode is canvas_items, aspect is keep, resizable is true.
-  - Renderer is gl_compatibility.
-  - Default texture filter is Nearest (0).
-  - Main scene resource exists, loads, and instantiates cleanly.
-  - Required scene nodes exist and technical test pattern dimensions/filter are verified.
-- [x] Test failure detection empirically verified (runner reports expected vs actual and exits with code 1).
-- [x] Python/Pillow graphical asset validation tool implemented (`tools/assets/validate_assets.py`).
-- [x] Asset validator automated test suite implemented and passing (10/10 tests in `tests/test_validate_assets.py`).
-- [x] Unified validation command created (`tools/validation/validate.ps1`) orchestrating all checks.
-- [x] Exit codes verified: 0 on success, 1 on failure.
-- [x] Startup scene updated to dynamic engine info (no obsolete hardcoded 1280x720).
-- [x] No premature gameplay or production assets introduced.
+---
+
+## Task I00-P05 Acceptance Verification
+
+Task `I00-P05` was validated against its specific acceptance criteria:
+- [x] I00-P04 review corrections addressed:
+  - R01: Python bytecode untracked and `.gitignore` updated for `__pycache__/` and `*.pyc`.
+  - R02: `tests/test_main_scene.gd` tests true SceneTree lifecycle (`add_child` to active tree, no manual `_ready()`, texture non-null assert, clean cleanup).
+  - R03: `tests/test_runner.gd` enforces TestCase contract, fails on 0-assertion tests, fresh isolated test instances, fails on 0 discovered tests.
+  - R04: `tools/validation/validate.ps1` preserves actionable diagnostics on failures, avoids unconditional suppression.
+  - R05: Bounded execution and timeout enforcement integrated (`Run-ProcessWithTimeout`).
+  - R06: `tile` profile in `tools/assets/validate_assets.py` strictly enforces 32-bit RGBA (rejects `LA` and indexed transparency; 12 unit tests passing).
+  - R07: Shared executable discovery consolidated in `tools/common/discovery.ps1`, explicit invalid paths cause immediate failure.
+  - R08: `WORKFLOW.md` iteration lifecycle updated to require standalone executable delivery before owner playtesting (D022).
+- [x] Full automated validation succeeds via `tools/validation/validate.ps1` (7/7 steps passed).
+- [x] Godot 4.7.2 engine and matching release export templates verified in `%APPDATA%\Godot\export_templates\4.7.2.stable\`.
+- [x] Version-controlled Windows export preset created in `export_presets.cfg` (`Windows Desktop`).
+- [x] Reusable Windows build script implemented (`tools/build/build_windows.ps1`).
+- [x] Standalone Windows executable generated at canonical path `build/windows/Triumvirat.exe` (104.22 MB, embedded PCK).
+- [x] Exported executable passes independent headless smoke test (`--headless --quit-after 30`) and graphical execution.
+- [x] Repeated builds reuse the same canonical location.
+- [x] Failed builds preserve previous functional executable (verified via exclusive file lock test).
+- [x] Build provenance accurately recorded in `build/windows/build-info.json`.
+- [x] Unique Full HD reference resolution (1920 × 1080) preserved.
+- [x] Minimal GitHub Actions CI workflow configured (`.github/workflows/validate.yml`).
+- [x] CI status honestly reported: local validation passes; remote execution pending first push of workflow.
+- [x] Generated binaries and caches excluded from Git (`build/`, `__pycache__/`).
+- [x] Operational documentation updated (`build-and-export.md`, `STATUS.md`, `CHANGELOG.md`, `README.md`, `WORKFLOW.md`).
+- [x] No gameplay mechanics or production art assets introduced.
 - [x] Git diff whitespace and repository hygiene clean (`git diff --check`).

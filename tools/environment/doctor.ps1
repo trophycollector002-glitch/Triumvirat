@@ -26,59 +26,15 @@ param(
 
 Set-StrictMode -Off
 
+. (Join-Path $PSScriptRoot "..\common\discovery.ps1")
+
 function Run-CommandWithTimeout {
     param(
         [string]$Command,
         [string]$Arguments = "",
         [int]$TimeoutSeconds = 5
     )
-    try {
-        $pinfo = New-Object System.Diagnostics.ProcessStartInfo
-        $pinfo.RedirectStandardOutput = $true
-        $pinfo.RedirectStandardError = $true
-        $pinfo.UseShellExecute = $false
-        $pinfo.CreateNoWindow = $true
-
-        if ($Command -match '\.ps1$') {
-            $pinfo.FileName = "powershell.exe"
-            $pinfo.Arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$Command`" $Arguments"
-        } elseif ($Command -match '\.(cmd|bat)$' -or ($Command -notmatch '\.exe$' -and (Test-Path $Command -PathType Leaf))) {
-            $pinfo.FileName = "cmd.exe"
-            $pinfo.Arguments = "/c call `"$Command`" $Arguments"
-        } elseif ($Command -match '^(npm|npx|gemini|codex)$') {
-            $pinfo.FileName = "cmd.exe"
-            $pinfo.Arguments = "/c $Command $Arguments"
-        } else {
-            $pinfo.FileName = $Command
-            $pinfo.Arguments = $Arguments
-        }
-
-        $proc = New-Object System.Diagnostics.Process
-        $proc.StartInfo = $pinfo
-        if (-not $proc.Start()) {
-            return @{ Success = $false; Output = ""; ExitCode = -1 }
-        }
-
-        $stdoutTask = $proc.StandardOutput.ReadToEndAsync()
-        $stderrTask = $proc.StandardError.ReadToEndAsync()
-
-        if ($proc.WaitForExit($TimeoutSeconds * 1000)) {
-            $output = $stdoutTask.Result.Trim()
-            if ([string]::IsNullOrWhiteSpace($output)) {
-                $output = $stderrTask.Result.Trim()
-            }
-            return @{
-                Success = ($proc.ExitCode -eq 0)
-                Output = $output
-                ExitCode = $proc.ExitCode
-            }
-        } else {
-            try { $proc.Kill() } catch {}
-            return @{ Success = $false; Output = "Timeout after ${TimeoutSeconds}s"; ExitCode = -2 }
-        }
-    } catch {
-        return @{ Success = $false; Output = $_.Exception.Message; ExitCode = -1 }
-    }
+    return Run-ProcessWithTimeout -Command $Command -Arguments $Arguments -TimeoutSeconds $TimeoutSeconds
 }
 
 function Test-VersionSatisfied {
@@ -391,67 +347,16 @@ if ($codexCmd) {
 # -------------------------------------------------------------
 # 6. Future Engine Phase: Godot 4.x (Required for I00-P03+)
 # -------------------------------------------------------------
-$detectedGodot = $null
-$explicitPathFailed = $false
-$explicitFailureMessage = $null
+$godotRes = Resolve-GodotBinary -ExplicitPath $GodotPath
 
-if (-not [string]::IsNullOrWhiteSpace($GodotPath)) {
-    if (Test-Path $GodotPath) {
-        $detectedGodot = (Resolve-Path $GodotPath).Path
-    } else {
-        $explicitPathFailed = $true
-        $explicitFailureMessage = "Specified Godot path does not exist: $GodotPath"
-    }
-} elseif (-not [string]::IsNullOrWhiteSpace($env:GODOT_BIN) -and (Test-Path $env:GODOT_BIN)) {
-    $detectedGodot = (Resolve-Path $env:GODOT_BIN).Path
-} elseif (-not [string]::IsNullOrWhiteSpace($env:GODOT4_BIN) -and (Test-Path $env:GODOT4_BIN)) {
-    $detectedGodot = (Resolve-Path $env:GODOT4_BIN).Path
-} else {
-    # Check system PATH
-    $gCmd = Get-Command godot.exe, godot4.exe, godot, godot4 -ErrorAction SilentlyContinue | Select-Object -First 1
-    if ($gCmd) {
-        $detectedGodot = $gCmd.Source
-    } else {
-        # Check standard installation locations (generic only, no machine-specific hardcoded paths)
-        $standardLocations = @(
-            "${env:ProgramFiles}\Godot\godot.exe",
-            "${env:ProgramFiles}\Godot\Godot_v4.exe",
-            "${env:ProgramFiles(x86)}\Steam\steamapps\common\Godot Engine\godot.exe",
-            "$env:LOCALAPPDATA\Programs\Godot\godot.exe",
-            "$env:USERPROFILE\scoop\shims\godot.exe",
-            "${env:ProgramData}\chocolatey\bin\godot.exe"
-        )
-        foreach ($loc in $standardLocations) {
-            if (Test-Path $loc) {
-                $detectedGodot = $loc
-                break
-            }
-        }
-    }
-}
-
-if ($explicitPathFailed) {
-    $results["godot4"] = [ordered]@{
-        Category = "Engine (I00-P03+)"
-        Required = $FailOnMissingEngine.IsPresent
-        Status = "Missing"
-        Version = $null
-        Path = $GodotPath
-        Message = $explicitFailureMessage
-    }
-} elseif ($detectedGodot) {
-    $res = Run-CommandWithTimeout -Command $detectedGodot -Arguments "--version"
-    $detectedVer = if ($res.Success) { $res.Output.Trim() } else { $null }
-    $isV4 = ($res.Success -and ($detectedVer -match '^4\.'))
-    $isExactRef = ($res.Success -and ($detectedVer -eq $ExpectedGodotVersion))
+if ($godotRes.Path) {
+    $detectedVer = $godotRes.Version
+    $isExactRef = ($detectedVer -eq $ExpectedGodotVersion)
 
     $status = "OK"
     $msg = $null
 
-    if (-not $res.Success) {
-        $status = "Error"
-        $msg = "Godot binary failed to execute: $($res.Output)"
-    } elseif (-not $isV4) {
+    if (-not $godotRes.IsV4) {
         $status = "VersionMismatch"
         $msg = "Detected Godot version is not 4.x ($detectedVer)"
     } elseif (-not $isExactRef) {
@@ -469,7 +374,7 @@ if ($explicitPathFailed) {
         Required = $FailOnMissingEngine.IsPresent
         Status = $status
         Version = $detectedVer
-        Path = $detectedGodot
+        Path = $godotRes.Path
         Message = $msg
     }
 } else {
@@ -478,8 +383,8 @@ if ($explicitPathFailed) {
         Required = $FailOnMissingEngine.IsPresent
         Status = "Missing"
         Version = $null
-        Path = $null
-        Message = "Godot 4 executable not found. Pass -GodotPath, set GODOT_BIN, or place in PATH."
+        Path = $GodotPath
+        Message = $godotRes.Error
     }
 }
 
@@ -539,7 +444,7 @@ if ($Json) {
     $results | ConvertTo-Json -Depth 4
 } else {
     Write-Host "============================================================" -ForegroundColor Cyan
-    Write-Host "  Triumvirat - Environment Diagnostic Doctor (I00-P04)" -ForegroundColor Cyan
+    Write-Host "  Triumvirat - Environment Diagnostic Doctor (I00-P05)" -ForegroundColor Cyan
     Write-Host "============================================================" -ForegroundColor Cyan
     Write-Host ""
 

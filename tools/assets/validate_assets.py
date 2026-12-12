@@ -49,6 +49,7 @@ def validate_image_file(
     expected_height: Optional[int] = None,
     require_square: bool = False,
     require_alpha: bool = False,
+    strict_rgba: bool = False,
 ) -> AssetValidationResult:
     result = AssetValidationResult(file_path)
 
@@ -73,8 +74,9 @@ def validate_image_file(
             format_name = img.format
             img.verify()
 
-        # Step 2: Open and inspect image details
+        # Step 2: Open and inspect image details with full decode
         with Image.open(file_path) as img:
+            img.load()
             width, height = img.size
             mode = img.mode
 
@@ -98,6 +100,12 @@ def validate_image_file(
 
             if require_square and width != height:
                 result.add_error(f"Non-square geometry: {width}x{height}px (width != height).")
+
+            # Strict 32-bit RGBA check (required for tile profile)
+            if strict_rgba and mode != "RGBA":
+                result.add_error(
+                    f"Image mode is '{mode}', expected strict 32-bit 'RGBA' (rejects indexed, grayscale, or non-RGBA modes)."
+                )
 
             # Check alpha channel presence
             has_alpha = mode in ("RGBA", "LA", "PA") or ("transparency" in img.info)
@@ -130,6 +138,7 @@ def validate_path(
     expected_height: Optional[int] = None,
     require_square: bool = False,
     require_alpha: bool = False,
+    strict_rgba: bool = False,
     allow_empty: bool = True,
     recursive: bool = True,
 ) -> Tuple[List[AssetValidationResult], Dict[str, Any]]:
@@ -157,6 +166,7 @@ def validate_path(
             expected_height=expected_height,
             require_square=require_square,
             require_alpha=require_alpha,
+            strict_rgba=strict_rgba,
         )
         results.append(res)
         summary["total_files"] = 1
@@ -197,6 +207,7 @@ def validate_path(
             expected_height=expected_height,
             require_square=require_square,
             require_alpha=require_alpha,
+            strict_rgba=strict_rgba,
         )
         results.append(res)
         if res.valid:
@@ -234,6 +245,7 @@ def main() -> int:
     height = args.height
     square = args.square
     require_alpha = args.require_alpha
+    strict_rgba = False
 
     if args.profile == "tile":
         if width is None:
@@ -242,6 +254,7 @@ def main() -> int:
             height = 128
         square = True
         require_alpha = True
+        strict_rgba = True
 
     results, summary = validate_path(
         target_path=args.path,
@@ -249,6 +262,7 @@ def main() -> int:
         expected_height=height,
         require_square=square,
         require_alpha=require_alpha,
+        strict_rgba=strict_rgba,
         allow_empty=not args.fail_on_empty,
         recursive=not args.no_recursive,
     )

@@ -17,6 +17,13 @@ func _init() -> void:
 
 
 func _initialize() -> void:
+	_run_tests.call_deferred()
+
+
+func _run_tests() -> void:
+	# Ensure SceneTree root is in tree before running tests
+	await process_frame
+
 	print("\n============================================================")
 	print("  Triumvirat — Headless GDScript Test Runner")
 	print("============================================================\n")
@@ -78,14 +85,21 @@ func _run_test_file(file_path: String) -> void:
 		_total_tests += 1
 		return
 
-	var test_instance: Variant = script_res.new()
-	if not test_instance:
+	# Verify script implements TestCase contract
+	var probe_instance: Variant = script_res.new()
+	if not probe_instance:
 		printerr("  [ERROR] Failed to instantiate test script: %s" % file_path)
 		_failed_tests += 1
 		_total_tests += 1
 		return
 
-	var method_list: Array[Dictionary] = test_instance.get_method_list()
+	if not (probe_instance is TestCaseScript):
+		printerr("  [ERROR] Script %s does not inherit from TestCase (test_case.gd)" % file_path.get_file())
+		_failed_tests += 1
+		_total_tests += 1
+		return
+
+	var method_list: Array[Dictionary] = probe_instance.get_method_list()
 	var test_methods: Array[String] = []
 
 	for m in method_list:
@@ -96,14 +110,15 @@ func _run_test_file(file_path: String) -> void:
 	test_methods.sort()
 
 	if test_methods.is_empty():
-		printerr("  [WARNING] No test methods found in %s" % file_path.get_file())
+		printerr("  [ERROR] No test methods found in %s" % file_path.get_file())
+		_failed_tests += 1
+		_total_tests += 1
+		return
 
+	# Run each test method with a fresh isolated instance
 	for method_name in test_methods:
 		_total_tests += 1
-
-		# Reset test case state if it inherits TestCaseScript
-		if test_instance is TestCaseScript:
-			test_instance.reset()
+		var test_instance: Variant = script_res.new()
 
 		# Setup hook if defined
 		if test_instance.has_method("before_each"):
@@ -117,20 +132,19 @@ func _run_test_file(file_path: String) -> void:
 			test_instance.call("after_each")
 
 		# Evaluate results
-		var had_failure: bool = false
-		if test_instance is TestCaseScript:
-			_total_assertions += test_instance.assertion_count
-			if not test_instance.failures.is_empty():
-				had_failure = true
-				_failed_tests += 1
-				print("  FAIL: %s" % method_name)
-				for f in test_instance.failures:
-					print("        - %s" % f.get("message", ""))
-					print("          Expected: %s" % f.get("expected", ""))
-					print("          Actual:   %s" % f.get("actual", ""))
-			else:
-				_passed_tests += 1
-				print("  PASS: %s" % method_name)
+		var tc: Variant = test_instance
+		_total_assertions += tc.assertion_count
+
+		if tc.assertion_count == 0:
+			_failed_tests += 1
+			print("  FAIL: %s (Executed 0 assertions; tests must verify at least one assertion)" % method_name)
+		elif not tc.failures.is_empty():
+			_failed_tests += 1
+			print("  FAIL: %s" % method_name)
+			for f in tc.failures:
+				print("        - %s" % f.get("message", ""))
+				print("          Expected: %s" % f.get("expected", ""))
+				print("          Actual:   %s" % f.get("actual", ""))
 		else:
 			_passed_tests += 1
 			print("  PASS: %s" % method_name)

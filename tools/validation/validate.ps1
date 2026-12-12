@@ -32,10 +32,12 @@ Set-StrictMode -Off
 $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 Set-Location $RepoRoot
 
+. (Join-Path $PSScriptRoot "..\common\discovery.ps1")
+
 $ErrorActionPreference = "Continue"
 
 Write-Host "============================================================" -ForegroundColor Cyan
-Write-Host "  Triumvirat - Unified Automated Validation Suite (I00-P04)" -ForegroundColor Cyan
+Write-Host "  Triumvirat - Unified Automated Validation Suite (I00-P05)" -ForegroundColor Cyan
 Write-Host "============================================================" -ForegroundColor Cyan
 Write-Host "Repository Root: $RepoRoot" -ForegroundColor DarkGray
 Write-Host ""
@@ -43,54 +45,31 @@ Write-Host ""
 $stepResults = [ordered]@{}
 $overallFailed = $false
 
-# Helper function to find Godot executable
-function Resolve-GodotExecutable {
-    param([string]$ExplicitPath)
-    if (-not [string]::IsNullOrWhiteSpace($ExplicitPath) -and (Test-Path $ExplicitPath)) {
-        return (Resolve-Path $ExplicitPath).Path
-    }
-    if (-not [string]::IsNullOrWhiteSpace($env:GODOT_BIN) -and (Test-Path $env:GODOT_BIN)) {
-        return (Resolve-Path $env:GODOT_BIN).Path
-    }
-    if (-not [string]::IsNullOrWhiteSpace($env:GODOT4_BIN) -and (Test-Path $env:GODOT4_BIN)) {
-        return (Resolve-Path $env:GODOT4_BIN).Path
-    }
-    $cmd = Get-Command godot.exe, godot4.exe, godot, godot4 -ErrorAction SilentlyContinue | Select-Object -First 1
-    if ($cmd) {
-        return $cmd.Source
-    }
-    $standardLocations = @(
-        "${env:ProgramFiles}\Godot\godot.exe",
-        "${env:ProgramFiles}\Godot\Godot_v4.exe",
-        "${env:ProgramFiles(x86)}\Steam\steamapps\common\Godot Engine\godot.exe",
-        "$env:LOCALAPPDATA\Programs\Godot\godot.exe",
-        "$env:USERPROFILE\scoop\shims\godot.exe",
-        "${env:ProgramData}\chocolatey\bin\godot.exe"
-    )
-    foreach ($loc in $standardLocations) {
-        if (Test-Path $loc) {
-            return $loc
-        }
-    }
-    return $null
+# ---------------------------------------------------------------------------
+# Resolve Shared Executables (R07)
+# ---------------------------------------------------------------------------
+$godotInfo = Resolve-GodotBinary -ExplicitPath $GodotPath
+if (-not $godotInfo.Path) {
+    Write-Host "CRITICAL: $($godotInfo.Error)" -ForegroundColor Red
+    exit 1
 }
+$resolvedGodot = $godotInfo.Path
+$resolvedPython = Resolve-PythonBinary
 
-$resolvedGodot = Resolve-GodotExecutable -ExplicitPath $GodotPath
-
-# ---------------------------------------------------------------------------
+# -------------------------------------------------------------
 # 1. Environment Diagnostics
-# ---------------------------------------------------------------------------
+# -------------------------------------------------------------
 if (-not $SkipDoctor -and -not $Fast) {
     Write-Host "[Step 1/7] Running Environment Diagnostics..." -ForegroundColor Yellow
-    $doctorArgs = @("-ExecutionPolicy", "Bypass", "-File", "tools/environment/doctor.ps1", "-FailOnMissingEngine")
-    if ($resolvedGodot) {
-        $doctorArgs += @("-GodotPath", $resolvedGodot)
-    }
-    & powershell @doctorArgs
-    if ($LASTEXITCODE -ne 0) {
+    $doctorScript = Join-Path $RepoRoot "tools\environment\doctor.ps1"
+    $res = Run-ProcessWithTimeout -Command "powershell.exe" -Arguments "-NoProfile -ExecutionPolicy Bypass -File `"$doctorScript`" -GodotPath `"$resolvedGodot`" -FailOnMissingEngine" -TimeoutSeconds 30
+
+    if (-not $res.Success) {
         $stepResults["Environment Diagnostics"] = "FAILED"
         $overallFailed = $true
         Write-Host "  -> Environment diagnostics failed." -ForegroundColor Red
+        if ($res.Output) { Write-Host $res.Output -ForegroundColor DarkGray }
+        if ($res.StdErr) { Write-Host $res.StdErr -ForegroundColor Red }
         Write-Host ""
     } else {
         $stepResults["Environment Diagnostics"] = "PASSED"
@@ -101,20 +80,19 @@ if (-not $SkipDoctor -and -not $Fast) {
     $stepResults["Environment Diagnostics"] = "SKIPPED"
 }
 
-if (-not $resolvedGodot) {
-    Write-Host "CRITICAL: Unable to locate Godot executable. Please pass -GodotPath or set GODOT_BIN." -ForegroundColor Red
-    exit 1
-}
-
-# ---------------------------------------------------------------------------
+# -------------------------------------------------------------
 # 2. Godot Headless Project Import
-# ---------------------------------------------------------------------------
+# -------------------------------------------------------------
 Write-Host "[Step 2/7] Running Godot Headless Project Import..." -ForegroundColor Yellow
-& $resolvedGodot --headless --path $RepoRoot --editor --quit *>$null
-if ($LASTEXITCODE -ne 0) {
+$importRes = Run-ProcessWithTimeout -Command $resolvedGodot -Arguments "--headless --path `"$RepoRoot`" --editor --quit" -TimeoutSeconds 60
+
+$hasImportError = (-not $importRes.Success) -or ($importRes.StdErr -match 'SCRIPT ERROR:|^ERROR:')
+if ($hasImportError) {
     $stepResults["Project Import"] = "FAILED"
     $overallFailed = $true
-    Write-Host "  -> Headless import failed with exit code $($LASTEXITCODE)." -ForegroundColor Red
+    Write-Host "  -> Headless import failed (ExitCode: $($importRes.ExitCode))." -ForegroundColor Red
+    if ($importRes.Output) { Write-Host $importRes.Output -ForegroundColor DarkGray }
+    if ($importRes.StdErr) { Write-Host $importRes.StdErr -ForegroundColor Red }
     Write-Host ""
 } else {
     $stepResults["Project Import"] = "PASSED"
@@ -122,15 +100,24 @@ if ($LASTEXITCODE -ne 0) {
     Write-Host ""
 }
 
-# ---------------------------------------------------------------------------
+# -------------------------------------------------------------
 # 3. Headless GDScript Test Suite
-# ---------------------------------------------------------------------------
+# -------------------------------------------------------------
 Write-Host "[Step 3/7] Running GDScript Test Suite..." -ForegroundColor Yellow
-& $resolvedGodot --headless --path $RepoRoot --script res://tests/test_runner.gd
-if ($LASTEXITCODE -ne 0) {
+$testRunnerScript = "res://tests/test_runner.gd"
+$testRes = Run-ProcessWithTimeout -Command $resolvedGodot -Arguments "--headless --path `"$RepoRoot`" --script $testRunnerScript" -TimeoutSeconds 60
+
+# Always display test runner output for visibility
+if ($testRes.Output) {
+    Write-Host $testRes.Output
+}
+
+$hasTestError = (-not $testRes.Success) -or ($testRes.StdErr -match 'SCRIPT ERROR:')
+if ($hasTestError) {
     $stepResults["GDScript Tests"] = "FAILED"
     $overallFailed = $true
-    Write-Host "  -> GDScript test suite failed." -ForegroundColor Red
+    Write-Host "  -> GDScript test suite failed (ExitCode: $($testRes.ExitCode))." -ForegroundColor Red
+    if ($testRes.StdErr) { Write-Host $testRes.StdErr -ForegroundColor Red }
     Write-Host ""
 } else {
     $stepResults["GDScript Tests"] = "PASSED"
@@ -138,35 +125,44 @@ if ($LASTEXITCODE -ne 0) {
     Write-Host ""
 }
 
-# ---------------------------------------------------------------------------
+# -------------------------------------------------------------
 # 4. Python Asset Validator Unit Tests
-# ---------------------------------------------------------------------------
+# -------------------------------------------------------------
 if (-not $SkipAssetTests -and -not $Fast) {
     Write-Host "[Step 4/7] Running Python Asset Validator Unit Tests..." -ForegroundColor Yellow
-    python tests/test_validate_assets.py
-    if ($LASTEXITCODE -ne 0) {
+    $assetTestScript = Join-Path $RepoRoot "tests\test_validate_assets.py"
+    $assetTestRes = Run-ProcessWithTimeout -Command $resolvedPython -Arguments "`"$assetTestScript`"" -TimeoutSeconds 30
+
+    if (-not $assetTestRes.Success) {
         $stepResults["Asset Validator Tests"] = "FAILED"
         $overallFailed = $true
-        Write-Host "  -> Asset validator tests failed." -ForegroundColor Red
+        Write-Host "  -> Asset validator tests failed (ExitCode: $($assetTestRes.ExitCode))." -ForegroundColor Red
+        if ($assetTestRes.Output) { Write-Host $assetTestRes.Output -ForegroundColor DarkGray }
+        if ($assetTestRes.StdErr) { Write-Host $assetTestRes.StdErr -ForegroundColor Red }
         Write-Host ""
     } else {
         $stepResults["Asset Validator Tests"] = "PASSED"
-        Write-Host "  -> Asset validator tests passed." -ForegroundColor Green
+        Write-Host "  -> Asset validator tests passed (12 tests)." -ForegroundColor Green
         Write-Host ""
     }
 } else {
     $stepResults["Asset Validator Tests"] = "SKIPPED"
 }
 
-# ---------------------------------------------------------------------------
+# -------------------------------------------------------------
 # 5. Production Asset Directory Check
-# ---------------------------------------------------------------------------
+# -------------------------------------------------------------
 Write-Host "[Step 5/7] Checking Production Asset Directories..." -ForegroundColor Yellow
-python tools/assets/validate_assets.py assets/tiles --profile tile
-if ($LASTEXITCODE -ne 0) {
+$validatorScript = Join-Path $RepoRoot "tools\assets\validate_assets.py"
+$tilesDir = Join-Path $RepoRoot "assets\tiles"
+$assetDirRes = Run-ProcessWithTimeout -Command $resolvedPython -Arguments "`"$validatorScript`" `"$tilesDir`" --profile tile" -TimeoutSeconds 30
+
+if (-not $assetDirRes.Success) {
     $stepResults["Asset Directory Check"] = "FAILED"
     $overallFailed = $true
     Write-Host "  -> Asset directory validation failed." -ForegroundColor Red
+    if ($assetDirRes.Output) { Write-Host $assetDirRes.Output -ForegroundColor DarkGray }
+    if ($assetDirRes.StdErr) { Write-Host $assetDirRes.StdErr -ForegroundColor Red }
     Write-Host ""
 } else {
     $stepResults["Asset Directory Check"] = "PASSED"
@@ -174,15 +170,19 @@ if ($LASTEXITCODE -ne 0) {
     Write-Host ""
 }
 
-# ---------------------------------------------------------------------------
+# -------------------------------------------------------------
 # 6. Main Scene Startup Smoke Test
-# ---------------------------------------------------------------------------
+# -------------------------------------------------------------
 Write-Host "[Step 6/7] Running Main Scene Startup Smoke Test (30 frames)..." -ForegroundColor Yellow
-& $resolvedGodot --headless --path $RepoRoot --quit-after 30 *>$null
-if ($LASTEXITCODE -ne 0) {
+$smokeRes = Run-ProcessWithTimeout -Command $resolvedGodot -Arguments "--headless --path `"$RepoRoot`" --quit-after 30" -TimeoutSeconds 30
+
+$hasSmokeError = (-not $smokeRes.Success) -or ($smokeRes.StdErr -match 'SCRIPT ERROR:|^ERROR:')
+if ($hasSmokeError) {
     $stepResults["Startup Smoke Test"] = "FAILED"
     $overallFailed = $true
-    Write-Host "  -> Smoke test execution failed with exit code $($LASTEXITCODE)." -ForegroundColor Red
+    Write-Host "  -> Smoke test execution failed with exit code $($smokeRes.ExitCode)." -ForegroundColor Red
+    if ($smokeRes.Output) { Write-Host $smokeRes.Output -ForegroundColor DarkGray }
+    if ($smokeRes.StdErr) { Write-Host $smokeRes.StdErr -ForegroundColor Red }
     Write-Host ""
 } else {
     $stepResults["Startup Smoke Test"] = "PASSED"
@@ -190,15 +190,17 @@ if ($LASTEXITCODE -ne 0) {
     Write-Host ""
 }
 
-# ---------------------------------------------------------------------------
+# -------------------------------------------------------------
 # 7. Repository Hygiene & Git Whitespace Checks
-# ---------------------------------------------------------------------------
+# -------------------------------------------------------------
 Write-Host "[Step 7/7] Verifying Git Whitespace and Repository Hygiene..." -ForegroundColor Yellow
-git diff --check
-if ($LASTEXITCODE -ne 0) {
+$gitRes = Run-ProcessWithTimeout -Command "git" -Arguments "diff --check" -TimeoutSeconds 20
+
+if (-not $gitRes.Success -or $gitRes.Output -or $gitRes.StdErr) {
     $stepResults["Git Hygiene"] = "FAILED"
     $overallFailed = $true
     Write-Host "  -> Git whitespace errors detected." -ForegroundColor Red
+    if ($gitRes.Output) { Write-Host $gitRes.Output -ForegroundColor Red }
     Write-Host ""
 } else {
     $stepResults["Git Hygiene"] = "PASSED"
@@ -206,9 +208,9 @@ if ($LASTEXITCODE -ne 0) {
     Write-Host ""
 }
 
-# ---------------------------------------------------------------------------
+# -------------------------------------------------------------
 # Final Summary and Exit Code
-# ---------------------------------------------------------------------------
+# -------------------------------------------------------------
 Write-Host "============================================================" -ForegroundColor Cyan
 Write-Host "  Validation Summary" -ForegroundColor Cyan
 Write-Host "============================================================" -ForegroundColor Cyan

@@ -9,10 +9,10 @@ This document provides a concise operational status of the **Triumvirat** projec
 - **Current Iteration**: `I00 — Project Foundation` (Technical initialization exception)
 - **Project State**: Pre-development (initialization phase)
 - **Current Version**: None (`v0.1.0` planned for `I01`)
-- **Playable Build**: **None available** (initialization phase in progress; export pipeline scheduled for `I00-P05`)
-- **Last Implemented Task**: `[I00-P04] Automated testing and validation tooling`
-- **Current Review Status**: `Pending repository review (I00-P04)`
-- **Next Planned Task**: `[I00-P05] Windows export and continuous integration`
+- **Playable Build**: **Available** (`build/windows/Triumvirat.exe`, 104.22 MB, standalone Full HD executable)
+- **Last Implemented Task**: `[I00-P05] Permanent Windows playtest executable and continuous integration`
+- **Current Review Status**: `Pending repository review (I00-P05)`
+- **Next Planned Task**: `[I00-VAL01] Foundation validation`
 - **Known Blockers**: None
 
 ---
@@ -30,12 +30,18 @@ This document provides a concise operational status of the **Triumvirat** projec
   - Root `project.godot` configured for Godot 4.7.2, GL Compatibility renderer, and Nearest pixel-art filtering.
   - Minimal repository structure established with `.gitkeep` files.
   - Startup scene (`src/scenes/main/main.tscn`) displaying procedural pixel-art test pattern.
-- **Validation Framework & Full HD (I00-P04, Implemented)**:
-  - Configured approved Full HD logical reference resolution (1920 × 1080, D021).
-  - Recorded permanent Windows playtest executable policy at `build/windows/Triumvirat.exe` (D022).
-  - Built headless GDScript test runner (`tests/test_runner.gd`) and initial project test suite (`tests/`).
-  - Created Python/Pillow asset validation tool (`tools/assets/validate_assets.py`) and synthetic test suite (`tests/test_validate_assets.py`).
-  - Established unified validation entry point (`tools/validation/validate.ps1`) orchestrating all checks.
+- **Validation Framework & Full HD (I00-P04, Reviewed)**:
+  - Full HD logical reference resolution (1920 × 1080, D021).
+  - Permanent Windows playtest executable policy at `build/windows/Triumvirat.exe` (D022).
+  - Headless GDScript test runner (`tests/test_runner.gd`) and project test suite (`tests/`).
+  - Python/Pillow asset validation tool (`tools/assets/validate_assets.py`) and unit tests (`tests/test_validate_assets.py`).
+  - Unified validation entry point (`tools/validation/validate.ps1`).
+- **Playtest Executable & CI (I00-P05, Implemented)**:
+  - Delivered first standalone Windows executable (`build/windows/Triumvirat.exe`) with embedded PCK.
+  - Automated build script (`tools/build/build_windows.ps1`) with validation gate, isolated staging, smoke testing, safe promotion, and rollback.
+  - Generated build provenance manifest (`build/windows/build-info.json`).
+  - Configured minimal GitHub Actions CI workflow (`.github/workflows/validate.yml`).
+  - Addressed review items R01–R08 (removed pycache, fixed SceneTree lifecycle test, improved runner reliability and diagnostics).
 
 ### Active Iteration Backlog (I00)
 | Task ID | Description | Status |
@@ -43,8 +49,8 @@ This document provides a concise operational status of the **Triumvirat** projec
 | `I00-P01` | Project governance and AI workflow | **Reviewed** |
 | `I00-P02` | Shared skills, dependency inventory and AI tooling | **Reviewed** |
 | `I00-P03` | Minimal Godot project initialization | **Reviewed** |
-| `I00-P04` | Automated testing and validation tooling | **Implemented (Pending Review)** |
-| `I00-P05` | Windows export and continuous integration | Planned |
+| `I00-P04` | Automated testing and validation tooling | **Reviewed** |
+| `I00-P05` | Windows export and continuous integration | **Implemented (Pending Review)** |
 | `I00-VAL01` | Foundation validation | Planned |
 
 ---
@@ -55,5 +61,6 @@ This document provides a concise operational status of the **Triumvirat** projec
 - [AGENTS.md](AGENTS.md) — Mandatory development and validation constraints for AI agents.
 - [docs/decisions.md](docs/decisions.md) — Canonical architectural and design decisions (D001–D022).
 - [docs/technical/validation.md](docs/technical/validation.md) — Unified validation command and test framework guide.
+- [docs/technical/build-and-export.md](docs/technical/build-and-export.md) — Windows build pipeline & export guide.
 - [docs/technical/development-environment.md](docs/technical/development-environment.md) — Environment setup & diagnostic guide.
 - [docs/iterations/I00/scope.md](docs/iterations/I00/scope.md) — Scope and goals for iteration I00.

@@ -106,6 +106,37 @@ class TestAssetValidator(unittest.TestCase):
         self.assertEqual(summary["total_files"], 0)
         self.assertEqual(summary["failed"], 0)
 
+    def test_11_tile_profile_rejects_grayscale_alpha(self) -> None:
+        """Grayscale with alpha (LA) must be rejected for tile profile (requires 32-bit RGBA)."""
+        path = self._create_image("gray_alpha.png", size=(128, 128), mode="LA", color=(128, 255))
+        result = validate_image_file(
+            path,
+            expected_width=128,
+            expected_height=128,
+            require_square=True,
+            require_alpha=True,
+            strict_rgba=True,
+        )
+        self.assertFalse(result.valid)
+        self.assertTrue(any("strict 32-bit 'RGBA'" in e for e in result.errors))
+
+    def test_12_tile_profile_rejects_indexed_transparency(self) -> None:
+        """Palette/indexed mode (P) must be rejected for tile profile (requires 32-bit RGBA)."""
+        path = os.path.join(self.temp_dir, "indexed.png")
+        rgba = Image.new("RGBA", (128, 128), color=(100, 150, 200, 255))
+        p_img = rgba.convert("P", palette=Image.ADAPTIVE)
+        p_img.save(path)
+        result = validate_image_file(
+            path,
+            expected_width=128,
+            expected_height=128,
+            require_square=True,
+            require_alpha=True,
+            strict_rgba=True,
+        )
+        self.assertFalse(result.valid)
+        self.assertTrue(any("strict 32-bit 'RGBA'" in e for e in result.errors))
+
 
 if __name__ == "__main__":
     unittest.main()
