@@ -71,12 +71,12 @@ jobs:
               Write-Error "Detected Godot version ($ver) does not match reference 4.7.2.stable.official.ed1daf0bf"
               exit 1
           }
-          echo "GODOT_BIN=$exe" >> $env:GITHUB_ENV
+          "GODOT_BIN=$exe" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
 
       - name: Run Unified Validation Suite
         shell: pwsh
         run: |
-          powershell -ExecutionPolicy Bypass -File .\tools\validation\validate.ps1 -GodotPath $env:GODOT_BIN
+          powershell -ExecutionPolicy Bypass -File .\tools\validation\validate.ps1 -GodotPath "$env:GODOT_BIN"
 
       - name: Setup Export Templates (Manual Build Dispatch)
         if: ${{ github.event.inputs.build_executable == 'true' }}
@@ -100,7 +100,7 @@ jobs:
         if: ${{ github.event.inputs.build_executable == 'true' }}
         shell: pwsh
         run: |
-          powershell -ExecutionPolicy Bypass -File .\tools\build\build_windows.ps1 -GodotPath $env:GODOT_BIN
+          powershell -ExecutionPolicy Bypass -File .\tools\build\build_windows.ps1 -GodotPath "$env:GODOT_BIN"
 
       - name: Upload Windows Playtest Artifact
         if: ${{ github.event.inputs.build_executable == 'true' }}

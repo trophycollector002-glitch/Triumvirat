@@ -12,9 +12,9 @@ This backlog tracks the foundational tasks required to establish the development
 | **`I00-P02`** | Shared skills, dependency inventory and AI tooling | **Reviewed** | [prompts/I00-P02.md](prompts/I00-P02.md) |
 | **`I00-P03`** | Minimal Godot project initialization | **Reviewed** | [prompts/I00-P03.md](prompts/I00-P03.md) |
 | **`I00-P04`** | Automated testing and validation tooling | **Reviewed** | [prompts/I00-P04.md](prompts/I00-P04.md) |
-| **`I00-P05`** | Windows export and continuous integration | **Pending Final Review** | [prompts/I00-P05.md](prompts/I00-P05.md) |
-| **`I00-P05-F01`** | Build reproducibility and CI fix | **Implemented (Pending Review)** | [prompts/I00-P05-F01.md](prompts/I00-P05-F01.md) |
-| **`I00-VAL01`** | Foundation validation | Planned | *To be prepared* |
+| **`I00-P05`** | Windows export and continuous integration | **Reviewed** | [prompts/I00-P05.md](prompts/I00-P05.md) |
+| **`I00-P05-F01`** | Build reproducibility and CI fix | **Reviewed** | [prompts/I00-P05-F01.md](prompts/I00-P05-F01.md) |
+| **`I00-VAL01`** | Final foundation validation and build hardening | **Implemented (Technical Validation Completed)** | [prompts/I00-VAL01.md](prompts/I00-VAL01.md) |
 
 ---
 
@@ -38,12 +38,12 @@ This backlog tracks the foundational tasks required to establish the development
 
 ### I00-P05: Windows Export and Continuous Integration
 - **Scope**: Deliver standalone Windows playtest executable at `build/windows/Triumvirat.exe`, automated export script with staging and rollback (`tools/build/build_windows.ps1`), export preset (`export_presets.cfg`), build provenance (`build/windows/build-info.json`), and CI workflow (`.github/workflows/validate.yml`). Addressed review observations R01–R08.
-- **Status**: Implemented; pending final review and remote CI verification.
+- **Status**: Reviewed and verified in iteration review.
 
 ### I00-P05-F01: Build Reproducibility and CI Fix
 - **Scope**: Anchor build directory exclusion in `.gitignore` (`/build/`) so `tools/build/build_windows.ps1` is tracked; create `requirements.txt` for pip caching in GitHub Actions; improve validation error detection and timeouts.
-- **Status**: Implemented and pending repository review.
+- **Status**: Reviewed and verified in iteration review.
 
-### I00-VAL01: Foundation Validation
-- **Scope**: Full dry-run of build, headless test suite, asset check, and development flow before opening Iteration I01.
-- **Status**: Planned (Next task).
+### I00-VAL01: Final Foundation Validation and Build Hardening
+- **Scope**: Finalize foundation validation before I01. Addressed review items R01–R06: mandatory validation gate (`-RequireAll`, removed `-SkipValidation`), executable/manifest consistency and pre-promotion pair validation, dynamic metadata discovery (`project.godot`, `STATUS.md`), terminating error handling and non-destructive locked instance check, Git tracking verification in hygiene check (7e), and partial validation reporting (`PASSED (PARTIAL)` vs `PASSED`). Executed full automated validation (7/7 passed, 24 assertions), built and verified updated standalone Windows executable (`build/windows/Triumvirat.exe`, 104.22 MB, SHA-256 verified), and tested headless and graphical launch.
+- **Status**: Implemented (Technical Validation Completed); Product Owner playtest and approval pending.

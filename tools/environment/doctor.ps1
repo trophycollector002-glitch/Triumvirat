@@ -32,7 +32,7 @@ function Run-CommandWithTimeout {
     param(
         [string]$Command,
         [string]$Arguments = "",
-        [int]$TimeoutSeconds = 5
+        [int]$TimeoutSeconds = 15
     )
     return Run-ProcessWithTimeout -Command $Command -Arguments $Arguments -TimeoutSeconds $TimeoutSeconds
 }

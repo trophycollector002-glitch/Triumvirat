@@ -53,20 +53,29 @@ The build pipeline requires official Godot release export templates matching the
 To generate or update the playtest executable:
 
 ```powershell
-# Run full build pipeline with validation gate
+# Run canonical build pipeline with mandatory validation gate
 powershell -ExecutionPolicy Bypass -File .\tools\build\build_windows.ps1
 
 # Specify explicit Godot executable path
 powershell -ExecutionPolicy Bypass -File .\tools\build\build_windows.ps1 -GodotPath "C:\Tools\Godot\godot.exe"
+
+# Optional explicit metadata overrides (by default discovered dynamically from project.godot and STATUS.md)
+powershell -ExecutionPolicy Bypass -File .\tools\build\build_windows.ps1 -Iteration "I00" -Task "I00-VAL01" -AppVersion "0.0.1-pre"
 ```
 
 ### Pipeline Lifecycle
-1. **Engine & Template Discovery**: Verifies Godot binary and matching export templates.
-2. **Validation Gate**: Executes `tools/validation/validate.ps1` (all 7 steps must pass).
-3. **Isolated Staging**: Exports to `build/staging/Triumvirat.exe`.
-4. **Smoke Test**: Launches the staged executable headlessly from `$env:TEMP` to verify clean initialization.
-5. **Safe Promotion**: Moves staged executable to `build/windows/Triumvirat.exe`. If target is locked by a running instance, the build is safely aborted and the existing build is preserved.
-6. **Provenance Manifest**: Generates `build/windows/build-info.json`.
+1. **Dynamic Metadata Discovery (R03)**: Automatically extracts project name, application version (`project.godot`), iteration, and task (`STATUS.md`).
+2. **Engine & Template Discovery**: Verifies Godot binary and matching release export templates.
+3. **Mandatory Validation Gate (R01, R06, D022)**: Executes `tools/validation/validate.ps1 -RequireAll` (all 7 validation checks must execute and pass; partial validation is rejected).
+4. **Isolated Staging**: Exports to `build/staging/Triumvirat.exe`.
+5. **Staged Smoke Test**: Launches the staged executable headlessly from `$env:TEMP` to verify clean initialization.
+6. **Consistent Manifest Generation & Validation (R02)**: Generates `build/staging/build-info.json` from the staged executable's SHA-256 and size, and verifies JSON integrity before promotion.
+7. **Safe Promotion & Rollback (R02, R04)**:
+   - Non-destructive running instance check: aborts safely if target is locked without killing running game processes.
+   - Stages safety backups of existing functional build pair (`Triumvirat.exe.bak`, `build-info.json.bak`).
+   - Promotes staged pair to `build/windows/` and verifies SHA-256 and manifest integrity.
+   - Automatically rolls back to the previous functional pair if promotion or verification fails.
+   - Cleans up backups upon confirmed successful promotion.
 
 ---
 
@@ -78,16 +87,16 @@ Each successful build produces a metadata manifest beside the executable:
 {
   "project_name": "Triumvirat",
   "current_iteration": "I00",
-  "current_task": "I00-P05",
+  "current_task": "I00-P05-F01",
   "version": "0.0.1-pre",
   "canonical_executable": "build/windows/Triumvirat.exe",
-  "file_size_bytes": 109284432,
-  "sha256_hash": "8AF72CE65B097659A4BBACD2194E11FF796E23A057C83E1FA331C79285ECE807",
+  "file_size_bytes": 109285336,
+  "sha256_hash": "8F949DE36E8B0515C4593AF4244D683536FAA9D74C58A6AF50641291614BCA89",
   "godot_version": "4.7.2.stable.official.ed1daf0bf",
-  "build_timestamp_utc": "2026-12-12T17:12:16Z",
-  "git_commit": "8c6a36bb8d0afdb0504a6b67922ecd87c4dba5bb",
+  "build_timestamp_utc": "2026-12-12T20:05:31.5134808Z",
+  "git_commit": "cde9735fe31b4ee4d50b02930ff0ddcb94cf9be4",
   "git_branch": "develop",
-  "working_tree_dirty": false,
+  "working_tree_dirty": true,
   "export_preset": "Windows Desktop",
   "renderer": "gl_compatibility",
   "reference_resolution": "1920x1080",

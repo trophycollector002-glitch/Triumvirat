@@ -18,13 +18,16 @@
     Skips Python asset validator tests.
 .PARAMETER Fast
     Runs a fast validation pass (skips doctor, runs GDScript tests and smoke test).
+.PARAMETER RequireAll
+    Strict validation gate mode: fails if any validation step is skipped (required for canonical build delivery).
 #>
 [CmdletBinding()]
 param(
     [string]$GodotPath = "",
     [switch]$SkipDoctor,
     [switch]$SkipAssetTests,
-    [switch]$Fast
+    [switch]$Fast,
+    [switch]$RequireAll
 )
 
 Set-StrictMode -Off
@@ -37,12 +40,13 @@ Set-Location $RepoRoot
 $ErrorActionPreference = "Continue"
 
 Write-Host "============================================================" -ForegroundColor Cyan
-Write-Host "  Triumvirat - Unified Automated Validation Suite (I00-P05)" -ForegroundColor Cyan
+Write-Host "  Triumvirat - Unified Automated Validation Suite (I00-VAL01)" -ForegroundColor Cyan
 Write-Host "============================================================" -ForegroundColor Cyan
 Write-Host "Repository Root: $RepoRoot" -ForegroundColor DarkGray
 Write-Host ""
 
 $stepResults = [ordered]@{}
+$skippedSteps = @()
 $overallFailed = $false
 
 # ---------------------------------------------------------------------------
@@ -78,6 +82,8 @@ if (-not $SkipDoctor -and -not $Fast) {
     }
 } else {
     $stepResults["Environment Diagnostics"] = "SKIPPED"
+    $skippedSteps += "Environment Diagnostics"
+    Write-Host "  -> Environment diagnostics SKIPPED.`n" -ForegroundColor DarkYellow
 }
 
 # -------------------------------------------------------------
@@ -150,6 +156,8 @@ if (-not $SkipAssetTests -and -not $Fast) {
     }
 } else {
     $stepResults["Asset Validator Tests"] = "SKIPPED"
+    $skippedSteps += "Asset Validator Tests"
+    Write-Host "  -> Asset validator unit tests SKIPPED.`n" -ForegroundColor DarkYellow
 }
 
 # -------------------------------------------------------------
@@ -228,14 +236,27 @@ if ($buildFiles) {
     $hygieneErrors += "Accidentally tracked build artifacts detected: $buildFiles"
 }
 
-# 7e. Ensure build_windows.ps1 is not ignored
-$buildScriptPath = "tools/build/build_windows.ps1"
-if (-not (Test-Path $buildScriptPath)) {
-    $hygieneErrors += "Required build script missing: $buildScriptPath"
-} else {
-    & git check-ignore -q $buildScriptPath
-    if ($LASTEXITCODE -eq 0) {
-        $hygieneErrors += "Build script $buildScriptPath is incorrectly ignored by .gitignore!"
+# 7e. Verify required scripts are tracked or staged in Git, not merely present locally (R05)
+$requiredScripts = @(
+    "tools/build/build_windows.ps1",
+    "tools/validation/validate.ps1",
+    "tools/environment/doctor.ps1",
+    "tools/common/discovery.ps1",
+    "tools/assets/validate_assets.py"
+)
+foreach ($script in $requiredScripts) {
+    if (-not (Test-Path $script)) {
+        $hygieneErrors += "Required script missing from filesystem: $script"
+    } else {
+        & git check-ignore -q $script
+        if ($LASTEXITCODE -eq 0) {
+            $hygieneErrors += "Script $script is incorrectly ignored by .gitignore!"
+        }
+        $tracked = "$(& git ls-files -- $script 2>$null)".Trim()
+        $staged = "$(& git diff --cached --name-only -- $script 2>$null)".Trim()
+        if (-not $tracked -and -not $staged) {
+            $hygieneErrors += "Required script is untracked (neither tracked nor staged in Git): $script"
+        }
     }
 }
 
@@ -251,6 +272,15 @@ if ($hygieneErrors.Count -gt 0) {
     $stepResults["Git Hygiene"] = "PASSED"
     Write-Host "  -> Git whitespace, ignore rules, and repository hygiene clean." -ForegroundColor Green
     Write-Host ""
+}
+
+# -------------------------------------------------------------
+# Strict Validation Check (RequireAll)
+# -------------------------------------------------------------
+if ($RequireAll -and $skippedSteps.Count -gt 0) {
+    Write-Host "CRITICAL: Strict validation gate failed (-RequireAll specified but $($skippedSteps.Count) check(s) were skipped: $($skippedSteps -join ', '))." -ForegroundColor Red
+    Write-Host "Canonical build delivery requires all validation checks to execute and pass.`n" -ForegroundColor DarkYellow
+    $overallFailed = $true
 }
 
 # -------------------------------------------------------------
@@ -274,6 +304,10 @@ Write-Host ""
 if ($overallFailed) {
     Write-Host "OVERALL RESULT: FAILED - One or more validation checks failed." -ForegroundColor Red
     exit 1
+} elseif ($skippedSteps.Count -gt 0) {
+    $passedCount = ($stepResults.Values | Where-Object { $_ -eq "PASSED" }).Count
+    Write-Host "OVERALL RESULT: PASSED (PARTIAL) - $passedCount passed, $($skippedSteps.Count) skipped ($($skippedSteps -join ', ')). Incomplete validation cannot serve as canonical validation gate." -ForegroundColor Yellow
+    exit 0
 } else {
     Write-Host "OVERALL RESULT: PASSED - All automated validation checks succeeded." -ForegroundColor Green
     exit 0

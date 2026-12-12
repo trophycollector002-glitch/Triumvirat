@@ -8,6 +8,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Final Foundation Validation and Build Hardening (I00-VAL01)**:
+  - Enforced mandatory validation gate in `tools/build/build_windows.ps1` by removing `-SkipValidation` and executing `validate.ps1 -RequireAll` prior to export.
+  - Implemented consistent staged pair generation and validation: staged manifest (`build-info.json`) is generated and verified before build promotion.
+  - Implemented safe build promotion with automatic rollback: preserves previous functional build pair on promotion failure and prevents overwriting with broken builds.
+  - Added non-destructive running game instance check without terminating active Product Owner processes.
+  - Enabled dynamic build identification: automatically discovers project name, version, iteration, and task from `project.godot` and `STATUS.md`, with optional CLI overrides.
+  - Added `config/version="0.0.1-pre"` to `project.godot` and added test coverage in `tests/test_project_settings.gd` (7 tests, 24 assertions).
+  - Enhanced repository hygiene check (Step 7e in `tools/validation/validate.ps1`) to verify that all required development scripts (`tools/`) are tracked or staged in Git.
+  - Introduced strict `-RequireAll` mode and transparent partial validation reporting (`OVERALL RESULT: PASSED (PARTIAL)`) in `tools/validation/validate.ps1`.
+  - Hardened GitHub Actions CI workflow (`.github/workflows/validate.yml`) with UTF-8 environment variable export and quoted paths.
+  - Delivered updated standalone Windows playtest executable at `build/windows/Triumvirat.exe` (104.22 MB) with verified provenance manifest, passing headless and graphical smoke tests.
 - **Build Reproducibility and CI Fix (I00-P05-F01)**:
   - Root-anchored `/build/` in `.gitignore`, allowing `tools/build/build_windows.ps1` to be tracked while keeping generated binaries excluded.
   - Created root-level `requirements.txt` (`Pillow==12.1.1`) resolving GitHub Actions pip cache failure.

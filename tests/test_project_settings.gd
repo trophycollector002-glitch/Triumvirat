@@ -28,3 +28,10 @@ func test_rendering_method_is_compatibility() -> void:
 func test_texture_filter_is_nearest() -> void:
 	var filter: int = int(ProjectSettings.get_setting("rendering/textures/canvas_textures/default_texture_filter", -1))
 	assert_eq(filter, 0, "Default texture filter must be 0 (Nearest) for pixel art")
+
+
+func test_application_metadata() -> void:
+	var app_name: String = String(ProjectSettings.get_setting("application/config/name", ""))
+	var app_version: String = String(ProjectSettings.get_setting("application/config/version", ""))
+	assert_eq(app_name, "Triumvirat", "Application name must be Triumvirat")
+	assert_true(app_version.length() > 0, "Application version must be defined in project metadata")

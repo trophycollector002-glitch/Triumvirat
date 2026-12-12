@@ -15,7 +15,7 @@ The canonical entry point for all project verification is `tools/validation/vali
 4. **Python Asset Validator Unit Tests**: Runs `tests/test_validate_assets.py` using synthetic Pillow fixtures to ensure the validator itself remains fully functional.
 5. **Production Asset Directory Validation**: Validates all PNG assets in production directories (e.g. `assets/tiles/` with `--profile tile`), cleanly reporting empty directories without false failures.
 6. **Main Scene Startup Smoke Test**: Runs `godot --headless --path . --quit-after 30` to verify clean runtime initialization and absence of engine errors.
-7. **Repository Hygiene**: Runs `git diff --check` to ensure no whitespace, CRLF, or formatting regressions exist.
+7. **Repository Hygiene & Integrity**: Verifies no unstaged or staged Git whitespace regressions (`git diff --check`, `git diff --cached --check`), detects accidental tracking of Python bytecode (`*.pyc`) or build artifacts (`build/*`), and verifies that all required development scripts (`tools/`) are actively tracked or staged in Git.
 
 ### Usage
 ```powershell
@@ -25,13 +25,16 @@ powershell -ExecutionPolicy Bypass -File .\tools\validation\validate.ps1
 # Explicit Godot executable override
 powershell -ExecutionPolicy Bypass -File .\tools\validation\validate.ps1 -GodotPath "C:\Path\To\godot.exe"
 
-# Fast validation pass (skips doctor and asset unit tests)
+# Fast validation pass (skips doctor and asset unit tests - reports PASSED (PARTIAL))
 powershell -ExecutionPolicy Bypass -File .\tools\validation\validate.ps1 -Fast
+
+# Strict validation gate (mandatory for canonical build promotion - fails if any step is skipped)
+powershell -ExecutionPolicy Bypass -File .\tools\validation\validate.ps1 -RequireAll
 ```
 
-### Exit Codes
-- `0`: All validation steps succeeded.
-- `1`: One or more validation checks failed.
+### Exit Codes & Reporting
+- `0`: All validation steps executed and passed (`OVERALL RESULT: PASSED`), or passed partially during rapid local development (`OVERALL RESULT: PASSED (PARTIAL)`).
+- `1`: One or more validation checks failed, or `-RequireAll` was specified and one or more steps were skipped.
 
 ---
 
@@ -87,12 +90,14 @@ python tools/assets/validate_assets.py assets/tiles --profile tile --json
 
 ---
 
-## 4. Integration with Build Pipeline (I00-P05)
+## 4. Integration with Build Pipeline (I00-P05 / I00-VAL01)
 
 Per decision [D022](../decisions.md#d022-permanent-windows-playtest-executable), every completed iteration must produce a standalone Windows executable at `build/windows/Triumvirat.exe`.
 The build pipeline:
-1. Calls `tools/validation/validate.ps1`.
-2. Upon zero exit code, exports the executable to a temporary staging folder.
-3. Smoke-tests the exported binary.
-4. Atomically replaces `build/windows/Triumvirat.exe`.
-5. If validation or export fails, the previous functional build is preserved.
+1. Calls `tools/validation/validate.ps1 -RequireAll` (mandatory validation gate).
+2. Upon complete pass, exports the executable to an isolated staging directory (`build/staging/`).
+3. Smoke-tests the staged standalone binary headlessly.
+4. Generates and validates the staged build provenance manifest (`build-info.json`).
+5. Checks for running game instances (non-destructive check) and backs up the existing functional build pair.
+6. Promotes both executable and manifest to `build/windows/` and verifies their integrity and hash consistency.
+7. Automatically rolls back to the previous functional pair if promotion or verification fails.
