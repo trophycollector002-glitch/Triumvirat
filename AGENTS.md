@@ -31,6 +31,7 @@ Canonical operational instructions shared by Codex and Gemini CLI. Detailed proc
 - Run applicable focused tests during implementation and regression checks before completion.
 - Validate visual changes whenever possible; report exact commands executed and actual results.
 - Never claim unexecuted tests passed, never invent test evidence, and never claim owner or artistic approval.
+- Every completed iteration requires delivering an updated standalone Windows playtest executable at `build/windows/Triumvirat.exe` before owner playtesting (D022); failed builds must never overwrite the last working build.
 - Clearly identify remaining manual checks required by the owner.
 
 ## 4. Documentation Behavior

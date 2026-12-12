@@ -28,6 +28,8 @@ This document is the canonical register of approved decisions for **Triumvirat**
 | `D018` | Shared AI Workflow | Codex and Gemini CLI act as interchangeable development agents operating on explicit prompts | Approved |
 | `D019` | GitHub as Source of Truth | GitHub repository is the sole persistent and authoritative reference for code, assets, and specs | Approved |
 | `D020` | Context and Token Efficiency | AI workflows must optimize context consumption without compromising engineering rigor | Approved |
+| `D021` | Full HD Reference Resolution | Single logical design resolution of 1920 × 1080 (16:9) for all screens, UI, and compositions | Approved |
+| `D022` | Permanent Playtest Executable | Standalone Windows executable at `build/windows/Triumvirat.exe` delivered with every iteration | Approved |
 
 ---
 
@@ -152,3 +154,15 @@ This document is the canonical register of approved decisions for **Triumvirat**
 - **Decision**: AI agents must adhere to strict context management rules (targeted searches, compact summaries, no speculative scans).
 - **Status**: Approved
 - **Rationale**: Minimizes context window bloat, reduces inference costs, and maintains high reasoning performance.
+
+### D021: Single Full HD Reference Resolution
+- **Topic**: Screen & Logical Coordinate Space
+- **Decision**: Triumvirat uses a unique, fixed logical reference resolution of 1920 × 1080 pixels (16:9 aspect ratio). All gameplay views, boards, UI elements, HUD, and menus are authored against this coordinate system. Display adaptation and window resizing scale the composition while preserving aspect ratio (`canvas_items` / `keep`). Native asset dimensions (e.g. 128 × 128 tile targets) remain independent of the reference display coordinate space.
+- **Status**: Approved
+- **Rationale**: Eliminates layout ambiguity, prevents multi-resolution UI fragmentation, and establishes an authoritative authoring baseline.
+
+### D022: Permanent Windows Playtest Executable
+- **Topic**: Playtest Delivery & Build Artifacts
+- **Decision**: Every completed iteration, including technical initialization iteration I00, must deliver an updated standalone Windows executable at `build/windows/Triumvirat.exe`. The executable must be directly runnable without editor or developer tools. It must be generated after successful automated validation and before Product Owner playtesting. Failed validations or exports must not overwrite the last known functional build. Executables are excluded from Git.
+- **Status**: Approved
+- **Rationale**: Empowers the Product Owner to perform immediate hands-on playtesting and continuously validates export readiness on every milestone.

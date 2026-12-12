@@ -28,8 +28,8 @@ The complete foundation iteration `I00` will be considered complete and ready fo
 | :--- | :--- | :--- | :--- |
 | **`I00-P01`** | Governance, AI workflow & documentation | **Yes** (Reviewed by ChatGPT project) | **Reviewed** |
 | **`I00-P02`** | Shared skills, dependency inventory and AI tooling | **Yes** (Reviewed by ChatGPT project) | **Reviewed** |
-| **`I00-P03`** | Minimal Godot project initialization | **Yes** (Verified against P03 acceptance checklist) | **Implemented (Pending Review)** |
-| `I00-P04` | Automated testing & validation tooling | Pending | Planned |
+| **`I00-P03`** | Minimal Godot project initialization | **Yes** (Reviewed by ChatGPT project) | **Reviewed** |
+| **`I00-P04`** | Automated testing & validation tooling | **Yes** (Verified against P04 acceptance checklist) | **Implemented (Pending Review)** |
 | `I00-P05` | Windows export & CI | Pending | Planned |
 | `I00-VAL01` | Foundation validation | Pending | Planned |
 
@@ -46,31 +46,34 @@ Task `I00-P02` has been formally reviewed and approved by the ChatGPT project. R
 ---
 
 ## Task I00-P03 Acceptance Verification
+Task `I00-P03` has been formally reviewed and approved by the ChatGPT project. Review observations R01–R02 were addressed in I00-P04.
 
-Task `I00-P03` was validated against its specific acceptance criteria:
-- [x] I00-P02 review corrections addressed:
-  - R01: Machine-specific hardcoded paths removed from `tools/environment/doctor.ps1`.
-  - R02: Dependency minimum version checks implemented and enforced.
-  - R03: Health and exit codes checked for optional tools (`rg`, `codebase-memory-mcp`).
-  - R04: Specific error message preserved on invalid explicit Godot path.
-  - R05: External skills restoration documented based on `skills-lock.json`.
-  - R06: Actual Godot reference version documented as `Godot 4.7.2-stable`.
-- [x] Environment diagnostics pass with strict engine enforcement (`doctor.ps1 -FailOnMissingEngine`).
-- [x] Actual Godot reference version documented in `docs/technical/development-environment.md`.
-- [x] External skills restoration documented in `docs/technical/development-environment.md`.
-- [x] Valid root-level `project.godot` exists and is properly configured.
-- [x] Project uses native 2D rendering with `gl_compatibility` method.
-- [x] Pixel-art texture filtering configured to Nearest (`default_texture_filter=0`).
-- [x] Main scene configured (`res://src/scenes/main/main.tscn`) and loads cleanly.
-- [x] Headless project import succeeds without errors (ExitCode: 0).
-- [x] Headless application execution succeeds without errors or warnings (ExitCode: 0).
-- [x] Script validation passes cleanly (`check_scripts_compile.gd`: 1 checked, 0 broken).
-- [x] Scene structure integrity passes cleanly (`check_godot_project.py`: 0 errors, 0 warnings).
-- [x] Graphical launch verified (`OpenGL API 3.3.0 NVIDIA - Compatibility`, ExitCode: 0).
-- [x] Repository structure is clean and reproducible (`src/core`, `src/scenes`, `src/ui`, `src/data`, `assets/`, `tests/` with `.gitkeep`).
-- [x] No workstation-specific dependencies or paths are embedded in project files.
-- [x] No gameplay mechanics have been introduced.
-- [x] No production art assets have been generated.
-- [x] No speculative architecture has been introduced.
-- [x] Operational documentation updated (`STATUS.md`, `CHANGELOG.md`, `README.md`, `backlog.md`, `acceptance.md`).
-- [x] Git whitespace and repository hygiene checks pass.
+---
+
+## Task I00-P04 Acceptance Verification
+
+Task `I00-P04` was validated against its specific acceptance criteria:
+- [x] I00-P03 marked as reviewed in operational documentation.
+- [x] Review observations addressed:
+  - R01: `skills-lock.json` hash semantics and upstream tracking limitation explicitly documented in `docs/technical/development-environment.md`.
+  - R02: Strict Godot reference version checking (`4.7.2.stable.official.ed1daf0bf`) enforced in `tools/environment/doctor.ps1`.
+- [x] Single Full HD reference resolution (1920 × 1080, 16:9) approved and recorded as decision `D021`.
+- [x] `project.godot` configured with `viewport_width=1920`, `viewport_height=1080`, `canvas_items` mode, `keep` aspect ratio.
+- [x] Permanent Windows playtest executable policy (`build/windows/Triumvirat.exe`) approved and recorded as decision `D022`.
+- [x] Iteration workflow and definition of done updated in `WORKFLOW.md` and `AGENTS.md`.
+- [x] Native headless GDScript test runner created (`tests/test_runner.gd`) without external dependencies.
+- [x] Initial project test coverage implemented and passing (6 tests, 19 assertions):
+  - Viewport resolution is 1920x1080.
+  - Stretch mode is canvas_items, aspect is keep, resizable is true.
+  - Renderer is gl_compatibility.
+  - Default texture filter is Nearest (0).
+  - Main scene resource exists, loads, and instantiates cleanly.
+  - Required scene nodes exist and technical test pattern dimensions/filter are verified.
+- [x] Test failure detection empirically verified (runner reports expected vs actual and exits with code 1).
+- [x] Python/Pillow graphical asset validation tool implemented (`tools/assets/validate_assets.py`).
+- [x] Asset validator automated test suite implemented and passing (10/10 tests in `tests/test_validate_assets.py`).
+- [x] Unified validation command created (`tools/validation/validate.ps1`) orchestrating all checks.
+- [x] Exit codes verified: 0 on success, 1 on failure.
+- [x] Startup scene updated to dynamic engine info (no obsolete hardcoded 1280x720).
+- [x] No premature gameplay or production assets introduced.
+- [x] Git diff whitespace and repository hygiene clean (`git diff --check`).

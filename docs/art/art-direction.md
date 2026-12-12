@@ -33,9 +33,11 @@ This document establishes the artistic identity, visual principles, and renderin
 ## 3. Technical Baseline
 
 Initial production targets (subject to validation on representative board mockups):
-- **Native Resolution**: `128 x 128` pixels per tile.
+- **Logical Design Resolution (D021)**: `1920 x 1080` pixels (16:9 aspect ratio). Authoritative reference coordinate system for all board cameras, gameplay compositions, menus, and HUD layouts.
+- **Native Tile Resolution**: `128 x 128` pixels per tile (independent of logical display resolution).
 - **Asset Format**: 32-bit PNG with clean alpha channels.
 - **Texture Filtering**: Nearest-Neighbor (`Filter: Nearest`) to preserve sharp, crisp pixel edges.
+- **Scaling & Aspect Ratio**: `canvas_items` stretch mode with `keep` aspect-ratio retention, allowing clean scaling on higher/lower displays.
 - **Standardized Connection Anchors**: Defined entry/exit coordinates along the four tile edges for roads, rivers, and paths.
 - **Controlled Edge Dimensions**: Standardized border margins and connection widths to ensure seamless tile-to-tile alignment.
 - **Consistent Visual Scale**: Unified pixel density across all tile illustrations.

@@ -5,10 +5,23 @@ extends Control
 
 @onready var _pattern_rect: TextureRect = $CenterContainer/VBoxContainer/PatternContainer/TestPatternRect
 @onready var _status_label: Label = $CenterContainer/VBoxContainer/StatusLabel
+@onready var _engine_info_label: Label = $CenterContainer/VBoxContainer/EngineInfoLabel
 
 
 func _ready() -> void:
 	_generate_technical_test_pattern()
+	_update_engine_info()
+
+
+func _update_engine_info() -> void:
+	if not _engine_info_label:
+		return
+	var vp_w: int = int(ProjectSettings.get_setting("display/window/size/viewport_width", 1920))
+	var vp_h: int = int(ProjectSettings.get_setting("display/window/size/viewport_height", 1080))
+	var renderer: String = String(ProjectSettings.get_setting("rendering/renderer/rendering_method", "gl_compatibility"))
+	var stretch_mode: String = String(ProjectSettings.get_setting("display/window/stretch/mode", "canvas_items"))
+	var godot_ver: String = Engine.get_version_info().get("string", "4.x")
+	_engine_info_label.text = "Engine: Godot %s | Renderer: %s | Viewport: %dx%d (%s)" % [godot_ver, renderer, vp_w, vp_h, stretch_mode]
 
 
 func _generate_technical_test_pattern() -> void:

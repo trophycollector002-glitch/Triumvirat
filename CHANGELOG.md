@@ -8,12 +8,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- **Godot Project Initialization (I00-P03)**: Initialized root-level `project.godot` configured for Godot 4.7.2, GL Compatibility renderer, 1280x720 canvas_items viewport, and Nearest-neighbor texture filtering.
+- **Full HD Reference Resolution (I00-P04, D021)**: Configured 1920 × 1080 (16:9) logical design resolution in `project.godot`, `docs/decisions.md`, and `docs/art/art-direction.md`.
+- **Permanent Windows Playtest Executable Policy (I00-P04, D022)**: Mandated deliverable at `build/windows/Triumvirat.exe` on every completed iteration before owner playtesting (`WORKFLOW.md`, `AGENTS.md`, `docs/decisions.md`).
+- **Headless GDScript Test Runner (I00-P04)**: Implemented native, dependency-free SceneTree test runner (`tests/test_runner.gd`) and assertion base (`tests/test_case.gd`).
+- **Initial Project Test Coverage (I00-P04)**: Created automated tests for project settings (`tests/test_project_settings.gd`) and main scene loading/nodes (`tests/test_main_scene.gd`).
+- **Python/Pillow Asset Validation Tooling (I00-P04)**: Created `tools/assets/validate_assets.py` with tile profile (128x128 square RGBA) and unit test suite (`tests/test_validate_assets.py`).
+- **Unified Automated Validation Command (I00-P04)**: Created `tools/validation/validate.ps1` orchestrating diagnostics, headless import, GDScript tests, asset checks, smoke tests, and git hygiene.
+- **Technical Validation Documentation (I00-P04)**: Created `docs/technical/validation.md`.
+- **Review Observations R01 & R02 (I00-P04)**: Addressed skills restoration hash semantics in `docs/technical/development-environment.md` and enforced strict Godot reference version checking (`4.7.2.stable.official.ed1daf0bf`) in `tools/environment/doctor.ps1`.
+- **Godot Project Initialization (I00-P03)**: Initialized root-level `project.godot` configured for Godot 4.7.2, GL Compatibility renderer, and Nearest-neighbor texture filtering.
 - **Minimal Application Startup Scene (I00-P03)**: Created `src/scenes/main/main.tscn` and `src/scenes/main/main.gd` featuring clean neutral styling and a procedural 16x16 pixel-art test pattern to verify integer scaling and aspect-ratio retention.
 - **Repository Architecture (I00-P03)**: Established standardized directory layout (`src/core`, `src/scenes`, `src/ui`, `src/data`, `assets/tiles`, `assets/ui`, `assets/fonts`, `assets/audio`, `tests/`) using `.gitkeep`.
-- **Review Corrections R01–R06 (I00-P03)**:
-  - Updated `tools/environment/doctor.ps1` to remove machine-specific paths, enforce minimum dependency versions, verify optional tool health, and preserve explicit Godot path error messages.
-  - Documented external skills restoration procedure and pinned Godot reference version (`4.7.2-stable`) in `docs/technical/development-environment.md`.
 - **Environment Diagnostics Tooling (I00-P02)**: Created `tools/environment/doctor.ps1` for automated, portable environment inspection with default, detailed, and JSON output modes.
 - **AI Tooling & Progressive Context Loading (I00-P02)**: Created `docs/technical/ai-tooling.md` establishing the 7-tier context loading model (L0–L6), Codebase Memory MCP usage policies, Context7 lookups, and Caveman evaluation.
 - **Development Environment Guide (I00-P02)**: Created `docs/technical/development-environment.md` detailing required and optional tools, fresh Windows reproduction steps, and an inventory of selected external skills.
@@ -34,4 +39,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Initialized integration branch `develop`.
 
 ### Changed
+- **Dynamic Startup Scene (I00-P04)**: Updated `src/scenes/main/main.gd` and `main.tscn` to query project viewport settings dynamically, removing obsolete hardcoded 1280x720 references.
 - **Governance Alignment (I00-P02)**: Updated `docs/vision.md` to remove unapproved commitment postponing multiplayer until after version 1.0, preserving its status as an unresolved design and scheduling topic.

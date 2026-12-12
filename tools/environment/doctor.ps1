@@ -18,6 +18,7 @@
 [CmdletBinding()]
 param(
     [string]$GodotPath = "",
+    [string]$ExpectedGodotVersion = "4.7.2.stable.official.ed1daf0bf",
     [switch]$Json,
     [switch]$Detailed,
     [switch]$FailOnMissingEngine
@@ -440,14 +441,36 @@ if ($explicitPathFailed) {
     }
 } elseif ($detectedGodot) {
     $res = Run-CommandWithTimeout -Command $detectedGodot -Arguments "--version"
-    $isV4 = ($res.Success -and ($res.Output -match '^4\.'))
+    $detectedVer = if ($res.Success) { $res.Output.Trim() } else { $null }
+    $isV4 = ($res.Success -and ($detectedVer -match '^4\.'))
+    $isExactRef = ($res.Success -and ($detectedVer -eq $ExpectedGodotVersion))
+
+    $status = "OK"
+    $msg = $null
+
+    if (-not $res.Success) {
+        $status = "Error"
+        $msg = "Godot binary failed to execute: $($res.Output)"
+    } elseif (-not $isV4) {
+        $status = "VersionMismatch"
+        $msg = "Detected Godot version is not 4.x ($detectedVer)"
+    } elseif (-not $isExactRef) {
+        if ($FailOnMissingEngine.IsPresent) {
+            $status = "VersionMismatch"
+            $msg = "Detected Godot version ($detectedVer) does not match project reference version ($ExpectedGodotVersion)"
+        } else {
+            $status = "OK"
+            $msg = "Detected version ($detectedVer) differs from project reference ($ExpectedGodotVersion)"
+        }
+    }
+
     $results["godot4"] = [ordered]@{
         Category = "Engine (I00-P03+)"
         Required = $FailOnMissingEngine.IsPresent
-        Status = if ($res.Success -and $isV4) { "OK" } elseif (-not $res.Success) { "Error" } else { "VersionMismatch" }
-        Version = if ($res.Success) { $res.Output } else { $null }
+        Status = $status
+        Version = $detectedVer
         Path = $detectedGodot
-        Message = if (-not $res.Success) { "Godot binary failed to execute: $($res.Output)" } elseif (-not $isV4) { "Detected Godot version is not 4.x ($($res.Output))" } else { $null }
+        Message = $msg
     }
 } else {
     $results["godot4"] = [ordered]@{
@@ -516,7 +539,7 @@ if ($Json) {
     $results | ConvertTo-Json -Depth 4
 } else {
     Write-Host "============================================================" -ForegroundColor Cyan
-    Write-Host "  Triumvirat - Environment Diagnostic Doctor (I00-P03)" -ForegroundColor Cyan
+    Write-Host "  Triumvirat - Environment Diagnostic Doctor (I00-P04)" -ForegroundColor Cyan
     Write-Host "============================================================" -ForegroundColor Cyan
     Write-Host ""
 

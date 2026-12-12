@@ -149,9 +149,9 @@ A standard gameplay iteration is considered Done when:
 - Existing gameplay remains functional without regressions.
 - A complete match can be played from start to finish.
 - Relevant documentation ([STATUS.md](STATUS.md), [CHANGELOG.md](CHANGELOG.md)) is updated.
-- A functional Windows desktop executable is generated.
+- A functional standalone Windows playtest executable is generated at `build/windows/Triumvirat.exe` before owner playtesting (per D022).
 - Repository review is completed.
 - Owner playtesting is completed and owner approval is formally recorded.
 
 ### Iteration I00 Technical Exception
-Iteration `I00` (Project Foundation) is the sole technical exception: it establishes development tooling, governance, Godot project setup, testing foundations, and CI/build pipelines. It does not require a complete playable gameplay match.
+Iteration `I00` (Project Foundation) is the sole technical exception: it establishes development tooling, governance, Godot project setup, testing foundations, and CI/build pipelines. It does not require a complete playable gameplay match, but still requires delivering a standalone Windows playtest executable at `build/windows/Triumvirat.exe` (per D022).
