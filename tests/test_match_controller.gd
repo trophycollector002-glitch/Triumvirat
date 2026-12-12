@@ -1,0 +1,259 @@
+extends "res://tests/test_case.gd"
+
+
+func test_default_initialization() -> void:
+	var match_engine := MatchController.new()
+	assert_true(match_engine.initialize_match(MatchConfig.new()))
+	assert_eq(match_engine.get_board_size(), Vector2i(12, 12))
+	assert_eq(match_engine.get_victory_gold_threshold(), 20)
+	_assert_default_start(match_engine)
+	assert_eq(match_engine.get_turn_id(), 1)
+	assert_null(match_engine.get_player(0))
+	assert_null(match_engine.get_player(3))
+	assert_eq(match_engine.get_player(1).id, 1)
+	assert_eq(match_engine.get_player(2).id, 2)
+	assert_eq(match_engine.get_player(1).display_name, "Joueur 1")
+	assert_eq(match_engine.get_player(2).display_name, "Joueur 2")
+	assert_eq(match_engine.get_player(1).color, Color("#2E68B2"))
+	assert_eq(match_engine.get_player(2).color, Color("#B22E2E"))
+	assert_false(match_engine.initialize_match(MatchConfig.new()))
+	assert_eq(match_engine.get_player(1).gold, 1)
+
+
+func test_dimensions_and_config_snapshot() -> void:
+	var match_engine := MatchController.new()
+	var config := MatchConfig.new()
+	config.board_width = 6
+	config.board_height = 5
+	config.starting_gold = 3
+	config.max_placements_per_turn = 2
+	config.victory_gold_threshold = 7
+	assert_true(match_engine.initialize_match(config))
+	assert_eq(match_engine.get_board_size(), Vector2i(6, 5))
+	assert_eq(match_engine.get_tile(Vector2i(0, 2)).owner_id, 1)
+	assert_eq(match_engine.get_tile(Vector2i(5, 2)).owner_id, 2)
+	assert_eq(match_engine.get_player(1).gold, 4)
+	assert_eq(match_engine.get_player(2).gold, 3)
+	assert_eq(match_engine.get_player(1).placement_allowance, 2)
+	config.board_width = 1
+	config.starting_gold = 99
+	config.max_placements_per_turn = 1
+	config.victory_gold_threshold = 1
+	match_engine.get_player(1).gold = 99
+	match_engine.get_tile_definition(&"house").base_gold_production = 99
+	assert_eq(match_engine.get_player(1).gold, 4)
+	assert_eq(match_engine.get_tile_definition(&"house").base_gold_production, 1)
+	assert_eq(match_engine.get_victory_gold_threshold(), 7)
+	assert_true(match_engine.try_place_tile(1, match_engine.get_turn_id(), Vector2i(1, 2), &"house"))
+	assert_true(match_engine.try_place_tile(1, match_engine.get_turn_id(), Vector2i(2, 2), &"house"))
+	assert_eq(match_engine.get_player(1).placement_allowance, 0)
+	assert_true(match_engine.restart_match())
+	assert_eq(match_engine.get_board_size(), Vector2i(6, 5))
+	assert_eq(match_engine.get_player(1).gold, 4)
+	assert_eq(match_engine.get_player(2).gold, 3)
+	assert_eq(match_engine.get_player(1).placement_allowance, 2)
+	assert_eq(match_engine.get_victory_gold_threshold(), 7)
+
+
+func test_invalid_config_and_uninitialized_commands() -> void:
+	var match_engine := MatchController.new()
+	var invalid_values: Dictionary[String, int] = {
+		"board_width": 1, "board_height": 0, "starting_gold": -1,
+		"victory_gold_threshold": 0, "max_placements_per_turn": 0,
+	}
+	for field: String in invalid_values:
+		var config := MatchConfig.new()
+		config.set(field, invalid_values[field])
+		assert_false(match_engine.initialize_match(config), field)
+	var oversized := MatchConfig.new()
+	oversized.board_width = MatchConfig.MAX_BOARD_DIMENSION + 1
+	assert_false(match_engine.initialize_match(oversized))
+	assert_false(match_engine.initialize_match(null))
+	assert_false(match_engine.restart_match())
+	assert_false(match_engine.end_turn(0))
+	assert_false(match_engine.can_place_tile(1, 0, Vector2i.ZERO, &"house"))
+	assert_false(match_engine.try_place_tile(1, 0, Vector2i.ZERO, &"house"))
+	assert_eq(match_engine.get_state(), MatchController.State.UNINITIALIZED)
+	assert_eq(match_engine.get_board_size(), Vector2i.ZERO)
+	assert_eq(match_engine.get_turn_id(), 0)
+	assert_null(match_engine.get_player(1))
+	assert_true(match_engine.initialize_match(MatchConfig.new()))
+
+
+func test_turns_produce_once_and_reject_stale_commands() -> void:
+	var match_engine := MatchController.new()
+	assert_true(match_engine.initialize_match(MatchConfig.new()))
+	var first_turn: int = match_engine.get_turn_id()
+	assert_true(match_engine.try_place_tile(1, first_turn, Vector2i(1, 5), &"house"))
+	assert_eq(match_engine.get_player(1).gold, 1)
+	assert_true(match_engine.end_turn(first_turn))
+	var second_turn: int = match_engine.get_turn_id()
+	assert_ne(second_turn, first_turn)
+	assert_eq(match_engine.get_active_player_id(), 2)
+	assert_eq(match_engine.get_round_number(), 1)
+	assert_eq(match_engine.get_player(2).gold, 1)
+	assert_eq(match_engine.get_player(1).gold, 1)
+	assert_false(match_engine.end_turn(first_turn))
+	assert_eq(match_engine.get_turn_id(), second_turn)
+	assert_eq(match_engine.get_player(2).gold, 1)
+	assert_true(match_engine.end_turn(second_turn))
+	assert_eq(match_engine.get_active_player_id(), 1)
+	assert_eq(match_engine.get_round_number(), 2)
+	assert_eq(match_engine.get_player(1).gold, 3)
+	assert_eq(match_engine.get_player(2).gold, 1)
+	assert_eq(match_engine.get_player(1).placement_allowance, 1)
+	assert_false(match_engine.try_place_tile(1, first_turn, Vector2i(2, 5), &"house"))
+	assert_true(match_engine.end_turn(match_engine.get_turn_id()))
+	assert_eq(match_engine.get_player(2).gold, 2)
+	assert_eq(match_engine.get_player(2).placement_allowance, 1)
+	assert_eq(match_engine.get_player(1).gold, 3)
+
+
+func test_notifications_expose_committed_state_and_reject_reentrant_commands() -> void:
+	var match_engine := MatchController.new()
+	assert_true(match_engine.initialize_match(MatchConfig.new()))
+	var notifications: Array[Array] = []
+	var callback := func() -> void:
+		var turn_id: int = match_engine.get_turn_id()
+		var player_id: int = match_engine.get_active_player_id()
+		var target := Vector2i(10, 5)
+		notifications.append([
+			match_engine.get_state(), player_id, match_engine.get_player(player_id).gold,
+			match_engine.can_place_tile(player_id, turn_id, target, &"house"),
+			match_engine.end_turn(turn_id),
+			match_engine.try_place_tile(player_id, turn_id, target, &"house"),
+			match_engine.restart_match(),
+		])
+	match_engine.state_changed.connect(callback, CONNECT_ONE_SHOT)
+	assert_true(match_engine.end_turn(match_engine.get_turn_id()))
+	assert_eq(notifications, [[MatchController.State.PLAYER_TURN, 2, 1, false, false, false, false]])
+	assert_null(match_engine.get_tile(Vector2i(10, 5)))
+	assert_eq(match_engine.get_player(2).placement_allowance, 1)
+	assert_true(match_engine.can_place_tile(2, match_engine.get_turn_id(), Vector2i(10, 5), &"house"))
+	assert_true(match_engine.end_turn(match_engine.get_turn_id()))
+	assert_eq(match_engine.get_player(1).gold, 2)
+
+
+func test_exact_threshold_victory_and_terminal_lock() -> void:
+	var match_engine := MatchController.new()
+	var config := MatchConfig.new()
+	config.victory_gold_threshold = 3
+	assert_true(match_engine.initialize_match(config))
+	assert_true(match_engine.try_place_tile(1, match_engine.get_turn_id(), Vector2i(1, 5), &"house"))
+	assert_true(match_engine.end_turn(match_engine.get_turn_id()))
+	assert_true(match_engine.end_turn(match_engine.get_turn_id()))
+	_assert_terminal(match_engine, 1, 2, 3, 1, 2, 1)
+	var turn_id: int = match_engine.get_turn_id()
+	var allowance: int = match_engine.get_player(1).placement_allowance
+	assert_false(match_engine.initialize_match(config))
+	assert_false(match_engine.can_place_tile(1, turn_id, Vector2i(2, 5), &"house"))
+	assert_false(match_engine.try_place_tile(1, turn_id, Vector2i(2, 5), &"house"))
+	assert_false(match_engine.end_turn(turn_id))
+	assert_eq(match_engine.get_turn_id(), turn_id)
+	assert_eq(match_engine.get_player(1).placement_allowance, allowance)
+	assert_null(match_engine.get_tile(Vector2i(2, 5)))
+	_assert_terminal(match_engine, 1, 2, 3, 1, 2, 1)
+
+
+func test_first_turn_can_immediately_win() -> void:
+	var match_engine := MatchController.new()
+	var config := MatchConfig.new()
+	config.victory_gold_threshold = 1
+	assert_true(match_engine.initialize_match(config))
+	_assert_terminal(match_engine, 1, 1, 1, 0, 1, 1)
+	assert_true(match_engine.restart_match())
+	_assert_terminal(match_engine, 1, 1, 1, 0, 1, 1)
+
+
+func test_configured_gold_cannot_wrap_negative() -> void:
+	var match_engine := MatchController.new()
+	var config := MatchConfig.new()
+	config.starting_gold = 9223372036854775807
+	config.victory_gold_threshold = config.starting_gold
+	assert_true(match_engine.initialize_match(config))
+	_assert_terminal(match_engine, 1, 1, config.starting_gold, config.starting_gold, 1, 1)
+
+
+func test_complete_match_player_one_wins_and_restarts() -> void:
+	var match_engine := MatchController.new()
+	assert_true(match_engine.initialize_match(MatchConfig.new()))
+	_play_complete_match(match_engine, true)
+	var old_turn: int = match_engine.get_turn_id()
+	assert_true(match_engine.restart_match())
+	_assert_default_start(match_engine)
+	assert_ne(match_engine.get_turn_id(), old_turn)
+	assert_false(match_engine.end_turn(old_turn))
+	_play_complete_match(match_engine, false)
+
+
+func test_complete_match_player_two_wins_on_independent_controller() -> void:
+	var match_engine := MatchController.new()
+	assert_true(match_engine.initialize_match(MatchConfig.new()))
+	_play_complete_match(match_engine, false)
+
+
+func _play_complete_match(match_engine: MatchController, both_build: bool) -> void:
+	var progression: Array[int] = [1, 3, 6, 10, 15, 21]
+	for round_index: int in range(5):
+		assert_eq(match_engine.get_active_player_id(), 1)
+		assert_eq(match_engine.get_round_number(), round_index + 1)
+		var expected_gold: int = progression[round_index] if both_build else round_index + 1
+		assert_eq(match_engine.get_player(1).gold, expected_gold)
+		if both_build:
+			assert_true(match_engine.try_place_tile(1, match_engine.get_turn_id(),
+				Vector2i(round_index + 1, 5), &"house"))
+		assert_true(match_engine.end_turn(match_engine.get_turn_id()))
+		assert_eq(match_engine.get_active_player_id(), 2)
+		assert_eq(match_engine.get_round_number(), round_index + 1)
+		assert_eq(match_engine.get_player(2).gold, progression[round_index])
+		assert_true(match_engine.try_place_tile(2, match_engine.get_turn_id(),
+			Vector2i(10 - round_index, 5), &"house"))
+		assert_true(match_engine.end_turn(match_engine.get_turn_id()))
+
+	if both_build:
+		_assert_terminal(match_engine, 1, 6, progression[5], progression[4], 6, 6)
+	else:
+		assert_eq(match_engine.get_player(1).gold, 6)
+		assert_true(match_engine.end_turn(match_engine.get_turn_id()))
+		_assert_terminal(match_engine, 2, 6, 6, progression[5], 1, 6)
+	_assert_house_row(match_engine, 6 if both_build else 1, 6)
+
+
+func _assert_terminal(match_engine: MatchController, winner_id: int, round_number: int,
+		gold_p1: int, gold_p2: int, tiles_p1: int, tiles_p2: int) -> void:
+	assert_eq(match_engine.get_state(), MatchController.State.MATCH_OVER)
+	assert_eq(match_engine.get_winner_id(), winner_id)
+	assert_eq(match_engine.get_round_number(), round_number)
+	assert_eq(match_engine.get_player(1).gold, gold_p1)
+	assert_eq(match_engine.get_player(2).gold, gold_p2)
+	assert_eq(match_engine.get_player_tiles(1).size(), tiles_p1)
+	assert_eq(match_engine.get_player_tiles(2).size(), tiles_p2)
+
+
+func _assert_default_start(match_engine: MatchController) -> void:
+	assert_eq(match_engine.get_state(), MatchController.State.PLAYER_TURN)
+	assert_eq(match_engine.get_winner_id(), 0)
+	assert_eq(match_engine.get_round_number(), 1)
+	assert_eq(match_engine.get_active_player_id(), 1)
+	assert_eq(match_engine.get_player(1).gold, 1)
+	assert_eq(match_engine.get_player(2).gold, 0)
+	assert_eq(match_engine.get_player(1).placement_allowance, 1)
+	assert_eq(match_engine.get_player(2).placement_allowance, 0)
+	_assert_house_row(match_engine, 1, 1)
+
+
+func _assert_house_row(match_engine: MatchController, tiles_p1: int, tiles_p2: int) -> void:
+	var size: Vector2i = match_engine.get_board_size()
+	var occupied: int = 0
+	for y: int in range(size.y):
+		for x: int in range(size.x):
+			var tile: TileInstance = match_engine.get_tile(Vector2i(x, y))
+			if tile != null:
+				occupied += 1
+				assert_eq(y, 5)
+				assert_eq(tile.definition_id, &"house")
+	assert_eq(occupied, tiles_p1 + tiles_p2)
+	for x: int in range(tiles_p1):
+		assert_eq(match_engine.get_tile(Vector2i(x, 5)).owner_id, 1)
+	for x: int in range(size.x - tiles_p2, size.x):
+		assert_eq(match_engine.get_tile(Vector2i(x, 5)).owner_id, 2)
