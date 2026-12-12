@@ -7,12 +7,12 @@ This document provides a concise operational status of the **Triumvirat** projec
 ## 1. Project Snapshot
 
 - **Current Iteration**: `I01 — First Playable Prototype`
-- **Project State**: Active prototype development (gameplay implementation phase)
+- **Project State**: Active prototype development (asset & presentation phase)
 - **Current Version**: `0.0.1-pre` (`v0.1.0` target for `I01`)
 - **Playable Build**: **Available** (`build/windows/Triumvirat.exe`, 104.22 MB, standalone Full HD executable)
-- **Last Implemented Task**: `[I01-P02] Minimal gameplay engine`
-- **Current Review Status**: `Iteration I00 approved & closed. I01-P01 reviewed and accepted. I01-P02 implemented and validated headlessly`
-- **Next Planned Task**: `[I01-P03] Initial graphical assets`
+- **Last Implemented Task**: `[I01-P03] Initial pixel-art assets`
+- **Current Review Status**: `I01-P02 code review passed & remote CI verified; I01-P03 implemented (ready for Product Owner visual review)`
+- **Next Planned Task**: `[I01-P04] Interactive board and camera`
 - **Known Blockers**: None
 
 ---
@@ -32,21 +32,34 @@ This document provides a concise operational status of the **Triumvirat** projec
 - **Specifications & Formal Setup (I01-P01, Reviewed & Accepted)**:
   - Formally closed Iteration `I00` with authoritative Product Owner sign-off.
   - Registered approved game design decisions `D023` through `D032` in `docs/decisions.md`.
-  - Authored iteration scope (`docs/iterations/I01/scope.md`), functional specification (`docs/iterations/I01/functional-specification.md`), and technical specification (`docs/iterations/I01/technical-specification.md`).
-  - Defined measurable acceptance criteria (`docs/iterations/I01/acceptance.md`) and implementation backlog (`docs/iterations/I01/backlog.md`).
+  - Authored iteration scope, functional specification, technical specification, backlog, and acceptance criteria.
   - Recorded deferred technical review observations from `I00` for resolution in `I01-VAL01`.
 
-- **Minimal Gameplay Engine (I01-P02, Implemented)**:
-  - Two-player headless matches support configured initialization, territorial placement, start-of-turn gold, victory, and restart.
-  - The Maison tile resolves from a declarative catalog. Turn identifiers reject obsolete commands across turns and restarts.
-  - The available Windows executable is the I00 foundation build. Graphical gameplay acceptance and the I01 export are pending.
+- **Minimal Gameplay Engine (I01-P02, Reviewed & CI Verified)**:
+  - Two-player headless match logic supporting configured initialization, territorial placement, start-of-turn gold, victory, and restart.
+  - Symmetrical starting positions at `(0, 5)` and `(11, 5)`.
+  - Code review passed. Remote CI run [#49025821117](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49025821117) completed successfully.
+
+- **Initial Graphical Assets (I01-P03, Implemented — Pending Visual Review)**:
+  - Integrated AI-generated medieval pixel-art tiles: `assets/tiles/ground.png` and `assets/tiles/house.png`.
+  - Both assets normalized to exact 128 × 128 PNG RGBA mode and verified with `validate_assets.py --profile tile`.
+  - Preserved raw source images in `assets/raw/` (`ground.png`, `house.png`).
+  - Generated representative board preview compositions (`build/previews/board_preview_12x12_100.png`, `board_preview_12x12_50.png`, `board_preview_detail_4x4.png`) via `tools/assets/create_board_preview.py`.
+  - Created standalone Godot asset review scene (`src/scenes/review/asset_review.tscn`).
+  - Added unit test in `tests/test_production.gd` confirming texture loading and 128 × 128 dimensions in Godot engine.
+  - Full automated validation suite passing (26 GDScript tests, 589 assertions, 12 Python tests).
+  - Ready for Product Owner visual review.
+
+### Deferred Presentation Considerations
+- **I01-P04**: Placement eligibility queries currently return false during synchronous `state_changed` notifications. Defer the relevant UI refresh or separate read-only eligibility queries from command reentrancy protection.
+- **I01-P05**: Prevent accidental double-clicks on the end-turn button from becoming two valid successive turn commands.
 
 ### Active Iteration Backlog (I01)
 | Task ID | Description | Status |
 | :--- | :--- | :--- |
-| `I01-P01` | Functional and technical specifications | **Reviewed** |
-| `I01-P02` | Minimal gameplay engine | **Implemented** |
-| `I01-P03` | Initial graphical assets | Planned |
+| `I01-P01` | Functional and technical specifications | **Reviewed & Accepted** |
+| `I01-P02` | Minimal gameplay engine | **Reviewed & CI Verified** |
+| `I01-P03` | Initial graphical assets | **Implemented (Pending Visual Review)** |
 | `I01-P04` | Interactive board and camera | Planned |
 | `I01-P05` | Gameplay interface and complete match | Planned |
 | `I01-VAL01` | End-to-end validation and playtest delivery | Planned |
@@ -58,6 +71,8 @@ This document provides a concise operational status of the **Triumvirat** projec
 - [WORKFLOW.md](WORKFLOW.md) — Collaboration rules, lifecycle, and definition of done.
 - [AGENTS.md](AGENTS.md) — Mandatory development and validation constraints for AI agents.
 - [docs/decisions.md](docs/decisions.md) — Canonical architectural and design decisions (D001–D032).
+- [docs/art/art-direction.md](docs/art/art-direction.md) — Artistic identity, pixel art standards, and rendering baseline.
+- [docs/art/asset-pipeline.md](docs/art/asset-pipeline.md) — Asset production workflow, technical validation, and budgets.
 - [docs/iterations/I01/scope.md](docs/iterations/I01/scope.md) — Scope and goals for iteration I01.
 - [docs/iterations/I01/functional-specification.md](docs/iterations/I01/functional-specification.md) — Authoritative gameplay rules and match lifecycle.
 - [docs/iterations/I01/technical-specification.md](docs/iterations/I01/technical-specification.md) — Component architecture and technical constraints.

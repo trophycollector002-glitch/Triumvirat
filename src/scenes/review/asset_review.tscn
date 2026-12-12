@@ -1,0 +1,128 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://src/scenes/review/asset_review.gd" id="1_review"]
+[ext_resource type="Texture2D" path="res://assets/tiles/ground.png" id="2_ground"]
+[ext_resource type="Texture2D" path="res://assets/tiles/house.png" id="3_house"]
+
+[node name="AssetReview" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_review")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.08, 0.09, 0.12, 1)
+
+[node name="CenterContainer" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="HBoxContainer" type="HBoxContainer" parent="CenterContainer"]
+layout_mode = 2
+theme_override_constants/separation = 48
+alignment = 1
+
+[node name="SingleTilesPanel" type="VBoxContainer" parent="CenterContainer/HBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 24
+alignment = 1
+
+[node name="Title" type="Label" parent="CenterContainer/HBoxContainer/SingleTilesPanel"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "Revue des Assets — I01-P03"
+horizontal_alignment = 1
+
+[node name="Subtitle" type="Label" parent="CenterContainer/HBoxContainer/SingleTilesPanel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.65, 0.7, 1)
+theme_override_font_sizes/font_size = 13
+text = "Tuiles individuelles (128x128 RGBA)"
+horizontal_alignment = 1
+
+[node name="TilesHBox" type="HBoxContainer" parent="CenterContainer/HBoxContainer/SingleTilesPanel"]
+layout_mode = 2
+theme_override_constants/separation = 32
+alignment = 1
+
+[node name="GroundBox" type="VBoxContainer" parent="CenterContainer/HBoxContainer/SingleTilesPanel/TilesHBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="GroundRect" type="TextureRect" parent="CenterContainer/HBoxContainer/SingleTilesPanel/TilesHBox/GroundBox"]
+texture_filter = 1
+custom_minimum_size = Vector2(128, 128)
+layout_mode = 2
+texture = ExtResource("2_ground")
+stretch_mode = 3
+
+[node name="GroundLabel" type="Label" parent="CenterContainer/HBoxContainer/SingleTilesPanel/TilesHBox/GroundBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "Terrain (ground)"
+horizontal_alignment = 1
+
+[node name="HouseBox" type="VBoxContainer" parent="CenterContainer/HBoxContainer/SingleTilesPanel/TilesHBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="HouseRect" type="TextureRect" parent="CenterContainer/HBoxContainer/SingleTilesPanel/TilesHBox/HouseBox"]
+texture_filter = 1
+custom_minimum_size = Vector2(128, 128)
+layout_mode = 2
+texture = ExtResource("3_house")
+stretch_mode = 3
+
+[node name="HouseLabel" type="Label" parent="CenterContainer/HBoxContainer/SingleTilesPanel/TilesHBox/HouseBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "Maison (house)"
+horizontal_alignment = 1
+
+[node name="HelpLabel" type="Label" parent="CenterContainer/HBoxContainer/SingleTilesPanel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.5, 0.5, 0.55, 1)
+theme_override_font_sizes/font_size = 12
+text = "Filtrage : Nearest | Échap pour quitter"
+horizontal_alignment = 1
+
+[node name="BoardPanel" type="PanelContainer" parent="CenterContainer/HBoxContainer"]
+layout_mode = 2
+
+[node name="Margin" type="MarginContainer" parent="CenterContainer/HBoxContainer/BoardPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 16
+
+[node name="VBox" type="VBoxContainer" parent="CenterContainer/HBoxContainer/BoardPanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="BoardTitle" type="Label" parent="CenterContainer/HBoxContainer/BoardPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "Composition représentative 4x4"
+horizontal_alignment = 1
+
+[node name="GridContainer" type="GridContainer" parent="CenterContainer/HBoxContainer/BoardPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 0
+theme_override_constants/v_separation = 0
+columns = 4

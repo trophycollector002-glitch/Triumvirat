@@ -28,3 +28,16 @@ func test_production_uses_catalog_values_and_filters_by_owner() -> void:
 	assert_eq(ProductionService.calculate_turn_production(board, 1, catalog), 8)
 	assert_eq(ProductionService.calculate_turn_production(board, 1, catalog), 8)
 	assert_eq(TileCatalog.new().get_definition(&"house").base_gold_production, 1)
+
+
+func test_tile_textures_exist_and_have_exact_dimensions() -> void:
+	assert_true(ResourceLoader.exists("res://assets/tiles/ground.png"), "Ground texture must exist")
+	assert_true(ResourceLoader.exists("res://assets/tiles/house.png"), "House texture must exist")
+	var ground_tex: Texture2D = load("res://assets/tiles/ground.png")
+	var house_tex: Texture2D = load("res://assets/tiles/house.png")
+	assert_not_null(ground_tex, "Ground texture must load")
+	assert_not_null(house_tex, "House texture must load")
+	assert_eq(ground_tex.get_width(), 128, "Ground texture width must be 128")
+	assert_eq(ground_tex.get_height(), 128, "Ground texture height must be 128")
+	assert_eq(house_tex.get_width(), 128, "House texture width must be 128")
+	assert_eq(house_tex.get_height(), 128, "House texture height must be 128")

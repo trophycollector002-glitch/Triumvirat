@@ -77,9 +77,9 @@ The following scenarios must be verified during visual testing and Product Owner
 - [ ] **AC-INTR-05 (UI Click Isolation)**: Clicking on buttons in the HUD or side panel does not trigger accidental tile placements on the board underneath.
 
 ### 2.4 Graphical Quality & Cohesion
-- [ ] **AC-ART-01 (Pixel Art Aesthetics)**: Both the empty ground tile and the House tile conform to the medieval pixel-art direction ([D011](../../decisions.md#d011-medieval-pixel-art)).
-- [ ] **AC-ART-02 (Technical Asset Compliance)**: `assets/tiles/ground.png` and `assets/tiles/house.png` are exactly 128 × 128 pixels, 32-bit PNG RGBA, and pass `tools/assets/validate_assets.py --profile tile`.
-- [ ] **AC-ART-03 (Ownership Distinguishability)**: Placed Houses display clear, visible player indicators (Blue for P1, Red for P2) that remain readable at normal viewing scale.
+- [ ] **AC-ART-01 (Pixel Art Aesthetics)**: Both the empty ground tile and the House tile conform to the medieval pixel-art direction ([D011](../../decisions.md#d011-medieval-pixel-art)). *Candidate assets and representative board previews generated in I01-P03; pending Product Owner visual review.*
+- [x] **AC-ART-02 (Technical Asset Compliance)**: `assets/tiles/ground.png` and `assets/tiles/house.png` are exactly 128 × 128 pixels, 32-bit PNG RGBA, and pass `tools/assets/validate_assets.py --profile tile` (verified in I01-P03).
+- [ ] **AC-ART-03 (Ownership Distinguishability)**: Placed Houses display clear, visible player indicators (Blue for P1, Red for P2) that remain readable at normal viewing scale (scheduled for implementation in I01-P04).
 
 ### 2.5 Victory Screen & Match Closure
 - [ ] **AC-END-01 (Victory Modal)**: When a player reaches $\ge 20$ gold, a victory overlay appears announcing the winning player and final score.

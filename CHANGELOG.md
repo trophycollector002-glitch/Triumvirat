@@ -8,6 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Initial Pixel-Art Assets (I01-P03)**:
+  - Integrated AI-generated medieval pixel-art production tiles: empty grassland terrain (`assets/tiles/ground.png`) and House building (`assets/tiles/house.png`).
+  - Normalized both assets to exact 128 × 128 PNG RGBA specification using Lanczos resampling; validated via `tools/assets/validate_assets.py --profile tile`.
+  - Archived raw source images in `assets/raw/` (`ground.png`, `house.png`).
+  - Implemented representative board preview generator (`tools/assets/create_board_preview.py`) producing full 12 × 12 compositions at native (100%) and 50% display scales in `build/previews/`.
+  - Created standalone Godot asset review scene (`src/scenes/review/asset_review.tscn`) displaying standalone tiles and a 4 × 4 preview grid with Nearest-neighbor filtering.
+  - Added unit test coverage in `tests/test_production.gd` verifying engine texture loading and dimensions (26 tests, 589 assertions).
+  - Verified remote CI success for I01-P02 (run #49025821117).
 - **Minimal Gameplay Engine (I01-P02)**:
   - Added deterministic two-player match initialization, territorial House placement, manual turns, gold production, victory, and restart.
   - Added the declarative Maison tile and headless tests for both winners, stale commands, reentrancy, and restart.

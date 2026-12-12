@@ -9,8 +9,8 @@ This backlog tracks the foundational gameplay tasks required to deliver the firs
 | Identifier | Description | Status | Reference |
 | :--- | :--- | :--- | :--- |
 | **`I01-P01`** | Functional and technical specifications | **Reviewed** | [prompts/I01-P01.md](prompts/I01-P01.md) |
-| **`I01-P02`** | Minimal gameplay engine | **Implemented** | [prompts/I01-P02.md](prompts/I01-P02.md) |
-| **`I01-P03`** | Initial graphical assets | Planned | — |
+| **`I01-P02`** | Minimal gameplay engine | **Reviewed & CI Verified** | [prompts/I01-P02.md](prompts/I01-P02.md) |
+| **`I01-P03`** | Initial graphical assets | **Implemented (Pending Visual Review)** | [prompts/I01-P03.md](prompts/I01-P03.md) |
 | **`I01-P04`** | Interactive board and camera | Planned | — |
 | **`I01-P05`** | Gameplay interface and complete match | Planned | — |
 | **`I01-VAL01`** | End-to-end validation and playtest delivery | Planned | — |
@@ -34,14 +34,17 @@ This backlog tracks the foundational gameplay tasks required to deliver the firs
   - Implement declarative Maison resource (`src/data/tiles/house.tres`) and single-entry lookup (`src/data/tile_catalog.gd`).
   - Implement contiguous orthogonal placement validation rules, turn state machine, start-of-turn gold production, victory detection ($\ge 20$ gold), and match reset logic.
   - Implement comprehensive headless unit test suites in `tests/`: `test_board_state.gd`, `test_placement_rules.gd`, `test_production.gd`, `test_match_controller.gd`.
-- **Status**: Implemented. The headless engine and its acceptance tests are complete.
+- **Status**: Reviewed and approved in code review; remote CI verified ([Run #49025821117](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49025821117)).
 
 ### I01-P03: Initial Graphical Assets
 - **Scope**:
   - Generate or source the minimal coherent medieval pixel-art tile assets: empty ground tile (`assets/tiles/ground.png`) and House tile (`assets/tiles/house.png`) at 128 × 128 PNG RGBA.
-  - Validate assets using `tools/assets/validate_assets.py --profile tile`.
-  - Create visual composition test scene to verify pixel-art cohesion and scale.
-- **Status**: Planned.
+  - Normalize and validate assets using `tools/assets/validate_assets.py --profile tile`.
+  - Archive raw source images in `assets/raw/` (`ground.png`, `house.png`).
+  - Create representative board composition previews at 100% and 50% display scales using `tools/assets/create_board_preview.py`.
+  - Create standalone visual review scene in Godot (`src/scenes/review/asset_review.tscn`).
+  - Add unit test coverage in `tests/test_production.gd` confirming texture loading and 128 × 128 dimensions in Godot.
+- **Status**: Implemented (Pending Visual Review). Assets pass technical validation and are ready for Product Owner visual review.
 
 ### I01-P04: Interactive Board and Camera
 - **Scope**:
