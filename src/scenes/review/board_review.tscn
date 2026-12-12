@@ -1,0 +1,101 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://src/scenes/review/board_review.gd" id="1_review"]
+[ext_resource type="PackedScene" path="res://src/scenes/match/board_viewport.tscn" id="2_board"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_top"]
+content_margin_left = 28.0
+content_margin_right = 28.0
+bg_color = Color(0.073, 0.095, 0.105, 1)
+border_width_bottom = 1
+border_color = Color(0.24, 0.29, 0.28, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_side"]
+content_margin_left = 24.0
+content_margin_top = 30.0
+content_margin_right = 24.0
+bg_color = Color(0.095, 0.12, 0.13, 1)
+border_width_left = 1
+border_color = Color(0.24, 0.29, 0.28, 1)
+
+[node name="BoardReview" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_review")
+
+[node name="Layout" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 0
+
+[node name="Top" type="PanelContainer" parent="Layout"]
+custom_minimum_size = Vector2(0, 80)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_top")
+
+[node name="Status" type="Label" parent="Layout/Top"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Revue du plateau"
+
+[node name="Body" type="HBoxContainer" parent="Layout"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 0
+
+[node name="BoardViewport" parent="Layout/Body" instance=ExtResource("2_board")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Sidebar" type="PanelContainer" parent="Layout/Body"]
+custom_minimum_size = Vector2(380, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_side")
+
+[node name="Controls" type="VBoxContainer" parent="Layout/Body/Sidebar"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Selection" type="Button" parent="Layout/Body/Sidebar/Controls"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Construire une maison"
+
+[node name="EndTurn" type="Button" parent="Layout/Body/Sidebar/Controls"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Terminer le tour"
+
+[node name="Restart" type="Button" parent="Layout/Body/Sidebar/Controls"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Recommencer"
+
+[node name="Instructions" type="Label" parent="Layout/Body/Sidebar/Controls"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.76, 0.82, 0.81, 1)
+theme_override_font_sizes/font_size = 17
+text = "Déplacez le pointeur vers les bords du plateau pour faire défiler la vue. Clic gauche pour placer, clic droit ou Échap pour annuler."
+autowrap_mode = 3
+
+[node name="Feedback" type="Label" parent="Layout/Body/Sidebar/Controls"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+autowrap_mode = 3

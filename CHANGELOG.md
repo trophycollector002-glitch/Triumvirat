@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Interactive Board and Camera (I01-P04)**:
+  - Added a reusable clipped board viewport with bounded edge scrolling, numbered ownership markers, and authoritative placement highlighting and preview.
+  - Added a standalone Windows review scene with temporary turn and restart controls, plus headless presentation tests.
+  - Recorded the I01-P03 technical review and remote CI success. Product Owner artistic approval is pending.
 - **Initial Pixel-Art Assets (I01-P03)**:
   - Integrated AI-generated medieval pixel-art production tiles: empty grassland terrain (`assets/tiles/ground.png`) and House building (`assets/tiles/house.png`).
   - Normalized both assets to exact 128 × 128 PNG RGBA specification using Lanczos resampling; validated via `tools/assets/validate_assets.py --profile tile`.

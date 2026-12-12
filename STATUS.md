@@ -10,9 +10,9 @@ This document provides a concise operational status of the **Triumvirat** projec
 - **Project State**: Active prototype development (asset & presentation phase)
 - **Current Version**: `0.0.1-pre` (`v0.1.0` target for `I01`)
 - **Playable Build**: **Available** (`build/windows/Triumvirat.exe`, 104.22 MB, standalone Full HD executable)
-- **Last Implemented Task**: `[I01-P03] Initial pixel-art assets`
-- **Current Review Status**: `I01-P02 code review passed & remote CI verified; I01-P03 implemented (ready for Product Owner visual review)`
-- **Next Planned Task**: `[I01-P04] Interactive board and camera`
+- **Last Implemented Task**: `[I01-P04] Interactive board and camera`
+- **Current Review Status**: `I01-P03 technical review and CI passed. Artistic approval pending. I01-P04 implemented and verified in the Windows review scene`
+- **Next Planned Task**: `[I01-P05] Gameplay interface and complete match`
 - **Known Blockers**: None
 
 ---
@@ -40,7 +40,7 @@ This document provides a concise operational status of the **Triumvirat** projec
   - Symmetrical starting positions at `(0, 5)` and `(11, 5)`.
   - Code review passed. Remote CI run [#49025821117](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49025821117) completed successfully.
 
-- **Initial Graphical Assets (I01-P03, Implemented — Pending Visual Review)**:
+- **Initial Graphical Assets (I01-P03, Technically Reviewed — Pending Artistic Approval)**:
   - Integrated AI-generated medieval pixel-art tiles: `assets/tiles/ground.png` and `assets/tiles/house.png`.
   - Both assets normalized to exact 128 × 128 PNG RGBA mode and verified with `validate_assets.py --profile tile`.
   - Preserved raw source images in `assets/raw/` (`ground.png`, `house.png`).
@@ -48,19 +48,24 @@ This document provides a concise operational status of the **Triumvirat** projec
   - Created standalone Godot asset review scene (`src/scenes/review/asset_review.tscn`).
   - Added unit test in `tests/test_production.gd` confirming texture loading and 128 × 128 dimensions in Godot engine.
   - Full automated validation suite passing (26 GDScript tests, 589 assertions, 12 Python tests).
-  - Ready for Product Owner visual review.
+  - Technical repository review passed, including remote CI [#49029219140](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49029219140). Product Owner artistic approval is pending.
+
+- **Interactive Board and Camera (I01-P04, Implemented)**:
+  - Reusable clipped board viewport with bounded camera, numbered ownership outlines, authoritative placement highlights and preview, and deferred match refresh.
+  - The standalone review scene exercises turns, restart and placement with temporary controls. The I00 Windows export is still the canonical executable.
 
 ### Deferred Presentation Considerations
-- **I01-P04**: Placement eligibility queries currently return false during synchronous `state_changed` notifications. Defer the relevant UI refresh or separate read-only eligibility queries from command reentrancy protection.
-- **I01-P05**: Prevent accidental double-clicks on the end-turn button from becoming two valid successive turn commands.
+- **I01-P05**: Keep the final end-turn control guarded against a platform double-click and wire Escape to the board selection API from the containing UI.
+- **I01-VAL01**: Verify the shipped executable excludes raw source artwork and review-only scenes where appropriate.
+- **Future asset tasks**: Distinguish size/mode normalization from genuine pixel-grid consistency.
 
 ### Active Iteration Backlog (I01)
 | Task ID | Description | Status |
 | :--- | :--- | :--- |
 | `I01-P01` | Functional and technical specifications | **Reviewed & Accepted** |
 | `I01-P02` | Minimal gameplay engine | **Reviewed & CI Verified** |
-| `I01-P03` | Initial graphical assets | **Implemented (Pending Visual Review)** |
-| `I01-P04` | Interactive board and camera | Planned |
+| `I01-P03` | Initial graphical assets | **Technically Reviewed (Artistic Approval Pending)** |
+| `I01-P04` | Interactive board and camera | **Implemented** |
 | `I01-P05` | Gameplay interface and complete match | Planned |
 | `I01-VAL01` | End-to-end validation and playtest delivery | Planned |
 

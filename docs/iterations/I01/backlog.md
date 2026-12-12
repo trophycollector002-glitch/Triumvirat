@@ -10,8 +10,8 @@ This backlog tracks the foundational gameplay tasks required to deliver the firs
 | :--- | :--- | :--- | :--- |
 | **`I01-P01`** | Functional and technical specifications | **Reviewed** | [prompts/I01-P01.md](prompts/I01-P01.md) |
 | **`I01-P02`** | Minimal gameplay engine | **Reviewed & CI Verified** | [prompts/I01-P02.md](prompts/I01-P02.md) |
-| **`I01-P03`** | Initial graphical assets | **Implemented (Pending Visual Review)** | [prompts/I01-P03.md](prompts/I01-P03.md) |
-| **`I01-P04`** | Interactive board and camera | Planned | — |
+| **`I01-P03`** | Initial graphical assets | **Technically Reviewed (Artistic Approval Pending)** | [prompts/I01-P03.md](prompts/I01-P03.md) |
+| **`I01-P04`** | Interactive board and camera | **Implemented** | [prompts/I01-P04.md](prompts/I01-P04.md) |
 | **`I01-P05`** | Gameplay interface and complete match | Planned | — |
 | **`I01-VAL01`** | End-to-end validation and playtest delivery | Planned | — |
 
@@ -44,7 +44,7 @@ This backlog tracks the foundational gameplay tasks required to deliver the firs
   - Create representative board composition previews at 100% and 50% display scales using `tools/assets/create_board_preview.py`.
   - Create standalone visual review scene in Godot (`src/scenes/review/asset_review.tscn`).
   - Add unit test coverage in `tests/test_production.gd` confirming texture loading and 128 × 128 dimensions in Godot.
-- **Status**: Implemented (Pending Visual Review). Assets pass technical validation and are ready for Product Owner visual review.
+- **Status**: Technical repository review and [remote CI #49029219140](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49029219140) passed. Product Owner artistic approval is pending. Future asset tasks should assess pixel-grid consistency separately from size/mode normalization.
 
 ### I01-P04: Interactive Board and Camera
 - **Scope**:
@@ -52,7 +52,7 @@ This backlog tracks the foundational gameplay tasks required to deliver the firs
   - Render independent player ownership visual indicators (Blue vs. Red).
   - Implement bounded camera edge-scrolling in `src/scenes/match/camera_controller.gd` with boundary clamping and edge margin triggers.
   - Implement mouse coordinate picking, valid placement cell highlighting, semi-transparent preview, and valid/invalid visual feedback.
-- **Status**: Planned.
+- **Status**: Implemented. Use `src/scenes/review/board_review.tscn` for the standalone review.
 
 ### I01-P05: Gameplay Interface and Complete Match
 - **Scope**:
@@ -69,5 +69,6 @@ This backlog tracks the foundational gameplay tasks required to deliver the firs
   - Resolve deferred `I00` review observations in `tools/build/build_windows.ps1` (provenance fallbacks, PowerShell grouping, rollback verification).
   - Export and smoke-test standalone Windows executable at `build/windows/Triumvirat.exe` (`v0.1.0`).
   - Verify build provenance manifest (`build/windows/build-info.json`).
+  - Verify export excludes raw source artwork and review-only scenes where appropriate.
   - Deliver candidate `v0.1.0` executable for Product Owner playtest and milestone review.
 - **Status**: Planned.

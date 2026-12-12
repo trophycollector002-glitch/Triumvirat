@@ -1,0 +1,220 @@
+class_name BoardView
+extends Node2D
+
+signal construction_selection_changed
+signal placement_result(cell: Vector2i, accepted: bool)
+signal board_reset(player_one_house_center: Vector2)
+
+const CELL_SIZE: int = 128
+const NO_CELL := Vector2i(-1, -1)
+
+const _GROUND: Texture2D = preload("res://assets/tiles/ground.png")
+const _VALID := Color("#b7ed83")
+const _INVALID := Color("#ff847e")
+const _INK := Color("#151921")
+
+var _match: MatchController
+var _player_one_house: TileInstance
+var _refresh_pending: bool = false
+var _textures: Dictionary[StringName, Texture2D] = {}
+var _selected_id: StringName
+var _selected_player_id: int = 0
+var _selected_turn_id: int = 0
+var _eligible: Dictionary[Vector2i, bool] = {}
+var _preview_cell: Vector2i = NO_CELL
+
+
+func bind_match(match_engine: MatchController) -> void:
+	if _match == match_engine:
+		return
+	if _match != null:
+		_match.state_changed.disconnect(_queue_refresh)
+	_match = match_engine
+	_player_one_house = null
+	_textures.clear()
+	cancel_construction()
+	if _match != null:
+		_match.state_changed.connect(_queue_refresh)
+	_queue_refresh()
+
+
+func get_board_pixel_size() -> Vector2i:
+	return _match.get_board_size() * CELL_SIZE if _match != null else Vector2i.ZERO
+
+
+func can_select_building(definition_id: StringName) -> bool:
+	return (
+		_match != null and _match.get_state() == MatchController.State.PLAYER_TURN
+		and _match.get_player(_match.get_active_player_id()).placement_allowance > 0
+		and _get_texture(definition_id) != null
+	)
+
+
+func select_building(definition_id: StringName) -> bool:
+	if not can_select_building(definition_id):
+		return false
+	_selected_id = definition_id
+	_selected_player_id = _match.get_active_player_id()
+	_selected_turn_id = _match.get_turn_id()
+	_preview_cell = NO_CELL
+	_refresh_eligibility()
+	construction_selection_changed.emit()
+	return true
+
+
+func cancel_construction() -> void:
+	if _selected_id == &"":
+		return
+	_selected_id = &""
+	_eligible.clear()
+	_preview_cell = NO_CELL
+	queue_redraw()
+	construction_selection_changed.emit()
+
+
+func is_constructing() -> bool:
+	return (
+		_selected_id != &"" and _match != null
+		and _selected_turn_id == _match.get_turn_id()
+		and _match.get_state() == MatchController.State.PLAYER_TURN
+	)
+
+
+## Input positions are relative to the gameplay SubViewport.
+func pick_cell(viewport_position: Vector2) -> Vector2i:
+	if not get_viewport_rect().has_point(viewport_position):
+		return NO_CELL
+	var board_position := make_canvas_position_local(viewport_position)
+	if not Rect2(Vector2.ZERO, Vector2(get_board_pixel_size())).has_point(board_position):
+		return NO_CELL
+	return Vector2i((board_position / CELL_SIZE).floor())
+
+
+func update_preview(viewport_position: Vector2) -> void:
+	var cell: Vector2i = pick_cell(viewport_position) if is_constructing() else NO_CELL
+	if cell != _preview_cell:
+		_preview_cell = cell
+		queue_redraw()
+
+
+func confirm_placement(viewport_position: Vector2) -> bool:
+	if not is_constructing():
+		return false
+	var cell: Vector2i = pick_cell(viewport_position)
+	if cell == NO_CELL:
+		return false
+	update_preview(viewport_position)
+	var accepted: bool = _match.try_place_tile(_selected_player_id, _selected_turn_id, cell, _selected_id)
+	if accepted:
+		cancel_construction()
+	placement_result.emit(cell, accepted)
+	return accepted
+
+
+func _queue_refresh() -> void:
+	if not _refresh_pending:
+		_refresh_pending = true
+		_refresh.call_deferred()
+
+
+func _refresh() -> void:
+	_refresh_pending = false
+	if not is_constructing() or not can_select_building(_selected_id):
+		cancel_construction()
+	else:
+		_refresh_eligibility()
+
+	var first_house: TileInstance
+	if _match != null and _match.get_state() != MatchController.State.UNINITIALIZED:
+		var houses: Array[TileInstance] = _match.get_player_tiles(1)
+		if not houses.is_empty():
+			first_house = houses[0]
+	# The initial tile survives normal turns. A restart recreates every tile.
+	if first_house != _player_one_house:
+		_player_one_house = first_house
+		if first_house != null:
+			board_reset.emit(_cell_rect(first_house.grid_coords).get_center())
+	queue_redraw()
+
+
+func _refresh_eligibility() -> void:
+	_eligible.clear()
+	var size: Vector2i = _match.get_board_size()
+	for y: int in range(size.y):
+		for x: int in range(size.x):
+			var cell := Vector2i(x, y)
+			if _match.can_place_tile(_selected_player_id, _selected_turn_id, cell, _selected_id):
+				_eligible[cell] = true
+	queue_redraw()
+
+
+func _get_texture(definition_id: StringName) -> Texture2D:
+	if _textures.has(definition_id):
+		return _textures[definition_id]
+	var definition: TileDefinition = _match.get_tile_definition(definition_id)
+	if definition == null:
+		return null
+	var texture := load(definition.texture_path) as Texture2D
+	_textures[definition_id] = texture
+	return texture
+
+
+func _draw() -> void:
+	if _match == null:
+		return
+	var size: Vector2i = _match.get_board_size()
+	for y: int in range(size.y):
+		for x: int in range(size.x):
+			var cell := Vector2i(x, y)
+			var rect := _cell_rect(cell)
+			draw_texture(_GROUND, rect.position)
+			var tile: TileInstance = _match.get_tile(cell)
+			if tile != null:
+				var texture := _get_texture(tile.definition_id)
+				if texture != null:
+					draw_texture(texture, rect.position)
+			draw_rect(rect, Color(0.07, 0.09, 0.08, 0.27), false, 1.0)
+	if is_constructing():
+		_draw_construction()
+	_draw_ownership()
+
+
+func _draw_construction() -> void:
+	for cell: Vector2i in _eligible:
+		var rect := _cell_rect(cell).grow(-5.0)
+		draw_rect(rect, Color(_VALID, 0.15))
+		draw_rect(rect, _VALID, false, 2.0)
+	if _preview_cell == NO_CELL:
+		return
+	var rect := _cell_rect(_preview_cell)
+	var valid: bool = _eligible.has(_preview_cell)
+	var feedback: Color = _VALID if valid else _INVALID
+	draw_texture(_get_texture(_selected_id), rect.position, Color(1.0, 1.0, 1.0, 0.55))
+	draw_rect(rect.grow(-6.0), _INK, false, 6.0)
+	draw_rect(rect.grow(-6.0), feedback, false, 3.0)
+	var marker := Rect2(rect.position + Vector2(102, 9), Vector2(17, 17))
+	_draw_marker(marker, "+" if valid else "×", feedback)
+
+
+func _draw_ownership() -> void:
+	for player_id: int in [1, 2]:
+		var player: PlayerState = _match.get_player(player_id)
+		if player == null:
+			continue
+		for tile: TileInstance in _match.get_player_tiles(player_id):
+			var rect := _cell_rect(tile.grid_coords)
+			draw_rect(rect.grow(-2.0), _INK, false, 4.0)
+			draw_rect(rect.grow(-2.0), player.color, false, 2.0)
+			var marker := Rect2(rect.position + Vector2(8, 8), Vector2(21, 21))
+			_draw_marker(marker, str(player.id), player.color.lightened(0.45))
+
+
+func _draw_marker(rect: Rect2, label: String, accent: Color) -> void:
+	draw_rect(rect, _INK)
+	draw_rect(rect, accent, false, 2.0)
+	draw_string(ThemeDB.fallback_font, rect.position + Vector2(0, rect.size.y - 5),
+		label, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 14, accent)
+
+
+static func _cell_rect(cell: Vector2i) -> Rect2:
+	return Rect2(Vector2(cell * CELL_SIZE), Vector2(CELL_SIZE, CELL_SIZE))

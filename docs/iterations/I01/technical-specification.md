@@ -133,29 +133,30 @@ Capture the current turn ID when forming a command. Each accepted turn transitio
 
 ## 3. Presentation & User Interface Architecture
 
-### 3.1 Board Rendering (`BoardView`)
-Extends `Node2D`:
-- Renders empty ground cells using `assets/tiles/ground.png` at integer pixel positions:
-  $$\text{Pixel Position} = \text{Vector2}(\text{coords.x} \times 128, \text{coords.y} \times 128)$$
-- Reconciles tile sprites against committed board state on `state_changed`.
-- Overlays an independent ownership indicator (colored border, flag, or banner) above the tile sprite without modifying the source asset.
-- Converts mouse screen coordinates to board grid coordinates via `Vector2i(floor(pos.x / 128), floor(pos.y / 128))`.
+### 3.1 Reusable Gameplay Viewport
 
-### 3.2 Placement Preview & Feedback
-- When the player selects the House:
-  - Highlights all valid placement cells on the board (e.g. subtle green translucent overlay).
-  - Displays a semi-transparent cursor preview (50% alpha) snapped to the hovered grid cell.
-  - Updates cursor tint/border (Green for valid, Red for invalid).
-- Left-click triggers `try_place_tile(player_id, expected_turn_id, hovered_coords, &"house")`.
-- Right-click / Escape cancels preview mode.
+Embed `src/scenes/match/board_viewport.tscn` in the gameplay area and call `BoardViewport.bind_match(controller)` after the node is ready. The `SubViewportContainer` clips a 2D `SubViewport` whose pixel dimensions follow the container at stretch shrink 1. Its children are `BoardView` and `CameraController`. The review scene places fixed controls above and to the right as siblings of the viewport, with an 80-logical-pixel top strip and provisional 380-logical-pixel sidebar.
 
-### 3.3 Camera & Edge Scrolling (`CameraController`)
-Extends `Camera2D`:
-- Monitored in `_process(delta)`:
-  - If mouse cursor position is within $30\text{px}$ of the viewport boundary, applies directional velocity ($600\text{px/s}$).
-  - Strictly clamps camera position to keep the entire board content bounded within view limits:
-    $$\text{pos.x} \in [\text{min\_x}, \text{max\_x}], \quad \text{pos.y} \in [\text{min\_y}, \text{max\_y}]$$
-  - If an axis has smaller board dimensions than the available viewport, scrolling on that axis is centered and disabled.
+`BoardView` draws the engine's configured grid in 128 × 128 cells. The ground and definition textures use nearest filtering and integer board-local tile origins. Numbered player markers and inset outlines use ownership metadata. Construction overlays have separate inset outlines and +/× markers. Match changes queue one deferred refresh that reads the latest turn and occupancy. The starting House's instance persists through turns and is replaced on restart, which also resets the camera.
+
+### 3.2 BoardView Integration and Picking
+
+Use `BoardViewport.get_board_view()` to access the placement interface.
+
+| Public interface | Behavior |
+| :--- | :--- |
+| `can_select_building(id)` and `select_building(id)` | Check availability or begin selection, binding it to the player and current turn ID. |
+| `cancel_construction()` and `is_constructing()` | Clear or query the current selection. The containing UI routes its `ui_cancel` action here. |
+| `construction_selection_changed` and `placement_result(cell, accepted)` | Observe selection updates and valid-grid placement attempts. |
+| `get_board_pixel_size()` and `pick_cell(viewport_position)` | Return logical dimensions or map a gameplay-viewport-local position to a cell. Positions outside the viewport or board return `NO_CELL`. |
+
+Godot dispatches GUI mouse events in container-local coordinates after root-window scaling and layout. With stretch shrink 1 those coordinates are also gameplay viewport pixels. `BoardView` inverts the canvas transform via `make_canvas_position_local()`, rejects points outside the board, then floors the position divided by 128. Preview and click use this same conversion. The viewport dispatches left-click confirmation and right-click cancellation. All preview highlights consult `can_place_tile` and all placements go through `try_place_tile` with the captured turn. The review UI filters a platform-recognized double-click before the second press reaches its End Turn button.
+
+### 3.3 Camera & Edge Scrolling
+
+`CameraController` uses the top-left of the viewport as its camera origin. The configurable defaults are a 30-pixel edge margin and a 600-pixel/s speed in logical coordinates. A normalized direction times delta advances the camera; the resulting canvas offset is rounded to logical pixels while fractional motion is retained internally. Each movable axis is clamped from zero to board extent minus viewport extent. An axis that fits uses half that difference to center the board and does not contribute to movement. Bounds update when the viewport or board changes.
+
+The viewport scrolls only during an active turn when the window is focused and the container is the hovered control. Initialization and restart show Player 1's area from the left side, vertically centered when possible. Normal turn transitions preserve the current camera position.
 
 ### 3.4 Main Interface (`MatchHud` & `ConstructionPanel`)
 Extends `Control` (anchored under fixed `CanvasLayer`):
@@ -178,7 +179,7 @@ To accommodate future requirements identified by the Product Owner without intro
 
 ## 5. Repository File Organization
 
-The match scenes and PNG assets shown below belong to later I01 tasks.
+The final match interface files shown below are planned for I01-P05.
 
 ```
 .
@@ -204,7 +205,12 @@ The match scenes and PNG assets shown below belong to later I01 tasks.
 │       ├── main/
 │       │   ├── main.tscn         # Root entry point
 │       │   └── main.gd           # Existing startup script
+│       ├── review/
+│       │   ├── board_review.gd   # Temporary interactive controls
+│       │   └── board_review.tscn # Standalone board review
 │       └── match/
+│           ├── board_viewport.gd # Viewport hosting and mouse dispatch
+│           ├── board_viewport.tscn # Reusable clipped gameplay area
 │           ├── board_view.gd     # 2D tile rendering & cell picking
 │           ├── camera_controller.gd # Edge scrolling & bounds clamping
 │           ├── construction_panel.gd # Building selection & turn control
@@ -217,6 +223,7 @@ The match scenes and PNG assets shown below belong to later I01 tasks.
     ├── test_runner.gd            # Headless SceneTree runner
     ├── test_project_settings.gd  # Project configuration tests
     ├── test_main_scene.gd        # Main scene smoke test
+    ├── test_board_presentation.gd # Camera, selection and viewport integration
     ├── test_board_state.gd       # Board topology & neighbor tests
     ├── test_placement_rules.gd   # Adjacency & validity unit tests
     ├── test_production.gd        # Production calculation tests

@@ -36,7 +36,7 @@ func _run_tests() -> void:
 		return
 
 	for file_path in test_files:
-		_run_test_file(file_path)
+		await _run_test_file(file_path)
 
 	print("\n------------------------------------------------------------")
 	print("Test Summary: %d total, %d passed, %d failed (%d assertions checked)" % [
@@ -125,7 +125,7 @@ func _run_test_file(file_path: String) -> void:
 			test_instance.call("before_each")
 
 		# Call test
-		test_instance.call(method_name)
+		await test_instance.call(method_name)
 
 		# Teardown hook if defined
 		if test_instance.has_method("after_each"):

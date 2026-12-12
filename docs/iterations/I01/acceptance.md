@@ -56,7 +56,7 @@ In the complete default matches, Player 1 wins in Round 6 with 21 gold against 1
 
 ## 2. Interactive & Presentation Acceptance Scenarios (Manual & Visual)
 
-The following scenarios must be verified during visual testing and Product Owner playtest:
+I01-P04 verified the checked board and interaction criteria in the standalone review. Windows desktop input and GPU captures covered 1920 × 1080 and a smaller 1278 × 712 client area. The review covers preview and placement after panning and resizing, input isolation, cancellation, double-click handling, restart, focus loss and terminal lock. The full suite passed 34 GDScript tests (834 assertions) and 12 Python tests. The final interface criteria and Product Owner artistic approval remain open.
 
 ### 2.1 Resolution & Screen Composition
 - [ ] **AC-UI-01 (Full HD Authoring)**: The game renders strictly in 1920 × 1080 logical resolution ([D021](../../decisions.md#d021-single-full-hd-reference-resolution)). Window resizing maintains integer or clean aspect-ratio scaling without stretching or clipping HUD elements.
@@ -64,22 +64,22 @@ The following scenarios must be verified during visual testing and Product Owner
 - [ ] **AC-UI-03 (Status Clarity)**: Top HUD clearly shows round count, both players' current gold vs. threshold (`X / 20 Or`), player colors, and active turn banner.
 
 ### 2.2 Board Navigation & Camera
-- [ ] **AC-CAM-01 (Edge Scrolling)**: Moving the mouse within $30\text{px}$ of the gameplay viewport edges pans the camera smoothly in that direction.
-- [ ] **AC-CAM-02 (Boundary Clamping)**: Camera panning is strictly clamped to the perimeter of the 12 × 12 board; no infinite void can be viewed.
-- [ ] **AC-CAM-03 (Single-Axis Fit)**: If an axis fits entirely inside the viewport, camera scrolling on that axis is locked and centered.
+- [x] **AC-CAM-01 (Edge Scrolling)**: Moving the mouse within $30\text{px}$ of the gameplay viewport edges pans the camera smoothly in that direction.
+- [x] **AC-CAM-02 (Boundary Clamping)**: Camera panning is strictly clamped to the perimeter of the 12 × 12 board; no infinite void can be viewed.
+- [x] **AC-CAM-03 (Single-Axis Fit)**: If an axis fits entirely inside the viewport, camera scrolling on that axis is locked and centered.
 
 ### 2.3 Construction Interaction & Visual Feedback
-- [ ] **AC-TURN-03 (Selection Clearance)**: Any active construction selection or preview is cleared during the turn transition.
-- [ ] **AC-INTR-01 (Selection & Highlighting)**: Clicking `Construire` highlights all valid adjacent placement cells on the board.
-- [ ] **AC-INTR-02 (Cursor Preview)**: A semi-transparent House preview snaps to the cell under the mouse cursor.
-- [ ] **AC-INTR-03 (Validity Feedback)**: Hovering over a valid cell displays positive feedback (green tint/indicator); hovering over an invalid cell displays rejection feedback (red tint/indicator).
-- [ ] **AC-INTR-04 (Cancellation)**: Pressing Escape or Right-Click cancels construction mode and clears the cursor preview.
-- [ ] **AC-INTR-05 (UI Click Isolation)**: Clicking on buttons in the HUD or side panel does not trigger accidental tile placements on the board underneath.
+- [x] **AC-TURN-03 (Selection Clearance)**: Any active construction selection or preview is cleared during the turn transition.
+- [x] **AC-INTR-01 (Selection & Highlighting)**: Clicking `Construire` highlights all valid adjacent placement cells on the board.
+- [x] **AC-INTR-02 (Cursor Preview)**: A semi-transparent House preview snaps to the cell under the mouse cursor.
+- [x] **AC-INTR-03 (Validity Feedback)**: Hovering over a valid cell displays positive feedback (green tint/indicator); hovering over an invalid cell displays rejection feedback (red tint/indicator).
+- [x] **AC-INTR-04 (Cancellation)**: Pressing Escape or Right-Click cancels construction mode and clears the cursor preview.
+- [x] **AC-INTR-05 (UI Click Isolation)**: Clicking on buttons in the HUD or side panel does not trigger accidental tile placements on the board underneath. *Verified with the temporary controls; repeat with the final interface in I01-P05.*
 
 ### 2.4 Graphical Quality & Cohesion
 - [ ] **AC-ART-01 (Pixel Art Aesthetics)**: Both the empty ground tile and the House tile conform to the medieval pixel-art direction ([D011](../../decisions.md#d011-medieval-pixel-art)). *Candidate assets and representative board previews generated in I01-P03; pending Product Owner visual review.*
 - [x] **AC-ART-02 (Technical Asset Compliance)**: `assets/tiles/ground.png` and `assets/tiles/house.png` are exactly 128 × 128 pixels, 32-bit PNG RGBA, and pass `tools/assets/validate_assets.py --profile tile` (verified in I01-P03).
-- [ ] **AC-ART-03 (Ownership Distinguishability)**: Placed Houses display clear, visible player indicators (Blue for P1, Red for P2) that remain readable at normal viewing scale (scheduled for implementation in I01-P04).
+- [x] **AC-ART-03 (Ownership Distinguishability)**: Placed Houses display clear, visible player indicators (Blue for P1, Red for P2) that remain readable at normal viewing scale.
 
 ### 2.5 Victory Screen & Match Closure
 - [ ] **AC-END-01 (Victory Modal)**: When a player reaches $\ge 20$ gold, a victory overlay appears announcing the winning player and final score.
@@ -89,7 +89,7 @@ The following scenarios must be verified during visual testing and Product Owner
 
 ## 3. Delivery & Pipeline Acceptance Criteria
 
-The unified validation passed all seven steps for I01-P02. The criteria below remain open for the final I01 delivery.
+The unified validation passed all seven steps for I01-P02 and I01-P04. The criteria below remain open for the final I01 delivery.
 
 - [ ] **AC-PIPE-01 (Automated Validation Suite)**: `powershell -ExecutionPolicy Bypass -File .\tools\validation\validate.ps1 -RequireAll` passes completely with exit code `0` (all 7 steps passed).
 - [ ] **AC-PIPE-02 (Standalone Windows Executable)**: `tools/build/build_windows.ps1` builds `build/windows/Triumvirat.exe` without errors.
