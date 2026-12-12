@@ -8,8 +8,8 @@ This backlog tracks the foundational tasks required to establish the development
 
 | Identifier | Description | Status | Reference |
 | :--- | :--- | :--- | :--- |
-| **`I00-P01`** | Project governance, AI collaboration and development workflow | **Implemented (Pending Review)** | [prompts/I00-P01.md](prompts/I00-P01.md) |
-| **`I00-P02`** | Shared skills, dependency inventory and AI tooling | Planned | *To be prepared* |
+| **`I00-P01`** | Project governance, AI collaboration and development workflow | **Reviewed** | [prompts/I00-P01.md](prompts/I00-P01.md) |
+| **`I00-P02`** | Shared skills, dependency inventory and AI tooling | **Implemented (Pending Review)** | [prompts/I00-P02.md](prompts/I00-P02.md) |
 | **`I00-P03`** | Minimal Godot project initialization | Planned | *To be prepared* |
 | **`I00-P04`** | Automated testing and validation tooling | Planned | *To be prepared* |
 | **`I00-P05`** | Windows export and continuous integration | Planned | *To be prepared* |
@@ -21,15 +21,15 @@ This backlog tracks the foundational tasks required to establish the development
 
 ### I00-P01: Project Governance, AI Collaboration and Development Workflow
 - **Scope**: Repository structure, README, AGENTS, GEMINI, WORKFLOW, ROADMAP, STATUS, CHANGELOG, product vision, decisions register, art direction, asset pipeline, iteration documents, and Git ignore rules.
-- **Status**: Implemented and pending repository review.
+- **Status**: Reviewed successfully by ChatGPT project; merged into `develop`.
 
 ### I00-P02: Shared Skills, Dependency Inventory and AI Tooling
-- **Scope**: Inventory external dependencies, verify local execution environments, establish versioned project skills structure (`.agents/skills/triumvirat-*/`).
-- **Status**: Planned (Next task).
+- **Scope**: Environment diagnostic script (`tools/environment/doctor.ps1`), external skills inventory, progressive context loading (L0–L6) in `docs/technical/ai-tooling.md`, development environment guide in `docs/technical/development-environment.md`, and token efficiency rules in `AGENTS.md`.
+- **Status**: Implemented and pending repository review.
 
 ### I00-P03: Minimal Godot Project Initialization
 - **Scope**: Initialize Godot 4.x project (`project.godot`), configure 2D pixel-art display settings, define directory layout (`src/core`, `src/scenes`, `assets/`).
-- **Status**: Planned.
+- **Status**: Planned (Next task).
 
 ### I00-P04: Automated Testing and Validation Tooling
 - **Scope**: Set up headless test execution framework for GDScript and technical asset validation scripts (Python/Pillow).

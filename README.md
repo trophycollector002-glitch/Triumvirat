@@ -32,9 +32,11 @@ The project is developed collaboratively following an agile, gameplay-focused li
   - [ROADMAP.md](ROADMAP.md) — Multi-iteration delivery plan from prototype to release.
   - [STATUS.md](STATUS.md) — Current sprint status, active tasks, and blockers.
   - [CHANGELOG.md](CHANGELOG.md) — Project modification history.
-- **Vision & Design**:
+- **Vision, Architecture & Tooling**:
   - [docs/vision.md](docs/vision.md) — Confirmed game vision, core principles, and unresolved design topics.
   - [docs/decisions.md](docs/decisions.md) — Register of approved architectural and design decisions.
+  - [docs/technical/ai-tooling.md](docs/technical/ai-tooling.md) — Progressive context loading & AI tooling integration.
+  - [docs/technical/development-environment.md](docs/technical/development-environment.md) — Setup guide, diagnostic tooling & external skills.
 - **Art Direction & Pipeline**:
   - [docs/art/art-direction.md](docs/art/art-direction.md) — Visual principles, pixel art standards, and animation strategy.
   - [docs/art/asset-pipeline.md](docs/art/asset-pipeline.md) — Asset generation, validation pipeline, and iteration budget.
@@ -49,7 +51,10 @@ The project is developed collaboratively following an agile, gameplay-focused li
 ├── .agents/skills/          # Project and agent skills
 ├── docs/
 │   ├── art/                 # Art direction and asset processing pipelines
-│   └── iterations/          # Iteration scopes, backlogs, acceptance, and prompts
+│   ├── iterations/          # Iteration scopes, backlogs, acceptance, and prompts
+│   └── technical/           # AI tooling, environment setup, and diagnostics
+├── tools/
+│   └── environment/         # Environment diagnostic doctor script (doctor.ps1)
 ├── AGENTS.md                # AI agent instructions
 ├── CHANGELOG.md             # Version history
 ├── GEMINI.md                # Gemini CLI integration config

@@ -26,8 +26,8 @@ The complete foundation iteration `I00` will be considered complete and ready fo
 
 | Task ID | Description | Acceptance Criteria Met? | Status |
 | :--- | :--- | :--- | :--- |
-| **`I00-P01`** | Governance, AI workflow & documentation | **Yes** (Verified against P01 acceptance checklist) | **Implemented (Pending Review)** |
-| `I00-P02` | Shared skills & dependency inventory | Pending | Planned |
+| **`I00-P01`** | Governance, AI workflow & documentation | **Yes** (Reviewed by ChatGPT project) | **Reviewed** |
+| **`I00-P02`** | Shared skills, dependency inventory and AI tooling | **Yes** (Verified against P02 acceptance checklist) | **Implemented (Pending Review)** |
 | `I00-P03` | Minimal Godot project initialization | Pending | Planned |
 | `I00-P04` | Automated testing & validation tooling | Pending | Planned |
 | `I00-P05` | Windows export & CI | Pending | Planned |
@@ -36,23 +36,28 @@ The complete foundation iteration `I00` will be considered complete and ready fo
 ---
 
 ## Task I00-P01 Acceptance Verification
+Task `I00-P01` has been formally reviewed and approved by the ChatGPT project and merged into `develop`.
 
-Task `I00-P01` was validated against its specific acceptance criteria:
-- [x] All 15 required repository files created in specified paths.
-- [x] Internal Markdown links resolve to existing files.
-- [x] `README.md` is concise (< 100 lines: ~68 lines).
-- [x] `AGENTS.md` is concise (< 150 lines: ~65 lines).
-- [x] `STATUS.md` is concise (< 100 lines: ~46 lines).
-- [x] `GEMINI.md` imports `AGENTS.md` correctly (`@./AGENTS.md`).
-- [x] `WORKFLOW.md` establishes complete collaboration model, roles, and definitions of done.
-- [x] Foundational principles (Gameplay First, Artistic Consistency) documented.
-- [x] Pixel art confirmed as visual direction; AI generation as primary art source; Python/Pillow for technical checks.
-- [x] Artistic iteration budget defined.
-- [x] `ROADMAP.md` distinguishes planned vs implemented work; no gameplay marked implemented.
-- [x] `STATUS.md` accurately describes pre-development status and lack of playable build.
-- [x] Decisions register (`docs/decisions.md`) distinguishes approved decisions (`D001`–`D020`) from unresolved topics in `docs/vision.md`.
-- [x] Project-specific skills (`.agents/skills/triumvirat-*/`) eligible for versioning; external skills ignored.
-- [x] No gameplay implementation introduced.
-- [x] No graphical assets generated.
-- [x] No unrelated repository changes introduced.
-- [x] Git diff whitespace checks pass.
+---
+
+## Task I00-P02 Acceptance Verification
+
+Task `I00-P02` was validated against its specific acceptance criteria:
+- [x] Development environment inventory performed and accurately recorded.
+- [x] `tools/environment/doctor.ps1` created, portable, and operational.
+- [x] Supported diagnostic modes tested (default, `-Detailed`, `-Json`, `-FailOnMissingEngine`, `-GodotPath`).
+- [x] Missing dependencies handled gracefully with appropriate exit codes (0 for OK, 1 for required failure).
+- [x] External skills in `.agents/skills/` remain ignored by Git.
+- [x] Project-specific skills (`.agents/skills/triumvirat-*/`) remain eligible for versioning.
+- [x] Selected external skills documented with upstream reference in `docs/technical/development-environment.md`.
+- [x] Installation and verification status reported honestly (Godot 4.7.2 detected; Ripgrep/Codex CLI missing in PATH).
+- [x] Codebase Memory MCP usage, GDScript parsing support, and fallbacks documented in `docs/technical/ai-tooling.md`.
+- [x] Context7 operational access rules and privacy protections documented in `docs/technical/ai-tooling.md`.
+- [x] Caveman evaluated without forced activation or proxy installation in `docs/technical/ai-tooling.md`.
+- [x] `AGENTS.md` updated with concise token-efficiency guidance (< 150 lines: 70 lines).
+- [x] `GEMINI.md` still imports `AGENTS.md` correctly (`@./AGENTS.md`).
+- [x] Project vision updated to remove unapproved commitment postponing multiplayer until post-v1.0 while preserving unresolved status.
+- [x] Internal Markdown links resolve to valid target files.
+- [x] No credentials or machine-specific secrets are committed.
+- [x] No gameplay implementation or Godot project files introduced prematurely.
+- [x] Git diff whitespace checks pass without errors.

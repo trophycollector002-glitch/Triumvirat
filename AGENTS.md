@@ -1,6 +1,6 @@
 # AI Development Agent Instructions
 
-Canonical operational instructions shared by Codex and Gemini CLI. Detailed procedures are defined in [WORKFLOW.md](WORKFLOW.md).
+Canonical operational instructions shared by Codex and Gemini CLI. Detailed procedures are defined in [WORKFLOW.md](WORKFLOW.md). For progressive context loading (L0–L6) and MCP tool policies, see [docs/technical/ai-tooling.md](docs/technical/ai-tooling.md).
 
 ## 1. Source of Truth
 
@@ -16,9 +16,9 @@ Canonical operational instructions shared by Codex and Gemini CLI. Detailed proc
 ## 2. Mandatory Development Behavior
 
 - Read [STATUS.md](STATUS.md) and the assigned implementation prompt before starting work.
-- Load only task-relevant specifications and documents.
+- Load only task-relevant specifications and documents following the progressive context model (L0–L6).
 - Respect the active iteration scope; never silently introduce unassigned gameplay mechanics.
-- Inspect existing implementations before creating new ones; preserve existing user changes.
+- Inspect existing implementations before creating new ones; preserve existing user changes and established patterns.
 - Keep changes focused, surgical, and easily reviewable; avoid unrelated refactoring and unnecessary dependencies.
 - Prefer typed GDScript and adhere to maintainable Godot 4 conventions.
 - Keep gameplay rules decoupled and independent from rendering.
@@ -39,13 +39,17 @@ Canonical operational instructions shared by Codex and Gemini CLI. Detailed proc
 - Maintain affected canonical documentation without duplicating specifications.
 - Keep historical decisions traceable; clearly distinguish approved, proposed, and implemented behavior.
 
-## 5. Context and Token Efficiency
+## 5. Context and Token Efficiency Rules
 
-- Start with targeted searches and relevant Git diffs; avoid repository-wide exploration without justification.
-- Load only task-relevant documentation; avoid repeatedly loading unchanged historical documents or unrelated prompts.
-- Avoid duplicating specifications in completion reports; keep reports and [STATUS.md](STATUS.md) compact.
-- Reuse existing scripts and validation tooling.
-- Do not weaken validation or omit necessary technical analysis to reduce token usage.
+- **Targeted Reads & Diffs**: Prefer targeted reads over repository-wide exploration. Prefer Git diffs for incremental reviews.
+- **Symbol Discovery**: Search for relevant definitions before loading large files.
+- **Selective Tool & MCP Usage**: Use MCP tools only when they provide meaningful value; avoid duplicate tool calls.
+- **Minimal Documentation**: Retrieve minimal sufficient documentation; avoid repeatedly reading historical prompts.
+- **Output Conciseness**: Avoid including full raw command output when a concise summary is sufficient.
+- **Failure Diagnostics**: Always preserve detailed diagnostics, error messages, and stack traces when failures occur.
+- **Reusable Tooling**: Prefer reusable validation scripts (e.g. `doctor.ps1`, headless test runners) over ad-hoc commands.
+- **No Unnecessary Delegation**: Avoid unnecessary agent delegation loops for direct, surgical tasks.
+- **No Quality Sacrifices**: Never sacrifice implementation quality, test coverage, or necessary analysis to reduce token usage.
 
 ## 6. Skills
 
@@ -57,7 +61,7 @@ Canonical operational instructions shared by Codex and Gemini CLI. Detailed proc
 ## 7. Completion Report
 
 Provide a concise completion report in French containing:
-1. Task identifier (e.g., `[I00-P01]`).
+1. Task identifier (e.g., `[I00-P02]`).
 2. Implemented behavior.
 3. Modified files.
 4. Validation actually performed.

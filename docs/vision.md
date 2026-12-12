@@ -65,6 +65,6 @@ The following topics are intentionally left unresolved at this stage. In accorda
 16. **Economy and Balancing**: Price scaling, upkeep costs, and inflation mechanisms.
 17. **Blocked Turns and Endgame Conditions**: Rules when no valid placement moves are available.
 18. **Opponent Artificial Intelligence**: AI heuristic design, difficulty levels, and decision scoring.
-19. **Multiplayer Networking**: Online multiplayer architecture (deferred to post-v1.0 consideration).
+19. **Multiplayer Networking**: Online multiplayer architecture, synchronization model, and release scheduling.
 
 > **Policy**: AI agents and contributors must **not** invent answers or impose assumptions on these unresolved questions without explicit owner arbitration and recorded approval in [docs/decisions.md](decisions.md).
