@@ -8,12 +8,12 @@ This backlog tracks the foundational gameplay tasks required to deliver the firs
 
 | Identifier | Description | Status | Reference |
 | :--- | :--- | :--- | :--- |
-| **`I01-P01`** | Functional and technical specifications | **Implemented (Pending Review)** | [prompts/I01-P01.md](prompts/I01-P01.md) |
-| **`I01-P02`** | Minimal gameplay engine | Planned | [prompts/I01-P02.md](prompts/I01-P02.md) |
-| **`I01-P03`** | Initial graphical assets | Planned | [prompts/I01-P03.md](prompts/I01-P03.md) |
-| **`I01-P04`** | Interactive board and camera | Planned | [prompts/I01-P04.md](prompts/I01-P04.md) |
-| **`I01-P05`** | Gameplay interface and complete match | Planned | [prompts/I01-P05.md](prompts/I01-P05.md) |
-| **`I01-VAL01`** | End-to-end validation and playtest delivery | Planned | [prompts/I01-VAL01.md](prompts/I01-VAL01.md) |
+| **`I01-P01`** | Functional and technical specifications | **Reviewed** | [prompts/I01-P01.md](prompts/I01-P01.md) |
+| **`I01-P02`** | Minimal gameplay engine | **Implemented** | [prompts/I01-P02.md](prompts/I01-P02.md) |
+| **`I01-P03`** | Initial graphical assets | Planned | — |
+| **`I01-P04`** | Interactive board and camera | Planned | — |
+| **`I01-P05`** | Gameplay interface and complete match | Planned | — |
+| **`I01-VAL01`** | End-to-end validation and playtest delivery | Planned | — |
 
 ---
 
@@ -26,15 +26,15 @@ This backlog tracks the foundational gameplay tasks required to deliver the firs
   - Author iteration scope (`docs/iterations/I01/scope.md`), functional specification (`docs/iterations/I01/functional-specification.md`), and technical specification (`docs/iterations/I01/technical-specification.md`).
   - Define measurable acceptance criteria (`docs/iterations/I01/acceptance.md`) and task backlog (`docs/iterations/I01/backlog.md`).
   - Record deferred technical review observations from `I00` for resolution in `I01-VAL01`.
-- **Status**: Implemented (Documentation-only task; pending repository review).
+- **Status**: Reviewed and accepted.
 
 ### I01-P02: Minimal Gameplay Engine
 - **Scope**:
   - Implement core domain models in `src/core/`: `match_config.gd`, `board_state.gd`, `player_state.gd`, `tile_instance.gd`, `placement_validator.gd`, `production_service.gd`, `match_controller.gd`.
-  - Implement declarative tile definition in `src/data/tile_definition.gd` and create `house.tres`.
+  - Implement declarative Maison resource (`src/data/tiles/house.tres`) and single-entry lookup (`src/data/tile_catalog.gd`).
   - Implement contiguous orthogonal placement validation rules, turn state machine, start-of-turn gold production, victory detection ($\ge 20$ gold), and match reset logic.
   - Implement comprehensive headless unit test suites in `tests/`: `test_board_state.gd`, `test_placement_rules.gd`, `test_production.gd`, `test_match_controller.gd`.
-- **Status**: Planned (Next task).
+- **Status**: Implemented. The headless engine and its acceptance tests are complete.
 
 ### I01-P03: Initial Graphical Assets
 - **Scope**:

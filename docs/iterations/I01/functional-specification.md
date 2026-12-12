@@ -35,9 +35,7 @@ Two human players compete locally in hot-seat mode on a shared 12 × 12 board, e
 - The board starts completely empty except for two initial player-owned Houses:
   - **Player 1**: Initial House at `(0, 5)` (western edge).
   - **Player 2**: Initial House at `(11, 5)` (eastern edge).
-- Starting positions are horizontally symmetrical across the central band of the board.
-- For configurable board dimensions $(W, H)$, positions are derived as:
-  $$\text{Player 1} = \left(0, \left\lfloor\frac{H}{2}\right\rfloor - 1\right), \quad \text{Player 2} = \left(W - 1, \left\lfloor\frac{H}{2}\right\rfloor - 1\right)$$
+- For a configured board of width $W$ and height $H$, the Houses use columns $0$ and $W-1$ and share row $\lfloor(H-1)/2\rfloor$. This selects the upper middle row for even heights and the single middle row for odd heights. Width must be at least 2 and height at least 1.
 - Ownership colors:
   - Player 1: **Blue** (`#2E68B2` / visual marker).
   - Player 2: **Red** (`#B22E2E` / visual marker).
@@ -86,22 +84,22 @@ Empty terrain is represented by a dedicated ground illustration (`res://assets/t
 ```
 
 ### 5.1 Initialization
-1. Instantiate match configuration ($12 \times 12$ board, 20 gold victory threshold).
+1. Validate and capture the match configuration. Defaults are a $12 \times 12$ board, 0 starting gold per player, a victory threshold of 20 gold, and one placement per turn.
 2. Create empty board (all cells unoccupied).
-3. Initialize Player 1 and Player 2 with $0$ gold.
-4. Place initial House for Player 1 at `(0, 5)` and Player 2 at `(11, 5)`.
+3. Give both players the configured starting balance ($0$ gold by default).
+4. Place each player's initial House at the opposite-edge coordinates derived in Section 3.
 5. Set Player 1 as active player.
 6. Initialize Round counter to `1`.
 7. Transition to **Start of Turn** for Player 1.
 
 ### 5.2 Start of Turn
-1. Reset the active player's placement allowance to `1`.
+1. Reset the active player's placement allowance to the configured limit (`1` by default).
 2. Calculate resource production:
    $$\text{Produced Gold} = \sum_{t \in \text{Owned Houses}} \text{Base Production}(t) = N_{\text{owned}} \times 1$$
 3. Add produced gold directly to active player's balance:
    $$\text{Gold}_{\text{new}} = \text{Gold}_{\text{current}} + \text{Produced Gold}$$
 4. Evaluate victory condition:
-   - If $\text{Gold}_{\text{active}} \ge 20$, immediately transition to **Victory**.
+   - If the active player's balance reaches or exceeds the configured threshold (20 gold by default), immediately transition to **Victory**.
    - Otherwise, transition to **Player Action** phase.
 
 > **First Turn Behavior**: On Turn 1, Player 1 starts with 1 House and 0 gold. Start-of-turn production adds 1 gold, leaving Player 1 with 1 gold and 1 placement allowance. Player 2 remains at 0 gold until Player 2's first turn begins.
@@ -115,13 +113,13 @@ The active player may perform actions in arbitrary order before manually ending 
 4. **Place House**: Left-click on an eligible cell. If valid:
    - Create and register a new House tile instance on the target cell.
    - Assign ownership to active player.
-   - Decrement placement allowance to `0`.
+   - Consume one placement from the allowance.
    - Exit construction mode.
-   - Disable House button in construction panel for the remainder of the turn.
+   - Disable the House button when the allowance reaches zero.
 5. **End Turn**: Click `Terminer le tour`. A player may end their turn even if they have not placed a House.
 
 ### 5.4 End of Turn
-1. If the match is already in terminal victory state, reject action.
+1. Accept the command only during an active turn and when its expected turn identifier matches. Reject stale or reentrant submissions without changing the match. Two explicit commands for distinct successive turns are valid.
 2. Clear any active construction mode or preview.
 3. Switch active player:
    $$\text{Active Player} = \begin{cases} \text{Player 2}, & \text{if Player 1 was active} \\ \text{Player 1}, & \text{if Player 2 was active} \end{cases}$$
@@ -129,7 +127,7 @@ The active player may perform actions in arbitrary order before manually ending 
 5. Transition to **Start of Turn** for the newly active player.
 
 ### 5.5 Victory & Match Restart
-1. When active player gold reaches or exceeds $20$:
+1. When the active player's gold reaches or exceeds the victory threshold:
    - Record active player as winner.
    - Transition match state to terminal `MATCH_OVER`.
    - Disable all placement inputs, turn buttons, and camera edge scrolling.
@@ -137,7 +135,7 @@ The active player may perform actions in arbitrary order before manually ending 
      - Winning player name and emblem.
      - Final round count and gold balance.
      - `Recommencer` (Restart) button.
-2. Clicking `Recommencer` cleanly re-initializes the entire match state back to Step 5.1.
+2. Clicking `Recommencer` runs the same initialization with the captured settings. With defaults, both balances reset to zero before first-turn production. The resulting match has the two initial Houses, Player 1 active in Round 1 with 1 gold, Player 2 with 0 gold, and no winner. The new turn receives a fresh identifier so queued commands from the previous match are rejected.
 
 ---
 
@@ -145,8 +143,9 @@ The active player may perform actions in arbitrary order before manually ending 
 
 A cell `(x, y)` is a **valid placement target** if and only if **all** of the following conditions are simultaneously met:
 
-1. **Match Active**: The match has not reached a terminal victory state.
-2. **Active Player**: The acting player is the currently active player.
+1. **Match Active**: The match is accepting player actions for the current turn.
+2. **Active Player and Turn**: The acting player and the expected turn identifier match the current turn.
+   The chosen tile identifier must resolve in the catalog.
 3. **Allowance Available**: Active player's placement allowance $> 0$.
 4. **Within Bounds**: $0 \le x < W$ and $0 \le y < H$.
 5. **Cell Unoccupied**: Cell `(x, y)` contains no existing tile instance.

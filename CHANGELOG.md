@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Minimal Gameplay Engine (I01-P02)**:
+  - Added deterministic two-player match initialization, territorial House placement, manual turns, gold production, victory, and restart.
+  - Added the declarative Maison tile and headless tests for both winners, stale commands, reentrancy, and restart.
+  - Recorded I01-P01 review acceptance and corrected the gameplay and technical specifications.
 - **First Playable Prototype Specifications & I00 Closure (I01-P01)**:
   - Formally closed Iteration `I00` with explicit Product Owner approval and successful remote CI verification (run #49020661232).
   - Registered approved game design decisions `D023` through `D032` in `docs/decisions.md` (12×12 board, empty starting grid, single House building, symmetrical starting positions, contiguous orthogonal placement, start-of-turn gold production, 20 gold victory threshold, placement preview/interaction, manual turn completion, and Full HD three-zone UI).

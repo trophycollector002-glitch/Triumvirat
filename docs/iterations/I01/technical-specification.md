@@ -42,7 +42,7 @@ In accordance with [D008](../../decisions.md#d008-engine-and-language) (Godot 4.
 |                 │                                                               |
 |                 ▼                                                               |
 |        +-----------------+                           +-------------------+      |
-|        | PlacementRules  |                           | ProductionService |      |
+|        | Placement rules |                           | ProductionService |      |
 |        | (Orthogonal     |                           | (Calculate gold   |      |
 |        |  Adjacency)     |                           |  at turn start)   |      |
 |        +-----------------+                           +-------------------+      |
@@ -52,14 +52,13 @@ In accordance with [D008](../../decisions.md#d008-engine-and-language) (Godot 4.
 ```
 
 ### 2.1 Match Configuration (`MatchConfig`)
-Holds immutable match settings defined for `I01`:
-- `board_width: int = 12`
-- `board_height: int = 12`
+Provides configurable settings with I01 defaults:
+- `board_width: int = 12` and `board_height: int = 12`
 - `victory_gold_threshold: int = 20`
 - `max_placements_per_turn: int = 1`
 - `starting_gold: int = 0`
-- `initial_house_coords_p1: Vector2i = Vector2i(0, 5)`
-- `initial_house_coords_p2: Vector2i = Vector2i(11, 5)`
+
+Width must be at least 2, height at least 1, and both must fit in `Vector2i`. Starting gold must be nonnegative and the threshold and placement limit must be positive. `MatchController` captures a copy before initialization and reuses it on restart. Starting positions follow the dimension-based center row convention in the functional specification.
 
 ### 2.2 Tile Definition (`TileDefinition`)
 Declarative data model extending `Resource` (stored in `src/data/tiles/`):
@@ -68,6 +67,8 @@ Declarative data model extending `Resource` (stored in `src/data/tiles/`):
 - `texture_path: String`: Resource path to illustration (`"res://assets/tiles/house.png"`).
 - `base_gold_production: int`: Gold yield per turn (`1`).
 - `placement_cost: int`: Gold cost to construct (`0`).
+
+`TileCatalog.get_definition(id)` resolves the sole catalog entry, `house`, from `src/data/tiles/house.tres`. Unknown identifiers return `null`. The illustration path is a string for later use by presentation.
 
 ### 2.3 Tile Instance (`TileInstance`)
 Represents a physical building placed on the board:
@@ -79,13 +80,14 @@ Represents a physical building placed on the board:
 
 ### 2.4 Board State (`BoardState`)
 Encapsulates 2D grid topology and spatial queries:
-- Stores occupancy using a 2D array or coordinate dictionary `Dictionary[Vector2i, TileInstance]`.
+- Stores occupied cells in a coordinate dictionary `Dictionary[Vector2i, TileInstance]`.
 - Methods:
+  - `get_size() -> Vector2i`
   - `is_within_bounds(coords: Vector2i) -> bool`
   - `is_cell_occupied(coords: Vector2i) -> bool`
   - `get_tile(coords: Vector2i) -> TileInstance`
   - `place_tile(tile: TileInstance) -> bool`
-  - `get_orthogonal_neighbors(coords: Vector2i) -> Array[Vector2i]`: Returns `[(x+1, y), (x-1, y), (x, y+1), (x, y-1)]` clamped to bounds.
+  - `get_orthogonal_neighbors(coords: Vector2i) -> Array[Vector2i]`: Returns `[(x+1, y), (x-1, y), (x, y+1), (x, y-1)]` filtered to cells inside the board. An out-of-bounds origin returns an empty list.
   - `get_player_tiles(player_id: int) -> Array[TileInstance]`
 
 ### 2.5 Placement Validator (`PlacementValidator`)
@@ -108,22 +110,24 @@ Tracks per-player match state:
 ### 2.7 Production Service (`ProductionService`)
 Pure calculation service:
 - `calculate_turn_production(board: BoardState, player_id: int, catalog: TileCatalog) -> int`:
-  Queries all tiles owned by `player_id` and sums their base production.
+  Queries all tiles owned by `player_id` and sums their catalog production. The controller supplies a board whose tiles all resolve in the catalog.
 - Kept separate from UI rendering and controller state to facilitate future building synergies ([Section 4](#4-future-extensibility-seams)).
 
 ### 2.8 Match Controller (`MatchController`)
-Master match coordinator extending `RefCounted`:
-- Manages state machine: `INITIALIZING`, `PLAYER_TURN`, `MATCH_OVER`.
-- Signals / Events (or callbacks):
-  - `turn_started(active_player: PlayerState, round_number: int)`
-  - `tile_placed(tile: TileInstance)`
-  - `production_executed(player: PlayerState, amount: int)`
-  - `match_finished(winner: PlayerState)`
-- Methods:
-  - `initialize_match(config: MatchConfig)`
-  - `try_place_tile(coords: Vector2i, tile_def_id: StringName) -> bool`
-  - `end_turn()`
-  - `restart_match()`
+The `RefCounted` controller owns occupancy, player balances, turn identity, rounds and the winner. Its states are `UNINITIALIZED`, `PLAYER_TURN` and `MATCH_OVER`. Production and the victory check complete synchronously at the start of the turn.
+
+| Public interface | Behavior |
+| :--- | :--- |
+| `initialize_match(config) -> bool` | Validates and starts a fresh controller once. |
+| `can_place_tile(player_id, expected_turn_id, coords, definition_id) -> bool` | Checks eligibility for the placement command and future previews. |
+| `try_place_tile(player_id, expected_turn_id, coords, definition_id) -> bool` | Places one House and consumes one allowance on success. |
+| `end_turn(expected_turn_id) -> bool` | Passes the turn, runs production once and checks victory. |
+| `restart_match() -> bool` | Resets a started controller using the captured settings and assigns a fresh turn ID. |
+| `get_state()`, `get_active_player_id()`, `get_round_number()`, `get_turn_id()`, `get_winner_id()` | Lifecycle queries. Player ID `0` denotes absence. The terminal state retains the last active player. |
+| `get_board_size()`, `get_tile(coords)`, `get_player_tiles(id)` | Board observations with coordinates and ownership. Empty cells return `null`. |
+| `get_player(id)`, `get_tile_definition(id)`, `get_victory_gold_threshold()` | Player and tile definition snapshots, plus the configured victory target. |
+
+Capture the current turn ID when forming a command. Each accepted turn transition, including restart, advances it to invalidate commands formed earlier. The `state_changed` signal fires once after each successful command, with the full committed state available to query. Synchronous signal callbacks cannot issue commands. Evaluate placement eligibility after notification returns, for example from deferred UI refresh or normal pointer input.
 
 ---
 
@@ -133,7 +137,7 @@ Master match coordinator extending `RefCounted`:
 Extends `Node2D`:
 - Renders empty ground cells using `assets/tiles/ground.png` at integer pixel positions:
   $$\text{Pixel Position} = \text{Vector2}(\text{coords.x} \times 128, \text{coords.y} \times 128)$$
-- Listens to `tile_placed` events to instantiate and position tile sprites.
+- Reconciles tile sprites against committed board state on `state_changed`.
 - Overlays an independent ownership indicator (colored border, flag, or banner) above the tile sprite without modifying the source asset.
 - Converts mouse screen coordinates to board grid coordinates via `Vector2i(floor(pos.x / 128), floor(pos.y / 128))`.
 
@@ -142,7 +146,7 @@ Extends `Node2D`:
   - Highlights all valid placement cells on the board (e.g. subtle green translucent overlay).
   - Displays a semi-transparent cursor preview (50% alpha) snapped to the hovered grid cell.
   - Updates cursor tint/border (Green for valid, Red for invalid).
-- Left-click triggers `MatchController.try_place_tile(hovered_coords, &"house")`.
+- Left-click triggers `try_place_tile(player_id, expected_turn_id, hovered_coords, &"house")`.
 - Right-click / Escape cancels preview mode.
 
 ### 3.3 Camera & Edge Scrolling (`CameraController`)
@@ -157,7 +161,7 @@ Extends `Camera2D`:
 Extends `Control` (anchored under fixed `CanvasLayer`):
 - `MatchHud`: Displays round counter, Player 1 gold progress (`X / 20`), Player 2 gold progress (`Y / 20`), and active player highlight banner.
 - `ConstructionPanel`: Displays building portrait, name (`Maison`), production stat (`+1 Or / tour`), `Construire` toggle button, and `Terminer le tour` button.
-- `VictoryModal`: Full HD pop-up overlay appearing on `match_finished`, featuring victory message, winner color theme, and `Recommencer` action button.
+- `VictoryModal`: Full HD pop-up overlay appearing when `state_changed` publishes `MATCH_OVER`, featuring victory message, winner color theme, and `Recommencer` action button.
 
 ---
 
@@ -165,7 +169,7 @@ Extends `Control` (anchored under fixed `CanvasLayer`):
 
 To accommodate future requirements identified by the Product Owner without introducing speculative architecture today:
 
-1. **Separation of Definition vs. Instance**: By separating static `TileDefinition` from spatial `TileInstance`, future building varieties (Churches, Castles) require only creating new `.tres` resources.
+1. **Separation of Definition vs. Instance**: By separating static `TileDefinition` from spatial `TileInstance`, future building varieties (Churches, Castles) can be added through `.tres` definitions and explicit catalog entries.
 2. **Dedicated Production Calculation**: Isolating resource generation in `ProductionService` ensures future adjacency bonuses (e.g. *Market doubles adjacent Houses*) can be inserted into the calculation without altering the board or tile instance classes.
 3. **Pure Coordinate Neighbor Queries**: Neighborhood checks are performed mathematically on `Vector2i` coordinates, allowing future 4-edge compatibility checks (`I02`) to inspect neighbor properties without changing rendering code.
 4. **Independent Construction Selection**: The UI tracks `selected_building_id: StringName`, allowing the construction panel to support multiple building cards in future iterations without rewriting the placement pipeline.
@@ -174,8 +178,10 @@ To accommodate future requirements identified by the Product Owner without intro
 
 ## 5. Repository File Organization
 
+The match scenes and PNG assets shown below belong to later I01 tasks.
+
 ```
-D:\Dev2\Triumvirat\
+.
 ├── assets/
 │   └── tiles/
 │       ├── ground.png            # 128x128 PNG RGBA (Empty terrain)
@@ -190,13 +196,14 @@ D:\Dev2\Triumvirat\
 │   │   ├── production_service.gd # Gold production calculator
 │   │   └── tile_instance.gd      # Placed tile data instance
 │   ├── data/
+│   │   ├── tile_catalog.gd       # House definition lookup
 │   │   ├── tile_definition.gd    # TileDefinition resource script
 │   │   └── tiles/
 │   │       └── house.tres        # House resource instance
 │   └── scenes/
 │       ├── main/
 │       │   ├── main.tscn         # Root entry point
-│       │   └── main.gd           # Launches match scene
+│       │   └── main.gd           # Existing startup script
 │       └── match/
 │           ├── board_view.gd     # 2D tile rendering & cell picking
 │           ├── camera_controller.gd # Edge scrolling & bounds clamping
