@@ -27,8 +27,8 @@ The complete foundation iteration `I00` will be considered complete and ready fo
 | Task ID | Description | Acceptance Criteria Met? | Status |
 | :--- | :--- | :--- | :--- |
 | **`I00-P01`** | Governance, AI workflow & documentation | **Yes** (Reviewed by ChatGPT project) | **Reviewed** |
-| **`I00-P02`** | Shared skills, dependency inventory and AI tooling | **Yes** (Verified against P02 acceptance checklist) | **Implemented (Pending Review)** |
-| `I00-P03` | Minimal Godot project initialization | Pending | Planned |
+| **`I00-P02`** | Shared skills, dependency inventory and AI tooling | **Yes** (Reviewed by ChatGPT project) | **Reviewed** |
+| **`I00-P03`** | Minimal Godot project initialization | **Yes** (Verified against P03 acceptance checklist) | **Implemented (Pending Review)** |
 | `I00-P04` | Automated testing & validation tooling | Pending | Planned |
 | `I00-P05` | Windows export & CI | Pending | Planned |
 | `I00-VAL01` | Foundation validation | Pending | Planned |
@@ -41,23 +41,36 @@ Task `I00-P01` has been formally reviewed and approved by the ChatGPT project an
 ---
 
 ## Task I00-P02 Acceptance Verification
+Task `I00-P02` has been formally reviewed and approved by the ChatGPT project. Review corrections R01–R06 were addressed in I00-P03.
 
-Task `I00-P02` was validated against its specific acceptance criteria:
-- [x] Development environment inventory performed and accurately recorded.
-- [x] `tools/environment/doctor.ps1` created, portable, and operational.
-- [x] Supported diagnostic modes tested (default, `-Detailed`, `-Json`, `-FailOnMissingEngine`, `-GodotPath`).
-- [x] Missing dependencies handled gracefully with appropriate exit codes (0 for OK, 1 for required failure).
-- [x] External skills in `.agents/skills/` remain ignored by Git.
-- [x] Project-specific skills (`.agents/skills/triumvirat-*/`) remain eligible for versioning.
-- [x] Selected external skills documented with upstream reference in `docs/technical/development-environment.md`.
-- [x] Installation and verification status reported honestly (Godot 4.7.2 detected; Ripgrep/Codex CLI missing in PATH).
-- [x] Codebase Memory MCP usage, GDScript parsing support, and fallbacks documented in `docs/technical/ai-tooling.md`.
-- [x] Context7 operational access rules and privacy protections documented in `docs/technical/ai-tooling.md`.
-- [x] Caveman evaluated without forced activation or proxy installation in `docs/technical/ai-tooling.md`.
-- [x] `AGENTS.md` updated with concise token-efficiency guidance (< 150 lines: 70 lines).
-- [x] `GEMINI.md` still imports `AGENTS.md` correctly (`@./AGENTS.md`).
-- [x] Project vision updated to remove unapproved commitment postponing multiplayer until post-v1.0 while preserving unresolved status.
-- [x] Internal Markdown links resolve to valid target files.
-- [x] No credentials or machine-specific secrets are committed.
-- [x] No gameplay implementation or Godot project files introduced prematurely.
-- [x] Git diff whitespace checks pass without errors.
+---
+
+## Task I00-P03 Acceptance Verification
+
+Task `I00-P03` was validated against its specific acceptance criteria:
+- [x] I00-P02 review corrections addressed:
+  - R01: Machine-specific hardcoded paths removed from `tools/environment/doctor.ps1`.
+  - R02: Dependency minimum version checks implemented and enforced.
+  - R03: Health and exit codes checked for optional tools (`rg`, `codebase-memory-mcp`).
+  - R04: Specific error message preserved on invalid explicit Godot path.
+  - R05: External skills restoration documented based on `skills-lock.json`.
+  - R06: Actual Godot reference version documented as `Godot 4.7.2-stable`.
+- [x] Environment diagnostics pass with strict engine enforcement (`doctor.ps1 -FailOnMissingEngine`).
+- [x] Actual Godot reference version documented in `docs/technical/development-environment.md`.
+- [x] External skills restoration documented in `docs/technical/development-environment.md`.
+- [x] Valid root-level `project.godot` exists and is properly configured.
+- [x] Project uses native 2D rendering with `gl_compatibility` method.
+- [x] Pixel-art texture filtering configured to Nearest (`default_texture_filter=0`).
+- [x] Main scene configured (`res://src/scenes/main/main.tscn`) and loads cleanly.
+- [x] Headless project import succeeds without errors (ExitCode: 0).
+- [x] Headless application execution succeeds without errors or warnings (ExitCode: 0).
+- [x] Script validation passes cleanly (`check_scripts_compile.gd`: 1 checked, 0 broken).
+- [x] Scene structure integrity passes cleanly (`check_godot_project.py`: 0 errors, 0 warnings).
+- [x] Graphical launch verified (`OpenGL API 3.3.0 NVIDIA - Compatibility`, ExitCode: 0).
+- [x] Repository structure is clean and reproducible (`src/core`, `src/scenes`, `src/ui`, `src/data`, `assets/`, `tests/` with `.gitkeep`).
+- [x] No workstation-specific dependencies or paths are embedded in project files.
+- [x] No gameplay mechanics have been introduced.
+- [x] No production art assets have been generated.
+- [x] No speculative architecture has been introduced.
+- [x] Operational documentation updated (`STATUS.md`, `CHANGELOG.md`, `README.md`, `backlog.md`, `acceptance.md`).
+- [x] Git whitespace and repository hygiene checks pass.

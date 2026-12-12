@@ -6,34 +6,48 @@ This document describes the environment dependencies, diagnostic tooling, extern
 
 ## 1. Tooling Requirements Matrix
 
-### Foundation Tier (Required for Current Initialization Phase)
-| Tool | Minimum Version | Detected / Tested Version | Purpose | Installation / Source |
+### Foundation Tier (Required for Repository Initialization & Tooling)
+| Tool | Minimum Version | Reference / Tested Version | Purpose | Validation Rule |
 | :--- | :--- | :--- | :--- | :--- |
-| **Git** | `>= 2.20` | `2.24.1` | Version control | [git-scm.com](https://git-scm.com/) |
-| **PowerShell** | `>= 5.1` (or PS 7+) | `5.1.26100` | Automation & diagnostics | Built-in Windows or [PowerShell GitHub](https://github.com/PowerShell/PowerShell) |
-| **Python** | `>= 3.10` | `3.13.5` | Asset processing & scripting | [python.org](https://www.python.org/) |
-| **Pillow (PIL)** | `>= 10.0` | `12.1.1` | Image manipulation & validation | `pip install Pillow` |
-| **Node.js** | `>= 18.0` | `22.17.1` | Package management & tooling | [nodejs.org](https://nodejs.org/) |
-| **npm / npx** | `>= 9.0` | `11.6.2` | CLI script execution | Bundled with Node.js |
-| **AI Agent CLI** | Current | Gemini CLI `0.73.0` | Agent implementation | `npm install -g @google/gemini-cli` |
+| **Git** | `>= 2.20` | `2.24.1` | Version control & branch management | Enforced by `doctor.ps1` |
+| **PowerShell** | `>= 5.1` (or PS 7+) | `5.1.26100` | Automation & diagnostics | Enforced by `doctor.ps1` |
+| **Python** | `>= 3.10` | `3.13.5` | Asset processing & validation tooling | Enforced by `doctor.ps1` |
+| **Pillow (PIL)** | `>= 10.0` | `12.1.1` | Image manipulation & border validation | Enforced by `doctor.ps1` |
+| **Node.js** | `>= 18.0` | `22.17.1` | Package management & AI tooling | Enforced by `doctor.ps1` |
+| **npm / npx** | `>= 9.0` | `11.6.2` | CLI script & package execution | Enforced by `doctor.ps1` |
 
 ### Engine & Gameplay Tier (Required for I00-P03+)
-| Tool | Target Version | Status | Purpose | Installation / Source |
+| Tool | Reference Version | Status | Purpose | Configuration Baseline |
 | :--- | :--- | :--- | :--- | :--- |
-| **Godot Engine 4** | `4.3+` / `4.7.x` | `4.7.2-stable` verified | 2D Game engine & headless runner | [godotengine.org](https://godotengine.org/download) |
+| **Godot Engine 4** | `4.7.2-stable` (`4.7.2.stable.official.ed1daf0bf`) | **Operational** | 2D Game engine & headless runner | GL Compatibility, 2D Pixel-art (Nearest), Viewport 1280x720 |
 
 ### Optional Tooling & Optimizations
-| Tool | Purpose | Recommended Command / Source |
+| Tool | Purpose | Operational Check |
 | :--- | :--- | :--- |
-| **Ripgrep (`rg`)** | Fast pattern matching in files | `winget install BurntSushi.ripgrep.MSVC` or `scoop install ripgrep` |
-| **Codebase Memory MCP** | Structural graph indexing | [DeusData/codebase-memory-mcp](https://github.com/DeusData/codebase-memory-mcp) |
-| **Context7** | External documentation lookup | [upstash/context7](https://github.com/upstash/context7) |
+| **Ripgrep (`rg`)** | Fast pattern matching in files | Checked via `rg --version` (ExitCode 0) |
+| **Codebase Memory MCP** | Structural graph indexing & code intelligence | Checked via executable version call (ExitCode 0) |
+| **Context7** | External documentation lookup | Querying external Godot/Pillow API docs |
+| **AI Agent CLIs** | Gemini CLI (`0.73.0`) / Codex CLI | Operational development agents |
 
 ---
 
 ## 2. Environment Diagnostics (`doctor.ps1`)
 
 The repository includes a portable, read-only diagnostic script at `tools/environment/doctor.ps1`.
+
+### Portable Godot Discovery Order
+To avoid machine-specific hardcoded paths, `doctor.ps1` searches for Godot in the following order:
+1. Explicit `-GodotPath <path>` parameter passed by the caller.
+2. `GODOT_BIN` environment variable (if defined and exists).
+3. `GODOT4_BIN` environment variable (if defined and exists).
+4. System `PATH` (`godot.exe`, `godot4.exe`, `godot`, `godot4`).
+5. Generic standard installation locations (`Program Files\Godot\`, Steam Godot, Scoop shims, Chocolatey).
+
+### Diagnostic Features
+- **Strict Version Checking**: Validates detected tools against documented minimum version thresholds.
+- **Error Preservation**: When an explicit `-GodotPath` is passed and invalid, preserves the specific failure message rather than falling back to defaults.
+- **Optional Tool Health**: Validates execution success and exit codes before marking optional tools as operational.
+- **Phase Distinction**: Differentiates foundation dependencies from engine requirements (`-FailOnMissingEngine`).
 
 ### Usage Commands
 ```powershell
@@ -46,24 +60,23 @@ powershell -ExecutionPolicy Bypass -File .\tools\environment\doctor.ps1 -Detaile
 # Structured JSON output for automated toolchains
 powershell -ExecutionPolicy Bypass -File .\tools\environment\doctor.ps1 -Json
 
-# Verify Godot with an explicit path or strict engine enforcement
-powershell -ExecutionPolicy Bypass -File .\tools\environment\doctor.ps1 -GodotPath "C:\Path\To\godot.exe" -FailOnMissingEngine
-```
+# Strict check enforcing operational Godot 4.x engine
+powershell -ExecutionPolicy Bypass -File .\tools\environment\doctor.ps1 -FailOnMissingEngine
 
-### Exit Codes
-- `0`: All required dependencies for the current phase are installed and operational.
-- `1`: One or more required dependencies are missing or returned an error.
+# Specify an explicit Godot executable
+powershell -ExecutionPolicy Bypass -File .\tools\environment\doctor.ps1 -GodotPath "C:\Tools\Godot\godot.exe" -FailOnMissingEngine
+```
 
 ---
 
-## 3. Shared AI Skills Inventory
+## 3. Shared AI Skills Inventory & Reproducibility
 
 AI agent skills reside in `.agents/skills/`.
 - **Git Policy**: External skills are excluded from version control (`.agents/skills/*` in `.gitignore`). Project-specific skills (`.agents/skills/triumvirat-*/`) are versioned.
 - **Upstream Repository**: [`gamedev-skills/awesome-gamedev-agent-skills`](https://github.com/gamedev-skills/awesome-gamedev-agent-skills)
-- **Manifest Lock**: Tracked in `skills-lock.json` at repository root.
+- **Manifest Lock**: Tracked in `skills-lock.json` at repository root with exact relative skill paths and SHA-256 hashes.
 
-### Selected and Installed External Skills
+### Selected External Skills
 | Skill Name | Domain / Focus | Relevance to Triumvirat |
 | :--- | :--- | :--- |
 | `godot-gdscript` | Godot 4 GDScript 2.0 static typing, coroutines, patterns | Core language standard |
@@ -85,20 +98,48 @@ AI agent skills reside in `.agents/skills/`.
 | `ai-behavior-trees-utility-ai` | Decision trees & utility scoring for AI | Computer opponent (Iteration I06) |
 | `game-ai` | Turn evaluation & pathfinding AI logic | AI heuristics (Iteration I06) |
 
+### External Skills Restoration Procedure
+If `.agents/skills/` needs to be restored on a fresh checkout:
+1. Clone the upstream repository into a temporary directory:
+   ```powershell
+   git clone https://github.com/gamedev-skills/awesome-gamedev-agent-skills.git temp-skills
+   ```
+2. Read `skills-lock.json` to identify tracked skills. For each skill:
+   Copy `temp-skills/<skillPath>/..` into `.agents/skills/<skillName>/`.
+3. Verify that SHA-256 hashes of `SKILL.md` match `computedHash` values in `skills-lock.json`.
+4. Remove `temp-skills`.
+
 ---
 
-## 4. MCP Configuration References
+## 4. Minimal Project Architecture & Engine Settings
 
-### 4.1 Codebase Memory MCP
-- **Binary**: `codebase-memory-mcp.exe`
-- **Installation**: Configured in client agent `settings.json` under `mcpServers`.
-- **Verification**: Run `mcp_codebase-memory-mcp_list_projects` or `index_status`.
-- **Usage Policy**: See [docs/technical/ai-tooling.md](ai-tooling.md#2-codebase-memory-mcp-integration).
+Initialized in `I00-P03`, the Godot project uses the following architecture:
 
-### 4.2 Context7
-- **Source**: `https://github.com/upstash/context7`
-- **Setup**: Can be configured as a remote MCP endpoint or local package.
-- **Privacy Policy**: Never send proprietary repository code or credentials. See [docs/technical/ai-tooling.md](ai-tooling.md#3-context7-technical-documentation-lookup).
+```text
+Triumvirat/
+├── project.godot            # Root engine configuration
+├── src/
+│   ├── core/                # Deterministic gameplay logic (independent of rendering)
+│   ├── scenes/
+│   │   └── main/            # Startup scene (main.tscn, main.gd)
+│   ├── ui/                  # HUD, menus, and UI components
+│   └── data/                # Data-driven definitions (tile, building, economy resources)
+├── assets/
+│   ├── tiles/               # AI-generated illustrated tile sprites (128x128 PNG)
+│   ├── ui/                  # UI skins, icons, and textures
+│   ├── fonts/               # Pixel-art and bitmap fonts
+│   └── audio/               # Music and sound effects
+├── tests/                   # Headless GDScript tests (Iteration I00-P04)
+├── tools/
+│   └── environment/         # Environment diagnostic doctor script (doctor.ps1)
+└── docs/                    # Architectural and technical documentation
+```
+
+### Engine Configuration Highlights
+- **Renderer**: `gl_compatibility` (`rendering/renderer/rendering_method="gl_compatibility"`). Lightweight, highly portable baseline for 2D desktop graphics.
+- **Texture Filter**: Nearest-Neighbor (`rendering/textures/canvas_textures/default_texture_filter=0`). Guarantees crisp pixel art without interpolation blur.
+- **Viewport & Scaling**: `1280x720` reference viewport, `display/window/stretch/mode="canvas_items"`, `display/window/stretch/aspect="keep"`. Allows clean integer scaling while adapting to resized windows.
+- **Main Scene**: `res://src/scenes/main/main.tscn`. Displays project initialization status and a 16x16 procedural pixel-art test pattern to verify nearest filtering.
 
 ---
 
@@ -121,13 +162,13 @@ To set up a fresh Windows development workstation:
    winget install OpenJS.NodeJS.LTS
    npm install -g @google/gemini-cli
    ```
-4. **Obtain Godot 4.x**:
-   - Download Godot 4.x (standard 64-bit console executable).
+4. **Obtain Godot 4.7.2**:
+   - Download Godot 4.7.2-stable console executable.
    - Add Godot to system `PATH` or set environment variable:
      ```powershell
      [Environment]::SetEnvironmentVariable("GODOT_BIN", "C:\Tools\Godot\godot.exe", "User")
      ```
 5. **Run Diagnostic Doctor**:
    ```powershell
-   powershell -ExecutionPolicy Bypass -File .\tools\environment\doctor.ps1
+   powershell -ExecutionPolicy Bypass -File .\tools\environment\doctor.ps1 -FailOnMissingEngine
    ```

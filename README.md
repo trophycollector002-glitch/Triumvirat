@@ -9,7 +9,7 @@
 
 ## Technology Baseline
 
-- **Game Engine**: Godot 4.x
+- **Game Engine**: Godot 4.7.2-stable (GL Compatibility renderer)
 - **Language**: Typed GDScript
 - **Target Platform**: Windows Desktop (initial release target)
 - **Version Control & Repository**: Git / GitHub
@@ -48,18 +48,14 @@ The project is developed collaboratively following an agile, gameplay-focused li
 ## Repository Organization
 
 ```text
-├── .agents/skills/          # Project and agent skills
-├── docs/
-│   ├── art/                 # Art direction and asset processing pipelines
-│   ├── iterations/          # Iteration scopes, backlogs, acceptance, and prompts
-│   └── technical/           # AI tooling, environment setup, and diagnostics
-├── tools/
-│   └── environment/         # Environment diagnostic doctor script (doctor.ps1)
+├── project.godot            # Root Godot 4.7 project configuration
+├── src/                     # Source code (core logic, scenes, UI, data)
+├── assets/                  # Artwork, fonts, UI, audio assets
+├── tests/                   # Automated test harness
+├── tools/environment/       # Environment diagnostic script (doctor.ps1)
+├── docs/                    # Architecture, technical guides, iteration docs
 ├── AGENTS.md                # AI agent instructions
-├── CHANGELOG.md             # Version history
-├── GEMINI.md                # Gemini CLI integration config
 ├── README.md                # Repository entry point
-├── ROADMAP.md               # Development roadmap
-├── STATUS.md                # Current operational status
-└── WORKFLOW.md              # Canonical collaboration workflow
+├── STATUS.md                # Operational status
+└── WORKFLOW.md              # Collaboration framework
 ```
