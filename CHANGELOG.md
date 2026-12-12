@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **First Playable Prototype Specifications & I00 Closure (I01-P01)**:
+  - Formally closed Iteration `I00` with explicit Product Owner approval and successful remote CI verification (run #49020661232).
+  - Registered approved game design decisions `D023` through `D032` in `docs/decisions.md` (12×12 board, empty starting grid, single House building, symmetrical starting positions, contiguous orthogonal placement, start-of-turn gold production, 20 gold victory threshold, placement preview/interaction, manual turn completion, and Full HD three-zone UI).
+  - Authored comprehensive iteration documentation for `I01`: scope (`docs/iterations/I01/scope.md`), functional specification (`docs/iterations/I01/functional-specification.md`), technical specification (`docs/iterations/I01/technical-specification.md`), task backlog (`docs/iterations/I01/backlog.md`), and acceptance criteria (`docs/iterations/I01/acceptance.md`).
+  - Recorded deferred technical review observations from `I00` for resolution during `I01-VAL01`.
 - **Final Foundation Validation and Build Hardening (I00-VAL01)**:
   - Enforced mandatory validation gate in `tools/build/build_windows.ps1` by removing `-SkipValidation` and executing `validate.ps1 -RequireAll` prior to export.
   - Implemented consistent staged pair generation and validation: staged manifest (`build-info.json`) is generated and verified before build promotion.

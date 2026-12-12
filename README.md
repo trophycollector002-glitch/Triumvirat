@@ -4,7 +4,7 @@
 
 ## Current Status & Build Availability
 
-- **Project Phase**: Initialization (`I00 — Project Foundation`).
+- **Project Phase**: Prototype Development (`I01 — First Playable Prototype`).
 - **Playable Build**: **Available**. Standalone Windows playtest executable delivered at `build/windows/Triumvirat.exe` (104.22 MB, Full HD 1920x1080, D022). Generated via `tools/build/build_windows.ps1`.
 
 ## Technology Baseline
@@ -35,7 +35,7 @@ The project is developed collaboratively following an agile, gameplay-focused li
   - [CHANGELOG.md](CHANGELOG.md) — Project modification history.
 - **Vision, Architecture & Tooling**:
   - [docs/vision.md](docs/vision.md) — Confirmed game vision, core principles, and unresolved design topics.
-  - [docs/decisions.md](docs/decisions.md) — Register of approved architectural and design decisions (D001–D022).
+  - [docs/decisions.md](docs/decisions.md) — Register of approved architectural and design decisions (D001–D032).
   - [docs/technical/validation.md](docs/technical/validation.md) — Unified validation suite (`validate.ps1`) and testing guide.
   - [docs/technical/build-and-export.md](docs/technical/build-and-export.md) — Windows build pipeline (`build_windows.ps1`) & export guide.
   - [docs/technical/ai-tooling.md](docs/technical/ai-tooling.md) — Progressive context loading & AI tooling integration.
@@ -44,9 +44,11 @@ The project is developed collaboratively following an agile, gameplay-focused li
   - [docs/art/art-direction.md](docs/art/art-direction.md) — Visual principles, pixel art standards, and animation strategy.
   - [docs/art/asset-pipeline.md](docs/art/asset-pipeline.md) — Asset generation, validation pipeline, and iteration budget.
 - **Current Iteration**:
-  - [docs/iterations/I00/scope.md](docs/iterations/I00/scope.md) — Foundation iteration objectives.
-  - [docs/iterations/I00/backlog.md](docs/iterations/I00/backlog.md) — Active foundation backlog.
-  - [docs/iterations/I00/acceptance.md](docs/iterations/I00/acceptance.md) — Acceptance criteria for I00.
+  - [docs/iterations/I01/scope.md](docs/iterations/I01/scope.md) — First playable prototype scope and objectives.
+  - [docs/iterations/I01/functional-specification.md](docs/iterations/I01/functional-specification.md) — Gameplay rules, lifecycle, and interaction model.
+  - [docs/iterations/I01/technical-specification.md](docs/iterations/I01/technical-specification.md) — Component architecture and decoupling design.
+  - [docs/iterations/I01/backlog.md](docs/iterations/I01/backlog.md) — Active I01 backlog.
+  - [docs/iterations/I01/acceptance.md](docs/iterations/I01/acceptance.md) — Acceptance criteria for I01.
 
 ## Repository Organization
 

@@ -30,6 +30,16 @@ This document is the canonical register of approved decisions for **Triumvirat**
 | `D020` | Context and Token Efficiency | AI workflows must optimize context consumption without compromising engineering rigor | Approved |
 | `D021` | Full HD Reference Resolution | Single logical design resolution of 1920 × 1080 (16:9) for all screens, UI, and compositions | Approved |
 | `D022` | Permanent Playtest Executable | Standalone Windows executable at `build/windows/Triumvirat.exe` delivered with every iteration | Approved |
+| `D023` | Board Dimensions and Navigation | 12 × 12 square board (144 cells), bounded edge-scrolling camera, independent UI | Approved |
+| `D024` | Empty Initial Board | Board starts empty except for initial player-owned tiles; no obstacles or terrain modifiers | Approved |
+| `D025` | Single Initial Tile Type | Exactly one building type in I01: House (`Maison`), produces gold, reused across match | Approved |
+| `D026` | Initial Player Positions | 2 players, symmetrical starting positions at (0, 5) and (11, 5), distinct ownership colors | Approved |
+| `D027` | Placement Allowance and Adjacency | Max 1 free House placement per turn; strictly requires orthogonal adjacency to owned tile | Approved |
+| `D028` | Start-of-Turn Resource Production | Active player's owned Houses produce gold at turn start; newly placed Houses produce next turn | Approved |
+| `D029` | Initial Resource Economy and Victory | Single resource (gold), 1 gold/House/turn, immediate victory upon reaching or exceeding 20 gold | Approved |
+| `D030` | Tile Placement Interaction | House selection, valid cell highlighting, preview following cursor, left-click confirm, cancel | Approved |
+| `D031` | Manual Turn Completion | Explicit turn ending via "Terminer le tour"; resets placement allowance and triggers production | Approved |
+| `D032` | Initial Gameplay Interface | 1920 × 1080 layout with top HUD, main viewport, and right-hand construction/action panel | Approved |
 
 ---
 
@@ -166,3 +176,63 @@ This document is the canonical register of approved decisions for **Triumvirat**
 - **Decision**: Every completed iteration, including technical initialization iteration I00, must deliver an updated standalone Windows executable at `build/windows/Triumvirat.exe`. The executable must be directly runnable without editor or developer tools. It must be generated after successful automated validation and before Product Owner playtesting. Failed validations or exports must not overwrite the last known functional build. Executables are excluded from Git.
 - **Status**: Approved
 - **Rationale**: Empowers the Product Owner to perform immediate hands-on playtesting and continuously validates export readiness on every milestone.
+
+### D023: Board Dimensions and Navigation
+- **Topic**: Board Geometry & Camera Navigation
+- **Decision**: The initial board dimensions are 12 × 12 square cells (total initial capacity of 144 cells). Board dimensions must remain configurable in data/code without rewriting core gameplay logic. The board supports scrolling when its rendered dimensions exceed the available viewport area. Moving the mouse near the edges of the gameplay viewport triggers automatic camera scrolling. Camera movement is strictly constrained to board boundaries, and scrolling is automatically disabled on any axis where the entire board fits within the viewport. Fixed UI elements (HUD, side panels) remain independent from board scrolling. Scrolling speed and activation edge margins must be configurable parameters. Infinite boards and procedural world generation are excluded.
+- **Status**: Approved
+- **Rationale**: Provides an optimal tactical playground for a short, readable 2-player match while supporting camera navigation without speculative map generation.
+
+### D024: Empty Initial Board
+- **Topic**: Initial Board State
+- **Decision**: The board starts completely empty except for the initial player-owned tiles. All other 142 cells are available for territorial expansion, subject to standard placement rules. No natural obstacles, neutral structures, terrain modifiers, or pre-existing resource deposits are present in I01.
+- **Status**: Approved
+- **Rationale**: Simplifies board representation, focuses validation on core territorial placement, and removes extraneous complexity from the first prototype.
+
+### D025: Single Initial Tile Type
+- **Topic**: Building Catalog & Tile Types
+- **Decision**: Iteration I01 contains exactly one playable tile definition: `house` (player-facing name: `Maison`). The House is an illustrated medieval pixel-art building that produces gold. The same House definition and graphical asset are reused for both initial starting tiles and all subsequently placed player tiles. No other building types (Castle, Church, Farm, Barracks, Market) exist in I01. Empty terrain is a visual board representation, not an additional playable tile type.
+- **Status**: Approved
+- **Rationale**: Reduces asset scope to the absolute minimum required to prove the core loop (Place -> Produce -> Win).
+
+### D026: Initial Player Positions
+- **Topic**: Player Spawning & Setup
+- **Decision**: Matches feature two players competing on the same board. Each player begins with exactly one owned House. Initial positions use zero-based grid coordinates (X increasing rightward, Y increasing downward): Player 1 at `(0, 5)` and Player 2 at `(11, 5)`. These positions provide horizontal symmetry along the central band on the 12 × 12 board. For configurable board dimensions, equivalent opposite-edge positions must be derived using a consistent central-row convention. Distinct ownership indicators are rendered on the tiles (provisional colors: Blue for Player 1, Red for Player 2).
+- **Status**: Approved
+- **Rationale**: Guarantees fair, symmetrical starting conditions with sufficient distance between players to allow territorial development before confrontation.
+
+### D027: Placement Allowance and Adjacency Rules
+- **Topic**: Placement Mechanics & Territorial Adjacency
+- **Decision**: Each player may place at most one House during their turn. Placement cost is 0 (free in I01). A placement is valid if and only if: the match is active, the acting player is the active player, the player has not yet placed a tile during the current turn, the target cell is within board boundaries, the target cell is empty, and at least one orthogonally adjacent cell contains a tile owned by the active player. Diagonal adjacency alone is insufficient; adjacency to opponent tiles does not grant eligibility. Invalid placement attempts alter neither game state nor the placement allowance. Players may voluntarily finish their turn without placing. Four-edge compatibility mechanics (D006) remain approved but are deferred to I02.
+- **Status**: Approved
+- **Rationale**: Implements fundamental contiguous territorial expansion (D005) with clear, deterministic adjacency validation.
+
+### D028: Start-of-Turn Resource Production
+- **Topic**: Economy & Turn Lifecycle
+- **Decision**: All Houses owned by the active player automatically produce gold at the beginning of that player's turn. Production occurs exactly once per turn. Produced gold is immediately added to the player's resource balance. A newly placed House begins producing during its owner's subsequent turn. Inactive players do not collect resources during another player's turn. Passing a turn does not forfeit previously accumulated resources.
+- **Status**: Approved
+- **Rationale**: Establishes an intuitive, predictable economic cycle where territorial growth yields compounding economic returns.
+
+### D029: Initial Resource Economy and Victory
+- **Topic**: Resources & Victory Conditions
+- **Decision**: Iteration I01 uses exactly one active resource: `gold`. The initial balance is 0 gold per player, initial Houses is 1 per player, production is 1 gold per owned House per turn, placement cost is 0, placement allowance is 1 per turn, and the gold victory threshold is 20 gold. These parameters must be configurable via lightweight data definitions. Victory occurs immediately when a player's gold balance reaches or exceeds 20. Victory is evaluated directly following start-of-turn production. Upon victory, the match transitions to a terminal state and the winning player cannot perform further gameplay actions. No purchasing, spending, military, or religious production exists in I01; the tri-pillar victory model (D007) remains the long-term objective.
+- **Status**: Approved
+- **Rationale**: Provides a clear, finite game length (~6 turns of active placement for the winner) and measurable termination criteria for prototype playtesting.
+
+### D030: Tile Placement Interaction
+- **Topic**: Input & Placement Feedback
+- **Decision**: The player initiates construction by selecting the House from the construction panel. When construction mode is active: valid placement cells are visually highlighted on the board, a semi-transparent House preview follows the hovered cell, valid and invalid placement states are visually distinguishable (e.g. green/red feedback with complementary visual cues), left-click confirms a valid placement, and right-click or Escape cancels selection. Invalid click attempts do not change game state. After a valid placement, construction mode exits, the placement allowance is consumed, and the construction action becomes disabled until the player's next turn. Gameplay state validation remains authoritative regardless of visual preview state.
+- **Status**: Approved
+- **Rationale**: Provides direct visual feedback, prevents accidental misclicks, and ensures clean interaction ergonomics.
+
+### D031: Manual Turn Completion
+- **Topic**: Turn Management & State Transitions
+- **Decision**: The player explicitly clicks `Terminer le tour` to finish their turn. Placing a House does not automatically end the turn; a player may also end their turn without placing. The turn transition sequence: cancels any active construction selection, switches the active player, resets the newly active player's placement allowance, executes start-of-turn resource production for that player, and evaluates the victory threshold. The turn lifecycle must strictly prevent duplicate resource collection and unintended repeated transitions.
+- **Status**: Approved
+- **Rationale**: Leaves tactical pacing in the player's hands, allowing review of the board before passing the turn to the opponent.
+
+### D032: Initial Gameplay Interface
+- **Topic**: UI Layout & Presentation
+- **Decision**: The gameplay interface is authored for the 1920 × 1080 logical reference resolution (D021) and structured into three primary zones: (1) Top HUD displaying player gold balances, ownership colors, victory progress (gold / 20), and active player indicator; (2) Main gameplay viewport displaying the shared scrollable board; (3) Right-hand construction and action panel displaying House illustration, name (`Maison`), production info (`+1 Or / tour`), placement availability status, and the `Terminer le tour` action button. The layout is provisional and must remain adaptable to future tile offers, costs, inventories, and building descriptions.
+- **Status**: Approved
+- **Rationale**: Separates game world navigation from fixed interface controls while establishing an extensible layout foundation for future iterations.

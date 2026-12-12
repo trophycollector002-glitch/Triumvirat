@@ -10,8 +10,8 @@ This document outlines the delivery roadmap for **Triumvirat**. In accordance wi
 
 | Identifier | Target Version | Focus | Player-Facing Playable Result | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| **I00** | — | Project Foundation | Technical foundation, tooling, CI, and validation (Technical exception) | **In Progress** |
-| **I01** | `v0.1.0` | First Playable Prototype | Complete simplified 2-player local match with placement and victory | *Provisional* |
+| **I00** | — | Project Foundation | Technical foundation, tooling, CI, and validation (Technical exception) | **Completed** |
+| **I01** | `v0.1.0` | First Playable Prototype | Complete simplified 2-player local match with single-tile placement, gold economy, and victory | **In Progress** |
 | **I02** | `v0.2.0` | Tile Connectivity | Strategic placement governed by 4-edge compatibility | *Provisional* |
 | **I03** | `v0.3.0` | Economy | Gold management and building acquisition cycles | *Provisional* |
 | **I04** | `v0.4.0` | Victory Paths | Three distinct victory routes: Economic, Military, Religious | *Provisional* |
@@ -30,13 +30,13 @@ This document outlines the delivery roadmap for **Triumvirat**. In accordance wi
 - **Target Version**: Initial pre-release baseline
 - **Objective**: Establish the development environment, AI collaboration governance, tooling, testing harness, and export pipeline.
 - **Expected Result**: Operational repository, automated validation harness, and verified Windows export pipeline. (Sole technical initialization exception; no playable gameplay match).
-- **Status**: **In Progress**
+- **Status**: **Completed** (Formally approved by Product Owner; Windows executable delivered; remote CI verified).
 
 ### I01 — First Playable Prototype
 - **Target Version**: `v0.1.0`
-- **Objective**: Deliver the first end-to-end playable prototype with fundamental territorial placement.
-- **Expected Playable Result**: A complete, simplified local match featuring a shared square board, territorial expansion, a small set of illustrated buildings, basic turn management, a simple victory check, and match restart.
-- **Status**: *Provisional / Planned*
+- **Objective**: Deliver the first end-to-end playable prototype with fundamental territorial placement, start-of-turn resource production, and economic victory.
+- **Expected Playable Result**: A complete, self-contained 2-player local hot-seat match on a 12 × 12 scrollable board featuring contiguous orthogonal House (`Maison`) placement, turn-by-turn gold accumulation (+1 gold/House/turn), economic victory at 20 gold, and clean match restart.
+- **Status**: **In Progress**
 
 ### I02 — Tile Connectivity
 - **Target Version**: `v0.2.0`

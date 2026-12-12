@@ -2,6 +2,8 @@
 
 This backlog tracks the foundational tasks required to establish the development environment for **Triumvirat**.
 
+> **Iteration Status**: **Approved and Closed** following Product Owner visual playtest approval and successful remote CI verification ([Run #49020661232](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49020661232)). Iteration `I01` is open.
+
 ---
 
 ## Tasks
@@ -14,7 +16,7 @@ This backlog tracks the foundational tasks required to establish the development
 | **`I00-P04`** | Automated testing and validation tooling | **Reviewed** | [prompts/I00-P04.md](prompts/I00-P04.md) |
 | **`I00-P05`** | Windows export and continuous integration | **Reviewed** | [prompts/I00-P05.md](prompts/I00-P05.md) |
 | **`I00-P05-F01`** | Build reproducibility and CI fix | **Reviewed** | [prompts/I00-P05-F01.md](prompts/I00-P05-F01.md) |
-| **`I00-VAL01`** | Final foundation validation and build hardening | **Implemented (Technical Validation Completed)** | [prompts/I00-VAL01.md](prompts/I00-VAL01.md) |
+| **`I00-VAL01`** | Final foundation validation and build hardening | **Reviewed & Approved** | [prompts/I00-VAL01.md](prompts/I00-VAL01.md) |
 
 ---
 
@@ -46,4 +48,4 @@ This backlog tracks the foundational tasks required to establish the development
 
 ### I00-VAL01: Final Foundation Validation and Build Hardening
 - **Scope**: Finalize foundation validation before I01. Addressed review items R01–R06: mandatory validation gate (`-RequireAll`, removed `-SkipValidation`), executable/manifest consistency and pre-promotion pair validation, dynamic metadata discovery (`project.godot`, `STATUS.md`), terminating error handling and non-destructive locked instance check, Git tracking verification in hygiene check (7e), and partial validation reporting (`PASSED (PARTIAL)` vs `PASSED`). Executed full automated validation (7/7 passed, 24 assertions), built and verified updated standalone Windows executable (`build/windows/Triumvirat.exe`, 104.22 MB, SHA-256 verified), and tested headless and graphical launch.
-- **Status**: Implemented (Technical Validation Completed); Product Owner playtest and approval pending.
+- **Status**: Reviewed & Approved. Full automated validation passed, remote CI completed successfully, and visual playtest was approved by the Product Owner. Iteration I00 is closed.

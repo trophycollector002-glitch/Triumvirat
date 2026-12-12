@@ -18,7 +18,12 @@ The complete foundation iteration `I00` will be considered complete and ready fo
 8. **Windows Export Operational**: A functional Windows desktop executable can be built through headless export.
 9. **Readiness for Gameplay**: The repository structure is ready for the first gameplay prototype in `I01`.
 
-> **Status Notice**: Conditions 1 through 9 are technically satisfied. Final iteration sign-off is pending Product Owner visual playtest.
+> **Iteration Closure Notice**: All completion conditions (1 through 9) have been satisfied and formally verified.
+> - **Technical Validation**: Completed (all 7 automated checks passed).
+> - **Repository Review**: Completed.
+> - **Remote CI**: Successfully completed ([Run #49020661232](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49020661232) on commit `a1cf711827fafe4048a141f5766d773659ac25a4`).
+> - **Product Owner Acceptance**: Explicitly approved by Product Owner (Franck): *"Je valide visuellement l'exécutable et j'approuve la clôture de I00. Nous pouvons commencer I01."*
+> - **Iteration Status**: **Approved and Closed**. Iteration `I01` is formally opened.
 
 ---
 
@@ -32,7 +37,7 @@ The complete foundation iteration `I00` will be considered complete and ready fo
 | **`I00-P04`** | Automated testing & validation tooling | **Yes** (Reviewed by ChatGPT project) | **Reviewed** |
 | **`I00-P05`** | Windows export & CI | **Yes** (Reviewed in iteration review) | **Reviewed** |
 | **`I00-P05-F01`** | Build reproducibility and CI fix | **Yes** (Reviewed in iteration review) | **Reviewed** |
-| **`I00-VAL01`** | Final foundation validation and build hardening | **Yes** (Verified against R01–R06 and acceptance criteria) | **Implemented (Technical Validation Completed)** |
+| **`I00-VAL01`** | Final foundation validation and build hardening | **Yes** (Reviewed and approved by Product Owner) | **Reviewed & Approved** |
 
 ---
 
@@ -77,10 +82,11 @@ Task `I00-VAL01` addressed final review corrections R01–R06 and validated the 
 - [x] **R06 (Partial validation reporting)**: Added `-RequireAll` parameter to `tools/validation/validate.ps1`. Skipping validation steps clearly reports `OVERALL RESULT: PASSED (PARTIAL)` and fails when `-RequireAll` is set.
 - [x] **Full automated validation passes**: All 7 checks passed cleanly (`tools/validation/validate.ps1 -RequireAll`, 7 GDScript tests, 24 assertions).
 - [x] **Updated standalone Windows executable**: Built at `build/windows/Triumvirat.exe` (104.22 MB, SHA-256 verified against `build-info.json`). Passed headless and graphical windowed smoke tests (60 frames).
-- [x] **Remote CI status reported honestly**: Run 49017507455 completed with failure; remote logs gated behind GitHub admin authentication. CI workflow updated with UTF-8 environment variable export and quoted Godot path.
+- [x] **Remote CI status verified**: Subsequent CI run ([#49020661232](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49020661232)) on commit `a1cf711827fafe4048a141f5766d773659ac25a4` completed with success across all steps (setup, Python, Godot 4.7.2, and unified validation suite).
+- [x] **Product Owner visual playtest approved**: Product Owner Franck explicitly confirmed visual validation and approved closure of iteration I00: *"Je valide visuellement l'exécutable et j'approuve la clôture de I00. Nous pouvons commencer I01."*
 - [x] **Honest documentation and closure**:
   - Technical validation completed.
-  - Remote CI verified and reported.
-  - Product Owner visual playtest pending.
-  - Final iteration approval pending.
+  - Remote CI verified and passed.
+  - Product Owner visual playtest approved.
+  - Iteration I00 formally approved and closed; Iteration I01 opened.
   - No gameplay mechanics or speculative architecture introduced.
