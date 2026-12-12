@@ -30,7 +30,8 @@ The complete foundation iteration `I00` will be considered complete and ready fo
 | **`I00-P02`** | Shared skills, dependency inventory and AI tooling | **Yes** (Reviewed by ChatGPT project) | **Reviewed** |
 | **`I00-P03`** | Minimal Godot project initialization | **Yes** (Reviewed by ChatGPT project) | **Reviewed** |
 | **`I00-P04`** | Automated testing & validation tooling | **Yes** (Reviewed by ChatGPT project) | **Reviewed** |
-| **`I00-P05`** | Windows export & CI | **Yes** (Verified against P05 acceptance checklist) | **Implemented (Pending Review)** |
+| **`I00-P05`** | Windows export & CI | **Yes** (Implementation complete; pending remote CI verification) | **Pending Final Review** |
+| **`I00-P05-F01`** | Build reproducibility and CI fix | **Yes** (Verified against P05-F01 acceptance checklist) | **Implemented (Pending Review)** |
 | `I00-VAL01` | Foundation validation | Pending | Planned |
 
 ---
@@ -56,30 +57,26 @@ Task `I00-P04` has been formally reviewed and approved by the ChatGPT project. R
 ---
 
 ## Task I00-P05 Acceptance Verification
+Task `I00-P05` has delivered the standalone executable (`build/windows/Triumvirat.exe`), build script (`tools/build/build_windows.ps1`), export preset (`export_presets.cfg`), and CI configuration (`.github/workflows/validate.yml`). Task `I00-P05-F01` addressed review defects B01 and B02.
 
-Task `I00-P05` was validated against its specific acceptance criteria:
-- [x] I00-P04 review corrections addressed:
-  - R01: Python bytecode untracked and `.gitignore` updated for `__pycache__/` and `*.pyc`.
-  - R02: `tests/test_main_scene.gd` tests true SceneTree lifecycle (`add_child` to active tree, no manual `_ready()`, texture non-null assert, clean cleanup).
-  - R03: `tests/test_runner.gd` enforces TestCase contract, fails on 0-assertion tests, fresh isolated test instances, fails on 0 discovered tests.
-  - R04: `tools/validation/validate.ps1` preserves actionable diagnostics on failures, avoids unconditional suppression.
-  - R05: Bounded execution and timeout enforcement integrated (`Run-ProcessWithTimeout`).
-  - R06: `tile` profile in `tools/assets/validate_assets.py` strictly enforces 32-bit RGBA (rejects `LA` and indexed transparency; 12 unit tests passing).
-  - R07: Shared executable discovery consolidated in `tools/common/discovery.ps1`, explicit invalid paths cause immediate failure.
-  - R08: `WORKFLOW.md` iteration lifecycle updated to require standalone executable delivery before owner playtesting (D022).
-- [x] Full automated validation succeeds via `tools/validation/validate.ps1` (7/7 steps passed).
-- [x] Godot 4.7.2 engine and matching release export templates verified in `%APPDATA%\Godot\export_templates\4.7.2.stable\`.
-- [x] Version-controlled Windows export preset created in `export_presets.cfg` (`Windows Desktop`).
-- [x] Reusable Windows build script implemented (`tools/build/build_windows.ps1`).
-- [x] Standalone Windows executable generated at canonical path `build/windows/Triumvirat.exe` (104.22 MB, embedded PCK).
-- [x] Exported executable passes independent headless smoke test (`--headless --quit-after 30`) and graphical execution.
-- [x] Repeated builds reuse the same canonical location.
-- [x] Failed builds preserve previous functional executable (verified via exclusive file lock test).
-- [x] Build provenance accurately recorded in `build/windows/build-info.json`.
-- [x] Unique Full HD reference resolution (1920 × 1080) preserved.
-- [x] Minimal GitHub Actions CI workflow configured (`.github/workflows/validate.yml`).
-- [x] CI status honestly reported: local validation passes; remote execution pending first push of workflow.
-- [x] Generated binaries and caches excluded from Git (`build/`, `__pycache__/`).
-- [x] Operational documentation updated (`build-and-export.md`, `STATUS.md`, `CHANGELOG.md`, `README.md`, `WORKFLOW.md`).
-- [x] No gameplay mechanics or production art assets introduced.
-- [x] Git diff whitespace and repository hygiene clean (`git diff --check`).
+---
+
+## Task I00-P05-F01 Acceptance Verification
+
+Task `I00-P05-F01` was validated against its specific acceptance criteria:
+- [x] Build script `tools/build/build_windows.ps1` is eligible for Git tracking (not ignored) and ready for staging.
+- [x] Generated executable (`build/windows/Triumvirat.exe`) and build manifest (`build/windows/build-info.json`) remain properly excluded by root-anchored `/build/`.
+- [x] Python dependency manifest `requirements.txt` (`Pillow==12.1.1`) exists at repository root.
+- [x] CI Python cache failure addressed in `.github/workflows/validate.yml` (`cache-dependency-path: "requirements.txt"` and `pip install -r requirements.txt`).
+- [x] CI workflow prefers console executable (`*console*.exe`) for headless validation and strictly verifies `4.7.2.stable.official.ed1daf0bf`.
+- [x] Validation diagnostics and hygiene checks corrected in `tools/validation/validate.ps1`:
+  - Detects multiline Godot errors (`SCRIPT ERROR:`, `^ERROR:`, `Parse Error:`) across both stdout and stderr.
+  - Removes hardcoded test count strings.
+  - Verifies staged and unstaged whitespace checks (`git diff --check`, `git diff --cached --check`).
+  - Verifies that `tools/build/build_windows.ps1` is not ignored and exists.
+  - Detects accidentally tracked Python bytecode (`*.pyc`) and build artifacts.
+- [x] Full local validation passes (`tools/validation/validate.ps1` 7/7 steps passed).
+- [x] Windows executable generation and smoke test pass (`tools/build/build_windows.ps1`, `build/windows/Triumvirat.exe`).
+- [x] Existing build protection remains operational (locked file detection preserves previous functional build).
+- [x] No unrelated changes introduced.
+- [x] Remote CI status reported honestly: **Pending remote CI execution** (local tests pass; remote run will trigger upon commit and push).

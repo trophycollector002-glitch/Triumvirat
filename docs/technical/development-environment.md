@@ -156,7 +156,7 @@ To set up a fresh Windows development workstation:
 2. **Install Python & Pillow**:
    ```powershell
    winget install Python.Python.3.13
-   pip install Pillow
+   pip install -r requirements.txt
    ```
 3. **Install Node.js & Gemini CLI**:
    ```powershell

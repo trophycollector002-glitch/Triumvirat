@@ -10,8 +10,8 @@ This document provides a concise operational status of the **Triumvirat** projec
 - **Project State**: Pre-development (initialization phase)
 - **Current Version**: None (`v0.1.0` planned for `I01`)
 - **Playable Build**: **Available** (`build/windows/Triumvirat.exe`, 104.22 MB, standalone Full HD executable)
-- **Last Implemented Task**: `[I00-P05] Permanent Windows playtest executable and continuous integration`
-- **Current Review Status**: `Pending repository review (I00-P05)`
+- **Last Implemented Task**: `[I00-P05-F01] Build reproducibility and CI fix`
+- **Current Review Status**: `Pending final review (I00-P05 / I00-P05-F01; pending remote CI execution)`
 - **Next Planned Task**: `[I00-VAL01] Foundation validation`
 - **Known Blockers**: None
 
@@ -36,12 +36,13 @@ This document provides a concise operational status of the **Triumvirat** projec
   - Headless GDScript test runner (`tests/test_runner.gd`) and project test suite (`tests/`).
   - Python/Pillow asset validation tool (`tools/assets/validate_assets.py`) and unit tests (`tests/test_validate_assets.py`).
   - Unified validation entry point (`tools/validation/validate.ps1`).
-- **Playtest Executable & CI (I00-P05, Implemented)**:
+- **Playtest Executable & CI (I00-P05, Implemented / Pending Final Review)**:
   - Delivered first standalone Windows executable (`build/windows/Triumvirat.exe`) with embedded PCK.
-  - Automated build script (`tools/build/build_windows.ps1`) with validation gate, isolated staging, smoke testing, safe promotion, and rollback.
-  - Generated build provenance manifest (`build/windows/build-info.json`).
-  - Configured minimal GitHub Actions CI workflow (`.github/workflows/validate.yml`).
-  - Addressed review items R01–R08 (removed pycache, fixed SceneTree lifecycle test, improved runner reliability and diagnostics).
+  - Automated build script (`tools/build/build_windows.ps1`) and build manifest (`build/windows/build-info.json`).
+- **Build Reproducibility & CI Fix (I00-P05-F01, Implemented)**:
+  - B01: Fixed `.gitignore` root anchoring (`/build/`) so `tools/build/build_windows.ps1` is tracked while `build/` remains ignored.
+  - B02: Created `requirements.txt` (`Pillow==12.1.1`) resolving GitHub Actions pip cache failure.
+  - Enhanced CI workflow (`.github/workflows/validate.yml`) and validation diagnostics in `tools/validation/validate.ps1`.
 
 ### Active Iteration Backlog (I00)
 | Task ID | Description | Status |
@@ -50,7 +51,8 @@ This document provides a concise operational status of the **Triumvirat** projec
 | `I00-P02` | Shared skills, dependency inventory and AI tooling | **Reviewed** |
 | `I00-P03` | Minimal Godot project initialization | **Reviewed** |
 | `I00-P04` | Automated testing and validation tooling | **Reviewed** |
-| `I00-P05` | Windows export and continuous integration | **Implemented (Pending Review)** |
+| `I00-P05` | Windows export and continuous integration | **Pending Final Review** |
+| `I00-P05-F01` | Build reproducibility and CI fix | **Implemented (Pending Review)** |
 | `I00-VAL01` | Foundation validation | Planned |
 
 ---

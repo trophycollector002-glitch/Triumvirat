@@ -20,12 +20,12 @@
 # ==========================================
 # Exports & Builds
 # ==========================================
-# Dossiers usuels de build / export
-build/
-builds/
-export/
-exports/
-dist/
+# Dossiers usuels de build / export (ancrés à la racine)
+/build/
+/builds/
+/export/
+/exports/
+/dist/
 
 # Préférences d'export (décommenter si le fichier contient des clés/certificats privés)
 # export_presets.cfg

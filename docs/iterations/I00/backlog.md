@@ -12,7 +12,8 @@ This backlog tracks the foundational tasks required to establish the development
 | **`I00-P02`** | Shared skills, dependency inventory and AI tooling | **Reviewed** | [prompts/I00-P02.md](prompts/I00-P02.md) |
 | **`I00-P03`** | Minimal Godot project initialization | **Reviewed** | [prompts/I00-P03.md](prompts/I00-P03.md) |
 | **`I00-P04`** | Automated testing and validation tooling | **Reviewed** | [prompts/I00-P04.md](prompts/I00-P04.md) |
-| **`I00-P05`** | Windows export and continuous integration | **Implemented (Pending Review)** | [prompts/I00-P05.md](prompts/I00-P05.md) |
+| **`I00-P05`** | Windows export and continuous integration | **Pending Final Review** | [prompts/I00-P05.md](prompts/I00-P05.md) |
+| **`I00-P05-F01`** | Build reproducibility and CI fix | **Implemented (Pending Review)** | [prompts/I00-P05-F01.md](prompts/I00-P05-F01.md) |
 | **`I00-VAL01`** | Foundation validation | Planned | *To be prepared* |
 
 ---
@@ -37,6 +38,10 @@ This backlog tracks the foundational tasks required to establish the development
 
 ### I00-P05: Windows Export and Continuous Integration
 - **Scope**: Deliver standalone Windows playtest executable at `build/windows/Triumvirat.exe`, automated export script with staging and rollback (`tools/build/build_windows.ps1`), export preset (`export_presets.cfg`), build provenance (`build/windows/build-info.json`), and CI workflow (`.github/workflows/validate.yml`). Addressed review observations R01–R08.
+- **Status**: Implemented; pending final review and remote CI verification.
+
+### I00-P05-F01: Build Reproducibility and CI Fix
+- **Scope**: Anchor build directory exclusion in `.gitignore` (`/build/`) so `tools/build/build_windows.ps1` is tracked; create `requirements.txt` for pip caching in GitHub Actions; improve validation error detection and timeouts.
 - **Status**: Implemented and pending repository review.
 
 ### I00-VAL01: Foundation Validation

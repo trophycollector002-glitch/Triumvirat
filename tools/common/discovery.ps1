@@ -50,7 +50,12 @@ function Run-ProcessWithTimeout {
                 TimedOut = $false
             }
         } else {
-            try { $proc.Kill() } catch {}
+            try {
+                # Terminate child process and all its children safely
+                & taskkill.exe /F /T /PID $proc.Id *>$null
+            } catch {
+                try { $proc.Kill() } catch {}
+            }
             return @{
                 Success = $false
                 Output = ""

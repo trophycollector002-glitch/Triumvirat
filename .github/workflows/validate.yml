@@ -34,13 +34,14 @@ jobs:
         with:
           python-version: "3.13"
           cache: "pip"
+          cache-dependency-path: "requirements.txt"
 
       - name: Install Python Dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install Pillow
+          python -m pip install -r requirements.txt
 
-      - name: Download and Cache Godot Engine 4.7.2
+      - name: Download and Setup Godot Engine 4.7.2
         id: setup-godot
         shell: pwsh
         run: |
@@ -53,8 +54,23 @@ jobs:
           Invoke-WebRequest -Uri $url -OutFile $godotZip
           Expand-Archive -Path $godotZip -DestinationPath $godotDir -Force
 
-          $exe = Get-ChildItem -Path $godotDir -Filter "*win64*.exe" | Select-Object -First 1 -ExpandProperty FullName
+          # Prefer console executable for headless CLI validation
+          $consoleExe = Get-ChildItem -Path $godotDir -Filter "*console*.exe" | Select-Object -First 1 -ExpandProperty FullName
+          $fallbackExe = Get-ChildItem -Path $godotDir -Filter "*win64*.exe" | Select-Object -First 1 -ExpandProperty FullName
+          $exe = if ($consoleExe) { $consoleExe } else { $fallbackExe }
+
+          if (-not $exe -or -not (Test-Path $exe)) {
+              Write-Error "Failed to find Godot executable in extracted package"
+              exit 1
+          }
+
           Write-Host "Resolved Godot executable: $exe"
+          $ver = (& $exe --version).Trim()
+          Write-Host "Verified Godot version: $ver"
+          if ($ver -ne "4.7.2.stable.official.ed1daf0bf") {
+              Write-Error "Detected Godot version ($ver) does not match reference 4.7.2.stable.official.ed1daf0bf"
+              exit 1
+          }
           echo "GODOT_BIN=$exe" >> $env:GITHUB_ENV
 
       - name: Run Unified Validation Suite

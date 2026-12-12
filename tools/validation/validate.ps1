@@ -9,7 +9,7 @@
     4. Python asset validator unit tests (tests/test_validate_assets.py)
     5. Production asset directory validation (assets/tiles)
     6. Main scene startup smoke test (30 frames)
-    7. Repository hygiene and whitespace checks (git diff --check)
+    7. Repository hygiene and whitespace checks (git diff --check, build script tracking)
 .PARAMETER GodotPath
     Explicit path to the Godot 4 executable.
 .PARAMETER SkipDoctor
@@ -86,7 +86,8 @@ if (-not $SkipDoctor -and -not $Fast) {
 Write-Host "[Step 2/7] Running Godot Headless Project Import..." -ForegroundColor Yellow
 $importRes = Run-ProcessWithTimeout -Command $resolvedGodot -Arguments "--headless --path `"$RepoRoot`" --editor --quit" -TimeoutSeconds 60
 
-$hasImportError = (-not $importRes.Success) -or ($importRes.StdErr -match 'SCRIPT ERROR:|^ERROR:')
+$combinedImportOutput = "$($importRes.Output)`n$($importRes.StdErr)"
+$hasImportError = (-not $importRes.Success) -or ($combinedImportOutput -match '(?m)(SCRIPT ERROR:|^ERROR:|Parse Error:)')
 if ($hasImportError) {
     $stepResults["Project Import"] = "FAILED"
     $overallFailed = $true
@@ -107,12 +108,12 @@ Write-Host "[Step 3/7] Running GDScript Test Suite..." -ForegroundColor Yellow
 $testRunnerScript = "res://tests/test_runner.gd"
 $testRes = Run-ProcessWithTimeout -Command $resolvedGodot -Arguments "--headless --path `"$RepoRoot`" --script $testRunnerScript" -TimeoutSeconds 60
 
-# Always display test runner output for visibility
 if ($testRes.Output) {
     Write-Host $testRes.Output
 }
 
-$hasTestError = (-not $testRes.Success) -or ($testRes.StdErr -match 'SCRIPT ERROR:')
+$combinedTestOutput = "$($testRes.Output)`n$($testRes.StdErr)"
+$hasTestError = (-not $testRes.Success) -or ($combinedTestOutput -match '(?m)(SCRIPT ERROR:|RESULT: FAILED)')
 if ($hasTestError) {
     $stepResults["GDScript Tests"] = "FAILED"
     $overallFailed = $true
@@ -142,7 +143,9 @@ if (-not $SkipAssetTests -and -not $Fast) {
         Write-Host ""
     } else {
         $stepResults["Asset Validator Tests"] = "PASSED"
-        Write-Host "  -> Asset validator tests passed (12 tests)." -ForegroundColor Green
+        $ranMatches = [regex]::Match($assetTestRes.StdErr, "Ran (\d+) tests")
+        $countText = if ($ranMatches.Success) { " ($($ranMatches.Groups[1].Value) tests)" } else { "" }
+        Write-Host "  -> Asset validator unit tests passed$countText." -ForegroundColor Green
         Write-Host ""
     }
 } else {
@@ -166,7 +169,11 @@ if (-not $assetDirRes.Success) {
     Write-Host ""
 } else {
     $stepResults["Asset Directory Check"] = "PASSED"
-    Write-Host "  -> Asset directory check completed cleanly." -ForegroundColor Green
+    if ($assetDirRes.Output -match "contains no PNG asset files") {
+        Write-Host "  -> Asset directory is empty (clean initial state, no production assets claimed)." -ForegroundColor Green
+    } else {
+        Write-Host "  -> Asset directory check completed cleanly." -ForegroundColor Green
+    }
     Write-Host ""
 }
 
@@ -176,7 +183,8 @@ if (-not $assetDirRes.Success) {
 Write-Host "[Step 6/7] Running Main Scene Startup Smoke Test (30 frames)..." -ForegroundColor Yellow
 $smokeRes = Run-ProcessWithTimeout -Command $resolvedGodot -Arguments "--headless --path `"$RepoRoot`" --quit-after 30" -TimeoutSeconds 30
 
-$hasSmokeError = (-not $smokeRes.Success) -or ($smokeRes.StdErr -match 'SCRIPT ERROR:|^ERROR:')
+$combinedSmokeOutput = "$($smokeRes.Output)`n$($smokeRes.StdErr)"
+$hasSmokeError = (-not $smokeRes.Success) -or ($combinedSmokeOutput -match '(?m)(SCRIPT ERROR:|^ERROR:)')
 if ($hasSmokeError) {
     $stepResults["Startup Smoke Test"] = "FAILED"
     $overallFailed = $true
@@ -191,20 +199,57 @@ if ($hasSmokeError) {
 }
 
 # -------------------------------------------------------------
-# 7. Repository Hygiene & Git Whitespace Checks
+# 7. Repository Hygiene & Git Checks
 # -------------------------------------------------------------
-Write-Host "[Step 7/7] Verifying Git Whitespace and Repository Hygiene..." -ForegroundColor Yellow
-$gitRes = Run-ProcessWithTimeout -Command "git" -Arguments "diff --check" -TimeoutSeconds 20
+Write-Host "[Step 7/7] Verifying Git Hygiene and Repository Integrity..." -ForegroundColor Yellow
+$hygieneErrors = @()
 
-if (-not $gitRes.Success -or $gitRes.Output -or $gitRes.StdErr) {
+# 7a. Unstaged whitespace
+$gitDiff = Run-ProcessWithTimeout -Command "git" -Arguments "diff --check" -TimeoutSeconds 20
+if (-not $gitDiff.Success -or $gitDiff.Output) {
+    $hygieneErrors += "Unstaged Git whitespace errors detected: $($gitDiff.Output)"
+}
+
+# 7b. Staged whitespace
+$gitCached = Run-ProcessWithTimeout -Command "git" -Arguments "diff --cached --check" -TimeoutSeconds 20
+if (-not $gitCached.Success -or $gitCached.Output) {
+    $hygieneErrors += "Staged Git whitespace errors detected: $($gitCached.Output)"
+}
+
+# 7c. Accidental Python bytecode tracking
+$pycFiles = (& git ls-files "*.pyc" "*__pycache__*" 2>$null)
+if ($pycFiles) {
+    $hygieneErrors += "Accidentally tracked Python bytecode detected: $pycFiles"
+}
+
+# 7d. Accidental build binary tracking
+$buildFiles = (& git ls-files "build/*" 2>$null)
+if ($buildFiles) {
+    $hygieneErrors += "Accidentally tracked build artifacts detected: $buildFiles"
+}
+
+# 7e. Ensure build_windows.ps1 is not ignored
+$buildScriptPath = "tools/build/build_windows.ps1"
+if (-not (Test-Path $buildScriptPath)) {
+    $hygieneErrors += "Required build script missing: $buildScriptPath"
+} else {
+    & git check-ignore -q $buildScriptPath
+    if ($LASTEXITCODE -eq 0) {
+        $hygieneErrors += "Build script $buildScriptPath is incorrectly ignored by .gitignore!"
+    }
+}
+
+if ($hygieneErrors.Count -gt 0) {
     $stepResults["Git Hygiene"] = "FAILED"
     $overallFailed = $true
-    Write-Host "  -> Git whitespace errors detected." -ForegroundColor Red
-    if ($gitRes.Output) { Write-Host $gitRes.Output -ForegroundColor Red }
+    Write-Host "  -> Repository hygiene checks failed:" -ForegroundColor Red
+    foreach ($err in $hygieneErrors) {
+        Write-Host "     - $err" -ForegroundColor Red
+    }
     Write-Host ""
 } else {
     $stepResults["Git Hygiene"] = "PASSED"
-    Write-Host "  -> Git whitespace and repository hygiene clean." -ForegroundColor Green
+    Write-Host "  -> Git whitespace, ignore rules, and repository hygiene clean." -ForegroundColor Green
     Write-Host ""
 }
 

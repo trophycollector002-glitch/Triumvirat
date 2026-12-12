@@ -8,6 +8,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Build Reproducibility and CI Fix (I00-P05-F01)**:
+  - Root-anchored `/build/` in `.gitignore`, allowing `tools/build/build_windows.ps1` to be tracked while keeping generated binaries excluded.
+  - Created root-level `requirements.txt` (`Pillow==12.1.1`) resolving GitHub Actions pip cache failure.
+  - Enhanced CI workflow (`.github/workflows/validate.yml`) to use dependency manifest caching and prefer console-capable Godot executable for headless validation.
+  - Enhanced `tools/validation/validate.ps1` with multiline Godot error detection, dynamic test count reporting, and staged/unstaged hygiene checks.
+- **Windows Playtest Executable & CI (I00-P05)**:
+  - Delivered first standalone Windows executable (`build/windows/Triumvirat.exe`, 104.22 MB, embedded PCK).
+  - Created automated build pipeline with staging and safe rollback (`tools/build/build_windows.ps1`).
+  - Configured Windows release export preset in `export_presets.cfg`.
+  - Generated build provenance manifest (`build/windows/build-info.json`).
+  - Configured GitHub Actions CI workflow (`.github/workflows/validate.yml`).
+  - Created Windows build and export technical guide (`docs/technical/build-and-export.md`).
 - **Full HD Reference Resolution (I00-P04, D021)**: Configured 1920 × 1080 (16:9) logical design resolution in `project.godot`, `docs/decisions.md`, and `docs/art/art-direction.md`.
 - **Permanent Windows Playtest Executable Policy (I00-P04, D022)**: Mandated deliverable at `build/windows/Triumvirat.exe` on every completed iteration before owner playtesting (`WORKFLOW.md`, `AGENTS.md`, `docs/decisions.md`).
 - **Headless GDScript Test Runner (I00-P04)**: Implemented native, dependency-free SceneTree test runner (`tests/test_runner.gd`) and assertion base (`tests/test_case.gd`).
