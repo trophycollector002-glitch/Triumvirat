@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Tile Connectivity Specifications & Target Design Consolidation (I02-P01)**:
+  - Registered approved target game design decisions `D033` through `D053` in `docs/decisions.md`.
+  - Consolidated distinction between target game design (6 edge types, 3-offer drafting, personal reserve of 6, provinces, abilities), implemented baseline (`v0.1.0`), and `I02` scope.
+  - Specified four-edge connectivity model: two physical edge types (`Grass`, `Road`), four immutable cardinal edges, strict edge matching against all occupied neighbors (friendly and opponent), and zero-resource road economics.
+  - Defined minimal four-tile catalog: House (`house`), Straight Road (`straight_road`), Road Curve (`road_curve`), and Road End (`road_end`).
+  - Authored shared road-edge artwork contract for cross-tile visual continuity (32px road width centered at coordinate 64, contacting span 48..80).
+  - Authored complete iteration documentation: scope (`docs/iterations/I02/scope.md`), functional specification (`docs/iterations/I02/functional-specification.md`), technical specification (`docs/iterations/I02/technical-specification.md`), task backlog (`docs/iterations/I02/backlog.md`), and acceptance criteria (`docs/iterations/I02/acceptance.md`).
+  - Updated `ROADMAP.md` indicative sequence, `STATUS.md`, and recorded `v0.1.0` release CI verification.
+
 ## [0.1.0] - 2026-12-13
 
 ### Added

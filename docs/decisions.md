@@ -40,6 +40,27 @@ This document is the canonical register of approved decisions for **Triumvirat**
 | `D030` | Tile Placement Interaction | House selection, valid cell highlighting, preview following cursor, left-click confirm, cancel | Approved |
 | `D031` | Manual Turn Completion | Explicit turn ending via "Terminer le tour"; resets placement allowance and triggers production | Approved |
 | `D032` | Initial Gameplay Interface | 1920 × 1080 layout with top HUD, main viewport, and right-hand construction/action panel | Approved |
+| `D033` | Physical Tile Edges and Composition | Target game supports 6 edge types (Grass, Farmland, Wall, Castle interior, Forest, Road); tiles combine terrain, buildings, characters | Approved |
+| `D034` | Strict Edge Matching | Adjacent occupied tile edges must have identical types across contacting boundaries | Approved |
+| `D035` | Fixed Orientation | Tiles cannot be rotated before or after placement; cardinal edges are immutable; personal reserve holds acquired tiles | Approved |
+| `D036` | Compatibility with All Neighbors | Edge compatibility enforced against all orthogonally adjacent occupied tiles (friendly & enemy); empty cells and boundaries impose no constraint | Approved |
+| `D037` | Tile Acquisition and Merchants | 3 random tile offers per turn, acquire at most 1 (free or gold); personal reserve; merchants provide additional drafting choices | Approved |
+| `D038` | Provinces | Board partitioned into provinces; province controlled when full and owned majority; special tiles may replace enemy tiles | Approved |
+| `D039` | Conditional Anti-Blocking Guarantee | If reserve has no legal tile, guaranteed >=1 legal affordable offer if available in catalog; prevents random deadlocks | Approved |
+| `D040` | Merchant Specialization | Merchants may specialize in thematic sub-catalogs (forest, farmland, etc.) | Approved |
+| `D041` | Tile Abilities | Decouple physical connectivity, placement rules, resource gains, and activatable abilities; no speculative framework | Approved |
+| `D042` | Province Rewards | Each province grants distinct resource reward (gold, military power, faith) upon control | Approved |
+| `D043` | Extensible Placement Allowance | Default allowance is 1 tile/turn; extensible by future abilities; only successful placement consumes allowance | Approved |
+| `D044` | Extensible Reserve Capacity | Personal reserve capacity configurable (initially 6 tiles); extensible by future abilities | Approved |
+| `D045` | Full Reserve Replacement | Player may voluntarily discard a reserve tile when acquiring with a full reserve; no compensation; cancellation preserves reserve | Approved |
+| `D046` | Target Turn Lifecycle | 3-phase turn: 1. Acquisition; 2. Actions (placement/abilities); 3. End-turn production, effects, victory (deferred beyond I02) | Approved |
+| `D047` | Immediate Production Eligibility | Placed tiles produce at end of same turn in target lifecycle; evaluates board state at resolution (deferred beyond I02) | Approved |
+| `D048` | Ability Activation Delay | Abilities available immediately upon placement by default; individual definitions may specify delay | Approved |
+| `D049` | Ability Usage Frequency | Each ability defines usage cadence; default 1 activation per owner turn | Approved |
+| `D050` | I02 Edge Types | Iteration I02 implements exactly 2 edge types: Grass and Road; others deferred | Approved |
+| `D051` | I02 Minimal Catalog | Exactly 4 selectable tile definitions in I02: House, Straight Road, Road Curve, Road End; fixed orientation; 3 new road assets | Approved |
+| `D052` | Road Production and Costs | House produces +1 gold; all 3 roads produce 0 resources; placement cost is 0 (free) for all 4 tiles in I02 | Approved |
+| `D053` | Edge Incompatibility Feedback | Hovering displays red highlights on contacting mismatched edges; empty neighbors not highlighted; consumes authoritative domain diagnostics | Approved |
 
 ---
 
@@ -237,3 +258,134 @@ This document is the canonical register of approved decisions for **Triumvirat**
 - **Decision**: The gameplay interface is authored for the 1920 × 1080 logical reference resolution (D021) and structured into three primary zones: (1) Top HUD displaying player gold balances, ownership colors, victory progress (gold / 20), and active player indicator; (2) Main gameplay viewport displaying the shared scrollable board; (3) Right-hand construction and action panel displaying House illustration, name (`Maison`), production info (`+1 Or / tour`), placement availability status, and the `Terminer le tour` action button. The layout is provisional and must remain adaptable to future tile offers, costs, inventories, and building descriptions.
 - **Status**: Approved
 - **Rationale**: Separates game world navigation from fixed interface controls while establishing an extensible layout foundation for future iterations.
+
+### D033: Physical Tile Edges and Tile Composition
+- **Topic**: Tile Architecture & Edge Types
+- **Decision**: The target game supports six physical edge types: Grass, Farmland, Wall, Castle interior, Forest, and Road. Tiles may contain terrain, buildings, characters, or combinations thereof. Buildings and characters may define placement conditions, resource gains and losses, effects, and abilities.
+- **Status**: Approved
+- **Rationale**: Establishes a comprehensive structural and topological foundation for medieval world-building and tactical placement.
+
+### D034: Strict Edge Matching
+- **Topic**: Placement Compatibility Rules
+- **Decision**: Adjacent occupied tile edges must have identical types across their contacting boundary. Special placement exceptions may be explicitly defined by future tile abilities or placement rules.
+- **Status**: Approved
+- **Rationale**: Enforces crisp board-game topological integrity and intuitive landscape continuity.
+
+### D035: Fixed Orientation
+- **Topic**: Tile Orientation & Reserve
+- **Decision**: Tiles cannot be rotated before or after placement; their four cardinal edges (North, East, South, West) are immutable. Acquired tiles may be retained in a personal reserve for later use rather than placed immediately.
+- **Status**: Approved
+- **Rationale**: Increases strategic depth by requiring deliberate planning, reserve management, and spatial foresight without fiddly rotation controls.
+
+### D036: Compatibility with All Neighbors
+- **Topic**: Adjacency & Multi-Neighbor Compatibility
+- **Decision**: Edge compatibility must be verified against every orthogonally adjacent occupied tile, regardless of whether the neighbor belongs to the acting player or an opponent. At least one orthogonally adjacent tile must belong to the acting player under normal placement rules. Empty cells, diagonal neighbors, and board boundaries impose no edge matching constraints.
+- **Status**: Approved
+- **Rationale**: Ensures coherent board-wide continuity across territorial borders while preserving friendly territorial connection requirements.
+
+### D037: Tile Acquisition and Merchants
+- **Topic**: Acquisition Economy & Merchant System
+- **Decision**: Each player receives three randomly selected standard tile offers per turn and may acquire at most one. Offers may be free or require gold, originating from the player's accessible catalog (with progressive tile unlocking planned across matches). Acquired tiles enter the player's personal reserve. Merchant tiles provide additional purchase opportunities, each offering three random tiles. Multiple merchants increase acquisition opportunities.
+- **Status**: Approved
+- **Rationale**: Replaces infinite free selection with an engaging drafting and deck/reserve-building strategic layer.
+
+### D038: Provinces
+- **Topic**: Board Partitioning & Territorial Control
+- **Decision**: The game board is partitioned into distinct provinces. A province is controlled when all its constituent cells are occupied and one player owns strictly more tiles within it than any other player. Special tiles may eventually replace opponent tiles, allowing territorial contestation and disruption of opponent production. Tie resolution, replacement restrictions, and defense mechanics remain to be specified.
+- **Status**: Approved
+- **Rationale**: Introduces intermediate territorial objectives and regional competition beyond raw individual tile counts.
+
+### D039: Conditional Anti-Blocking Guarantee
+- **Topic**: Acquisition Fairness & Flow Protection
+- **Decision**: While standard tile offers are normally random, if a player has no legally placeable tile in their personal reserve, the system guarantees at least one legally placeable and affordable offer whenever an eligible tile exists in the player's accessible catalog. No guarantee is provided if the current board state or available catalog makes legal placement impossible.
+- **Status**: Approved
+- **Rationale**: Prevents frustrating deadlocks and unplayable turns caused by purely adverse random drafting draws.
+
+### D040: Merchant Specialization
+- **Topic**: Thematic Markets & Catalog Filtering
+- **Decision**: Merchant tiles may offer tiles from specialized thematic sub-catalogs (e.g. forest-related or farmland-related tiles). Exact specialization filters and merchant archetypes remain to be defined.
+- **Status**: Approved
+- **Rationale**: Deepens player agency, enabling focused economic or territorial strategies through targeted tile acquisition.
+
+### D041: Tile Abilities
+- **Topic**: Entity Architecture & Ability Decoupling
+- **Decision**: Physical connectivity, placement conditions, resource effects, and activatable abilities must be decoupled. Tiles may possess abilities, such as purchasing additional tiles. Generic or speculative ability execution frameworks must not be implemented before concrete abilities are required.
+- **Status**: Approved
+- **Rationale**: Prevents over-engineering and keeps domain models focused and maintainable while enabling future mechanical variety.
+
+### D042: Province Rewards
+- **Topic**: Regional Economics & Multi-Resource Incentives
+- **Decision**: Each province grants its own distinct resource reward upon control, involving gold, military power, or faith. Specific reward amounts, triggers, and timing remain to be specified.
+- **Status**: Approved
+- **Rationale**: Bridges territorial dominance with the tri-pillar victory progression (D007).
+
+### D043: Extensible Placement Allowance
+- **Topic**: Turn Allowance Mechanics
+- **Decision**: The default placement allowance is one tile per turn. Future tile effects and abilities may increase this allowance. Only successful tile placement consumes allowance; invalid or cancelled placement attempts do not.
+- **Status**: Approved
+- **Rationale**: Standardizes the baseline turn cadence while providing a clean seam for future tactical acceleration.
+
+### D044: Extensible Reserve Capacity
+- **Topic**: Inventory & Reserve Limits
+- **Decision**: The player's personal tile reserve has a configurable initial capacity, provisionally set to six tiles. Future tile effects, structures, and abilities may increase reserve capacity.
+- **Status**: Approved
+- **Rationale**: Balances flexibility with tactical commitment, preventing unbounded hoarding of unplaced tiles.
+
+### D045: Full Reserve Replacement
+- **Topic**: Reserve Management & Discarding
+- **Decision**: When acquiring a tile while the personal reserve is at maximum capacity, the player may voluntarily discard an existing reserve tile to make room for the new acquisition. Discarding is voluntary and provides no resource compensation. A failed or cancelled acquisition must leave the reserve unchanged.
+- **Status**: Approved
+- **Rationale**: Ensures players are never permanently blocked from acquiring desired tiles when their reserve is full.
+
+### D046: Target Turn Lifecycle
+- **Topic**: Core Game Loop Phases
+- **Decision**: The target game lifecycle comprises three sequential phases: (1) Standard acquisition from three offers; (2) Actions phase, including placement and ability activations in any permitted order; (3) End-of-turn resolution, including resource production, ongoing effects, and victory evaluation. This supersedes the I01 start-of-turn production model and is deferred beyond I02.
+- **Status**: Approved
+- **Rationale**: Aligns resource generation with newly deployed board state and creates a natural phase structure for actions and abilities.
+
+### D047: Immediate Production Eligibility
+- **Topic**: Production Timing
+- **Decision**: Newly placed tiles participate in resource production at the end of the same turn in which they are placed under the target turn lifecycle (D046). Production effects evaluate board state at resolution time. Deferred beyond I02 together with D046.
+- **Status**: Approved
+- **Rationale**: Provides immediate positive feedback and intuitive economic returns upon territorial expansion.
+
+### D048: Ability Activation Delay
+- **Topic**: Ability Availability
+- **Decision**: Tile abilities are available for activation immediately upon placement by default. Individual ability definitions may specify activation delays (e.g. summoning sickness) or additional prerequisites.
+- **Status**: Approved
+- **Rationale**: Maximizes tactical immediacy while retaining data-driven flexibility for powerful abilities.
+
+### D049: Ability Usage Frequency
+- **Topic**: Ability Cadence & Exhaustion
+- **Decision**: Each tile ability defines its own usage frequency. The default cadence is one activation per owner turn.
+- **Status**: Approved
+- **Rationale**: Prevents infinite loops and balances ability power with predictable turn pacing.
+
+### D050: I02 Edge Types
+- **Topic**: Iteration Scope & Physical Edges
+- **Decision**: Iteration I02 implements exactly two physical edge types: `Grass` and `Road`. The remaining four target edge types (Farmland, Wall, Castle interior, Forest) are deferred to subsequent iterations.
+- **Status**: Approved
+- **Rationale**: Proves the 4-edge compatibility model with minimal asset overhead and maximum implementation focus.
+
+### D051: I02 Minimal Catalog
+- **Topic**: Iteration Scope & Tile Definitions
+- **Decision**: Exactly four tile definitions are selectable in I02, all with fixed orientation:
+  1. `House` (`Maison`): North Grass, East Grass, South Grass, West Grass.
+  2. `Straight Road` (`Route droite`): North Grass, East Road, South Grass, West Road.
+  3. `Road Curve` (`Virage`): North Grass, East Road, South Road, West Grass.
+  4. `Road End` (`Bout de route`): North Grass, East Grass, South Grass, West Road.
+  The existing House artwork is reused. Exactly three new production road assets are required.
+- **Status**: Approved
+- **Rationale**: Provides a complete set of road topological primitives (straight, corner, terminal) alongside the existing building tile.
+
+### D052: Road Production and Costs
+- **Topic**: Iteration Scope & Tile Economics
+- **Decision**: In iteration I02, House production remains +1 gold per owner turn. All three road definitions produce zero resources. Placement cost is 0 (free) for all four tile definitions.
+- **Status**: Approved
+- **Rationale**: Preserves the validated economic progression and victory threshold of I01 while introducing topological connectivity constraints.
+
+### D053: Edge Incompatibility Feedback
+- **Topic**: Visual Feedback & Placement Ergonomics
+- **Decision**: Preserves existing valid placement highlights, cursor preview, and rejection indicators. When hovering an eligible cell in placement mode, the system additionally highlights every contacting edge that violates compatibility in red. Empty neighbors and non-contacting edges are not highlighted as mismatches. Visual feedback must consume authoritative domain validation diagnostics rather than duplicating matching logic in the presentation layer.
+- **Status**: Approved
+- **Rationale**: Provides unambiguous, immediate ergonomic feedback showing players exactly why a tile cannot be placed at a candidate location.

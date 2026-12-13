@@ -12,15 +12,15 @@ This document outlines the delivery roadmap for **Triumvirat**. In accordance wi
 | :--- | :--- | :--- | :--- | :--- |
 | **I00** | — | Project Foundation | Technical foundation, tooling, CI, and validation (Technical exception) | **Completed** |
 | **I01** | `v0.1.0` | First Playable Prototype | Complete simplified 2-player local match with single-tile placement, gold economy, and victory | **Completed** |
-| **I02** | `v0.2.0` | Tile Connectivity | Strategic placement governed by 4-edge compatibility | *Provisional / Planned* |
-| **I03** | `v0.3.0` | Economy | Gold management and building acquisition cycles | *Provisional* |
-| **I04** | `v0.4.0` | Victory Paths | Three distinct victory routes: Economic, Military, Religious | *Provisional* |
-| **I05** | `v0.5.0` | Building Synergies | Interactive bonuses between buildings and territorial clusters | *Provisional* |
-| **I06** | `v0.6.0` | AI Opponent | Full solo match against a computer-controlled opponent | *Provisional* |
-| **I07** | `v0.7.0` | Artistic Identity | Harmonized production pixel art, visual feedback, and polish | *Provisional* |
-| **I08** | `v0.8.0` | Strategic Depth | Expanded building catalog and advanced strategic options | *Provisional* |
-| **I09** | `v0.9.0` | User Experience | Menus, audio, configuration settings, and save/load systems | *Provisional* |
-| **I10** | `v1.0.0` | Stabilization | Balance tuning, bug fixing, and distribution-ready packaging | *Provisional* |
+| **I02** | `v0.2.0` | Tile Connectivity | Strategic placement governed by 4-edge compatibility, minimal road catalog, and edge mismatch feedback | **Active / In Progress** |
+| **I03** | `v0.3.0` | Acquisition & Reserve | Turn-by-turn acquisition from 3 offers, personal reserve (6 tiles), and anti-blocking guarantee | *Provisional* |
+| **I04** | `v0.4.0` | Economy & Turn Lifecycle | Target 3-phase turn lifecycle (Acquisition -> Actions -> End-of-turn production & victory evaluation) | *Provisional* |
+| **I05** | `v0.5.0` | Abilities & Merchants | Activatable tile abilities, merchant structures, and specialized drafting catalogs | *Provisional* |
+| **I06** | `v0.6.0` | Tri-Pillar Victory Paths | Three distinct strategic victory routes: Economic, Military, and Religious | *Provisional* |
+| **I07** | `v0.7.0` | Provinces & Rewards | Board provinces, majority control, and regional resource rewards | *Provisional* |
+| **I08** | `v0.8.0` | Territorial Confrontation | Opponent tile replacement, territorial contestation, and defense mechanics | *Provisional* |
+| **I09+** | `v0.9.0` | Synergies, AI & Systems | Building synergies, solo match against AI opponent, expanded catalog, and persistent progression | *Provisional* |
+| **I10** | `v1.0.0` | High-End Polish & Release | Dedicated high-end visual, audio, and ergonomic polish, balance tuning, and distribution readiness | *Provisional* |
 
 ---
 
@@ -36,58 +36,58 @@ This document outlines the delivery roadmap for **Triumvirat**. In accordance wi
 - **Target Version**: `v0.1.0`
 - **Objective**: Deliver the first end-to-end playable prototype with fundamental territorial placement, start-of-turn resource production, and economic victory.
 - **Expected Playable Result**: A complete, self-contained 2-player local hot-seat match on a 12 × 12 scrollable board featuring contiguous orthogonal House (`Maison`) placement, turn-by-turn gold accumulation (+1 gold/House/turn), economic victory at 20 gold, and clean match restart.
-- **Status**: **Completed** (Formally approved by Product Owner; Windows executable `v0.1.0` delivered; remote CI #49086279378 verified; first playable prototype baseline established).
+- **Status**: **Completed** (Formally approved by Product Owner; Windows executable `v0.1.0` delivered; remote CI #49086279378 and release CI #49089579268 verified; first playable prototype baseline established).
 
 ### I02 — Tile Connectivity
 - **Target Version**: `v0.2.0`
-- **Objective**: Introduce tactical depth through edge constraints.
-- **Expected Playable Result**: Placement validity governed by independently defined 4-edge compatibility, creating strategic board planning and territorial borders.
-- **Status**: *Provisional / Planned* (Pending functional and technical specifications)
+- **Objective**: Introduce tactical depth through four-edge compatibility rules ([D006](docs/decisions.md#d006-four-edge-tile-connectivity-model), [D033](docs/decisions.md#d033-physical-tile-edges-and-tile-composition)–[D036](docs/decisions.md#d036-compatibility-with-all-neighbors), [D050](docs/decisions.md#d050-i02-edge-types)–[D053](docs/decisions.md#d053-edge-incompatibility-feedback)).
+- **Expected Playable Result**: Placement validity governed by strict cardinal edge matching (Grass and Road) across all occupied neighbors, with four selectable tile definitions (House and three roads), visible contacting edge mismatch highlights, and zero-resource road economics.
+- **Status**: **Active / In Progress** (Specifications and target design consolidated in I02-P01).
 
-### I03 — Economy
+### I03 — Standard Acquisition & Personal Reserve
 - **Target Version**: `v0.3.0`
-- **Objective**: Integrate resource acquisition and building costs.
-- **Expected Playable Result**: Turn-based gold accumulation, purchase costs for buildings, and resource-driven placement decisions.
+- **Objective**: Introduce tile drafting and inventory management ([D037](docs/decisions.md#d037-tile-acquisition-and-merchants), [D039](docs/decisions.md#d039-conditional-anti-blocking-guarantee), [D044](docs/decisions.md#d044-extensible-reserve-capacity), [D045](docs/decisions.md#d045-full-reserve-replacement)).
+- **Expected Playable Result**: Three random tile offers per turn, personal tile reserve (capacity 6), voluntary discard replacement, and conditional anti-blocking guarantee.
 - **Status**: *Provisional / Planned*
 
-### I04 — Victory Paths
+### I04 — Economy & Target Turn Lifecycle
 - **Target Version**: `v0.4.0`
-- **Objective**: Implement the core strategic tri-pillar victory model.
-- **Expected Playable Result**: Dynamic tracking and triggering of Economic, Military, and Religious victory conditions.
+- **Objective**: Transition to the target 3-phase turn lifecycle and dynamic building costs ([D046](docs/decisions.md#d046-target-turn-lifecycle), [D047](docs/decisions.md#d047-immediate-production-eligibility)).
+- **Expected Playable Result**: Acquisition phase -> Actions phase -> End-of-turn production & victory check; newly placed tiles produce immediately on the same turn.
 - **Status**: *Provisional / Planned*
 
-### I05 — Building Synergies
+### I05 — Tile Abilities & Merchants
 - **Target Version**: `v0.5.0`
-- **Objective**: Reward thoughtful territorial layout.
-- **Expected Playable Result**: Adjacency bonuses and systemic interactions between complementary medieval structures.
+- **Objective**: Integrate activatable abilities and specialized merchant drafting ([D040](docs/decisions.md#d040-merchant-specialization), [D041](docs/decisions.md#d041-tile-abilities), [D048](docs/decisions.md#d048-ability-activation-delay), [D049](docs/decisions.md#d049-ability-usage-frequency)).
+- **Expected Playable Result**: Tiles with special tactical abilities (e.g. purchasing extra tiles), and merchant structures offering thematic drafts.
 - **Status**: *Provisional / Planned*
 
-### I06 — AI Opponent
+### I06 — Tri-Pillar Victory Paths
 - **Target Version**: `v0.6.0`
-- **Objective**: Provide a complete single-player offline experience.
-- **Expected Playable Result**: Playable match against an automated AI competitor executing valid placements and pursuing victory conditions.
+- **Objective**: Implement the full strategic tri-pillar victory model ([D007](docs/decisions.md#d007-three-victory-paths)).
+- **Expected Playable Result**: Dynamic tracking and triggering of three distinct victory routes: Economic, Military, and Religious supremacy.
 - **Status**: *Provisional / Planned*
 
-### I07 — Artistic Identity
+### I07 — Provinces & Regional Rewards
 - **Target Version**: `v0.7.0`
-- **Objective**: Elevate and harmonize the game's medieval pixel-art aesthetic.
-- **Expected Playable Result**: Cohesive illustrated tile catalog, fluid procedural animations (tweens/shaders), and rich visual feedback for all gameplay events.
+- **Objective**: Partition board into provinces with territorial control rewards ([D038](docs/decisions.md#d038-provinces), [D042](docs/decisions.md#d042-province-rewards)).
+- **Expected Playable Result**: Regional province boundaries, majority control evaluation, and province rewards across gold, military, and faith.
 - **Status**: *Provisional / Planned*
 
-### I08 — Strategic Depth
+### I08 — Territorial Confrontation
 - **Target Version**: `v0.8.0`
-- **Objective**: Broaden tactical variety and player choices.
-- **Expected Playable Result**: Expanded building roster, specialized terrain modifiers, and deeper placement strategies.
+- **Objective**: Enable direct territorial contestation and tile replacement ([D038](docs/decisions.md#d038-provinces)).
+- **Expected Playable Result**: Tactical replacement of opponent tiles, disruption of opponent production lines, and defensive counter-mechanics.
 - **Status**: *Provisional / Planned*
 
-### I09 — User Experience
+### I09+ — Synergies, AI Opponent & Expanded Systems
 - **Target Version**: `v0.9.0`
-- **Objective**: Build out complete game shell and accessibility.
-- **Expected Playable Result**: Title screen, settings menus (audio, display, input), game state persistence (save/load), and polished HUD.
+- **Objective**: Deepen gameplay through building synergies and single-player capability.
+- **Expected Playable Result**: Adjacency bonuses between complementary buildings, single-player match against autonomous AI competitor, expanded catalog, and persistent progression.
 - **Status**: *Provisional / Planned*
 
-### I10 — Stabilization & Release
+### I10 — Dedicated High-End Polish & Release
 - **Target Version**: `v1.0.0`
-- **Objective**: Final polish, balancing, and release readiness.
-- **Expected Playable Result**: Balanced, bug-free, distribution-ready Windows release candidate.
+- **Objective**: Final AAA-level sensory, audio, and ergonomic polish phase.
+- **Expected Playable Result**: Fluid procedural animations, rich soundscapes, complete game shell (settings, menus), balance tuning, and distribution-ready packaging.
 - **Status**: *Provisional / Planned*

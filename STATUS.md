@@ -6,13 +6,13 @@ This document provides a concise operational status of the **Triumvirat** projec
 
 ## 1. Project Snapshot
 
-- **Current Iteration**: `I01 — First Playable Prototype (Completed & Closed)` / `I02 — Tile Connectivity (Planned)`
-- **Project State**: Active prototype development (milestone release prepared)
-- **Current Version**: `0.1.0` (First Playable Prototype milestone)
-- **Playable Build**: **Available** (`build/windows/Triumvirat.exe`, standalone `0.1.0` release candidate with fullscreen startup and quit controls).
-- **Last Implemented Task**: `[I01-REL01] Iteration closure and repository versioning`
-- **Current Review Status**: `Iteration I01 completed and closed. Tasks I01-P01 through I01-P05 reviewed and accepted. I01-VAL01 technically reviewed and remote CI verified (#49086279378); Product Owner playtest accepted (fullscreen startup, vertical edge scrolling, and quit actions verified). Release candidate 0.1.0 prepared with versioning conventions and tags (v0.0.1-pre, v0.1.0). Awaiting PO authorization for remote branch synchronization and tagging.`
-- **Next Planned Task**: `[I02-P01] Functional and technical specifications for tile connectivity (4-edge compatibility)`
+- **Current Iteration**: `I02 — Four-Edge Tile Connectivity`
+- **Project State**: Active prototype development (Iteration I02 specification phase)
+- **Current Version**: `0.1.0` (First Playable Prototype milestone; preserved until I02 implementation)
+- **Playable Build**: **Available** (`build/windows/Triumvirat.exe`, standalone `0.1.0` clean release build matching tag `v0.1.0`).
+- **Last Implemented Task**: `[I02-P01] Tile connectivity specifications and target game design consolidation`
+- **Current Review Status**: `Iteration I01 completed, closed, and tagged. master and develop synchronized at f4ac71d2857919fe5542fe33f1457bbf14df8564. Annotated tags v0.0.1-pre and v0.1.0 exist and point to approved commits. Final release CI succeeded (run #49089579268). Iteration I02 specifications and target design decisions D033–D053 consolidated (I02-P01).`
+- **Next Planned Task**: `[I02-P02] Core edge compatibility model and 4-tile catalog implementation`
 - **Known Blockers**: None
 
 ---
@@ -67,31 +67,34 @@ This document provides a concise operational status of the **Triumvirat** projec
   - Remote CI run [#49086279378](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49086279378) verified.
   - Product Owner playtest formally accepted: vertical scrolling works cleanly, horizontal scrolling correctly clamped to viewport, and quit actions confirmed.
 
-- **Iteration Closure & Repository Versioning (I01-REL01, Implemented — Release Prepared)**:
+- **Iteration Closure & Repository Versioning (I01-REL01, Reviewed & Approved)**:
   - Formally closed Iteration `I01` as the first playable prototype baseline (`v0.1.0`).
   - Established lightweight Git versioning conventions: Semantic Versioning (`vMAJOR.MINOR.PATCH`), annotated tags for approved milestones, and `develop`/`master` branch management.
-  - Prepared version tags: historical foundation tag `v0.0.1-pre` (`a1cf711827fafe4048a141f5766d773659ac25a4`) and playable prototype tag `v0.1.0`.
-  - Prepared GitHub repository metadata (description, 12 topics).
+  - Synchronized `develop` and `master` at commit `f4ac71d2857919fe5542fe33f1457bbf14df8564`.
+  - Created annotated tags: historical foundation tag `v0.0.1-pre` (`a1cf711827fafe4048a141f5766d773659ac25a4`) and playable prototype tag `v0.1.0` (`f4ac71d2857919fe5542fe33f1457bbf14df8564`).
+  - Remote release CI run [#49089579268](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49089579268) verified.
   - Enhanced `README.md` with dynamic badges, gameplay guide, vision decoupling, and build/run instructions.
   - Consolidated D022 operational rebuild convention in canonical documentation.
+  - Rebuilt clean standalone Windows executable (`build/windows/Triumvirat.exe`, `working_tree_dirty = false`).
   - Prepared draft GitHub Release notes for `v0.1.0 — First Playable Prototype` (Pre-release).
-  - Release operations prepared pending Product Owner authorization for remote push and tagging.
 
-### Upcoming Iteration (Iteration I02 — Tile Connectivity)
-- **Target**: `v0.2.0`
-- **Focus**: Strategic placement governed by 4-edge compatibility rules ([D006](docs/decisions.md#d006-four-edge-tile-connectivity-model)).
-- **Status**: *Provisional / Planned* (Pending functional design decisions and prompt authoring; do not implement yet).
+### Active Iteration (Iteration I02 — Four-Edge Tile Connectivity)
+- **Tile Connectivity Specifications & Target Design Consolidation (I02-P01, Implemented)**:
+  - Registered approved target game design decisions `D033` through `D053` in `docs/decisions.md`.
+  - Defined I02 scope: two physical edge types (`Grass`, `Road`), four immutable cardinal edges per tile, strict edge matching against all occupied neighbors (friendly and opponent), four selectable tile definitions, three production road assets, multiple building selection in construction panel, incompatible contacting edge red feedback, automated regression tests, and updated Windows executable.
+  - Authored iteration scope (`docs/iterations/I02/scope.md`), functional specification (`docs/iterations/I02/functional-specification.md`), technical specification (`docs/iterations/I02/technical-specification.md`), task backlog (`docs/iterations/I02/backlog.md`), and acceptance criteria (`docs/iterations/I02/acceptance.md`).
+  - Formulated shared road-edge artwork contract for cross-tile visual continuity (32px road width centered at pixel 64, spanning pixels 48..80 at contacting edges).
+  - Updated `ROADMAP.md` indicative sequence and recorded I01 release CI verification.
 
-### Iteration I01 Final Backlog Summary
+### Active Iteration Backlog (I02)
 | Task ID | Description | Status |
 | :--- | :--- | :--- |
-| `I01-P01` | Functional and technical specifications | **Reviewed & Accepted** |
-| `I01-P02` | Minimal gameplay engine | **Reviewed & CI Verified** |
-| `I01-P03` | Initial graphical assets | **Reviewed & CI Verified (Art Accepted by PO)** |
-| `I01-P04` | Interactive board and camera | **Reviewed & CI Verified (Visuals Accepted by PO)** |
-| `I01-P05` | Gameplay interface and complete match | **Reviewed & CI Verified (Playtested by PO)** |
-| `I01-VAL01` | Final playtest corrections and iteration validation | **Reviewed & CI Verified (Approved by PO)** |
-| `I01-REL01` | Iteration closure and repository versioning | **Implemented (Release Prepared)** |
+| `I02-P01` | Tile connectivity specifications and target design consolidation | **Implemented** |
+| `I02-P02` | Core edge compatibility model and 4-tile catalog | Planned |
+| `I02-P03` | Three production road pixel-art assets | Planned |
+| `I02-P04` | Playable interface integration & incompatible edge feedback | Planned |
+| `I02-VAL01` | End-to-end regression validation and playtest delivery | Planned |
+| `I02-REL01` | Milestone closure and repository versioning (`v0.2.0`) | Planned |
 
 ---
 
@@ -99,12 +102,12 @@ This document provides a concise operational status of the **Triumvirat** projec
 
 - [WORKFLOW.md](WORKFLOW.md) — Collaboration rules, lifecycle, and definition of done.
 - [AGENTS.md](AGENTS.md) — Mandatory development and validation constraints for AI agents.
-- [docs/decisions.md](docs/decisions.md) — Canonical architectural and design decisions (D001–D032).
+- [docs/decisions.md](docs/decisions.md) — Canonical architectural and design decisions (D001–D053).
 - [docs/art/art-direction.md](docs/art/art-direction.md) — Artistic identity, pixel art standards, and rendering baseline.
 - [docs/art/asset-pipeline.md](docs/art/asset-pipeline.md) — Asset production workflow, technical validation, and budgets.
-- [docs/iterations/I01/scope.md](docs/iterations/I01/scope.md) — Scope and goals for iteration I01.
-- [docs/iterations/I01/functional-specification.md](docs/iterations/I01/functional-specification.md) — Authoritative gameplay rules and match lifecycle.
-- [docs/iterations/I01/technical-specification.md](docs/iterations/I01/technical-specification.md) — Component architecture and technical constraints.
-- [docs/iterations/I01/acceptance.md](docs/iterations/I01/acceptance.md) — Acceptance criteria and verification scenarios.
+- [docs/iterations/I02/scope.md](docs/iterations/I02/scope.md) — Scope and goals for iteration I02.
+- [docs/iterations/I02/functional-specification.md](docs/iterations/I02/functional-specification.md) — Authoritative gameplay rules and match lifecycle for I02.
+- [docs/iterations/I02/technical-specification.md](docs/iterations/I02/technical-specification.md) — Component architecture, edge model, and artwork contract.
+- [docs/iterations/I02/acceptance.md](docs/iterations/I02/acceptance.md) — Acceptance criteria and verification scenarios for I02.
 - [docs/technical/validation.md](docs/technical/validation.md) — Unified validation command and test framework guide.
 - [docs/technical/build-and-export.md](docs/technical/build-and-export.md) — Windows build pipeline & export guide.
