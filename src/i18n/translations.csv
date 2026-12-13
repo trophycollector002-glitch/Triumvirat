@@ -7,6 +7,17 @@ BTN_REPLACE,Remplacer,Replace
 BTN_CANCEL,Annuler,Cancel
 RESERVE_TITLE,Réserve ({count}/{capacity}),Reserve ({count}/{capacity})
 RESERVE_SLOT,Case {slot},Slot {slot}
+RESERVE_SLOT_EMPTY,Vide,Empty
+RESERVE_NO_SELECTION,Aucune tuile sélectionnée,No tile selected
+RESERVE_NO_SELECTION_HINT,Sélectionnez une tuile dans votre réserve pour la placer ou consulter ses détails.,Select a tile in your reserve to place it or view its details.
+PLACEMENT_SUCCESS,Tuile placée.,Tile placed.
+PLACEMENT_INVALID,Placement impossible sur cette case.,Placement not possible on this cell.
+PLACEMENT_HELP,Placez la tuile sur une case surlignée. Clic droit ou Échap pour annuler.,Place the tile on a highlighted cell. Right-click or Escape to cancel.
+PLACEMENT_CONSULTATION_HELP,Quota de placement épuisé. Vous pouvez consulter les tuiles de votre réserve.,Placement allowance exhausted. You can inspect your reserve tiles.
+PHASE_ACQUISITION,Phase d’acquisition,Acquisition Phase
+PHASE_ACTIONS,Phase d’action,Action Phase
+BTN_END_TURN,Terminer le tour,End Turn
+BTN_QUIT_GAME,Quitter le jeu,Quit Game
 REPLACEMENT_TITLE,Réserve pleine,Reserve Full
 REPLACEMENT_INSTRUCTIONS,Sélectionnez la tuile à défausser pour acquérir la nouvelle.,Select the tile to discard in exchange for the new tile.
 REPLACEMENT_NEW_TILE,Nouvelle tuile,New tile

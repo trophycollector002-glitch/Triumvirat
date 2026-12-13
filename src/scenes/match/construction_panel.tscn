@@ -1,6 +1,7 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://src/scenes/match/construction_panel.gd" id="1_panel"]
+[ext_resource type="PackedScene" path="res://src/scenes/match/tile_information.tscn" id="2_info"]
 
 [sub_resource type="StyleBoxFlat" id="Surface"]
 content_margin_left = 24.0
@@ -14,16 +15,12 @@ border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
 border_color = Color(0.3373, 0.2745, 0.2196, 1)
-corner_radius_top_left = 0
-corner_radius_top_right = 0
-corner_radius_bottom_left = 0
-corner_radius_bottom_right = 0
 
 [sub_resource type="StyleBoxFlat" id="BuildingCard"]
 content_margin_left = 16.0
-content_margin_top = 18.0
+content_margin_top = 16.0
 content_margin_right = 16.0
-content_margin_bottom = 18.0
+content_margin_bottom = 16.0
 bg_color = Color(0.1882, 0.1569, 0.1333, 1)
 draw_center = true
 border_width_left = 1
@@ -43,17 +40,31 @@ script = ExtResource("1_panel")
 
 [node name="Sidebar" type="VBoxContainer" parent="."]
 layout_mode = 2
-theme_override_constants/separation = 18
+theme_override_constants/separation = 14
 
-[node name="Title" type="Label" parent="Sidebar"]
+[node name="Header" type="VBoxContainer" parent="Sidebar"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 25
-text = "Construction"
+theme_override_constants/separation = 2
 
-[node name="Catalog" type="VBoxContainer" parent="Sidebar"]
+[node name="Title" type="Label" parent="Sidebar/Header"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 4
+theme_override_font_sizes/font_size = 25
+text = "Réserve (0/6)"
+
+[node name="PhaseLabel" type="Label" parent="Sidebar/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "Phase d’action"
+theme_type_variation = &"LabelMuted"
+
+[node name="ReserveGrid" type="GridContainer" parent="Sidebar"]
+unique_name_in_owner = true
+layout_mode = 2
+columns = 3
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
 
 [node name="Card" type="PanelContainer" parent="Sidebar"]
 layout_mode = 2
@@ -63,58 +74,47 @@ theme_override_styles/panel = SubResource("BuildingCard")
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="ArtCenter" type="CenterContainer" parent="Sidebar/Card/CardContent"]
-layout_mode = 2
-mouse_filter = 2
-
-[node name="Portrait" type="TextureRect" parent="Sidebar/Card/CardContent/ArtCenter"]
+[node name="SelectedTileInfo" parent="Sidebar/Card/CardContent" instance=ExtResource("2_info")]
 unique_name_in_owner = true
 layout_mode = 2
-mouse_filter = 2
-custom_minimum_size = Vector2(96, 96)
-texture_filter = 1
-expand_mode = 1
-stretch_mode = 5
 
-[node name="BuildingName" type="Label" parent="Sidebar/Card/CardContent"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 25
-text = "Maison"
+[node name="EmptySelection" type="VBoxContainer" parent="Sidebar/Card/CardContent"]
 unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 180)
+alignment = 1
+theme_override_constants/separation = 8
 
-[node name="Production" type="Label" parent="Sidebar/Card/CardContent"]
+[node name="EmptyTitle" type="Label" parent="Sidebar/Card/CardContent/EmptySelection"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 19
-text = "Production"
-unique_name_in_owner = true
-theme_type_variation = &"LabelMuted"
+text = "Aucune tuile sélectionnée"
+horizontal_alignment = 1
+autowrap_mode = 2
 
-[node name="Cost" type="Label" parent="Sidebar/Card/CardContent"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 19
-text = "Coût"
-unique_name_in_owner = true
-theme_type_variation = &"LabelMuted"
-
-[node name="Selection" type="Button" parent="Sidebar/Card/CardContent"]
+[node name="EmptyHint" type="Label" parent="Sidebar/Card/CardContent/EmptySelection"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(0, 52)
-toggle_mode = true
-text = "Construire"
+theme_override_font_sizes/font_size = 15
+text = "Sélectionnez une tuile dans votre réserve pour la placer ou consulter ses détails."
+horizontal_alignment = 1
+autowrap_mode = 2
+theme_type_variation = &"LabelMuted"
 
 [node name="Help" type="Label" parent="Sidebar"]
+unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 17
+theme_override_font_sizes/font_size = 15
 text = "Placez la tuile sur une case surlignée. Clic droit ou Échap pour annuler."
 theme_type_variation = &"LabelMuted"
 autowrap_mode = 3
 
 [node name="Feedback" type="Label" parent="Sidebar"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 18
-text = ""
 unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = ""
 autowrap_mode = 3
 
 [node name="Spacer" type="Control" parent="Sidebar"]

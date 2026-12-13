@@ -178,16 +178,24 @@ func try_place_from_reserve(player_id: int, expected_turn_id: int, coords: Vecto
 - Clicking « `Annuler` » closes the replacement modal and restores the `AcquisitionModal` with original proposals.
 
 ### 5.3 Construction Panel & Reserve Grid (`src/scenes/match/construction_panel.tscn`)
-I03-P03 keeps the legacy catalog for browsing during the action phase. The construction toggle uses only definitions held in the active player's reserve and captures its revision. Acquisition and replacement suspend board highlighting, edge scroll, SubViewport input forwarding and underlying controls. Escape cancels replacement and leaves acquisition unresolved. A successful turn transition suppresses duplicate modal clicks. Victory takes precedence.
-
-In I03-P04 the panel will be refactored from the open catalog into the player's personal reserve:
-  - Header: « `Réserve (X/6)` ».
-  - `GridContainer` (2 rows × 3 columns): 6 `ReserveSlot` buttons.
-    - Empty slot: dashed border, muted style.
-    - Occupied slot: 48 × 48 thumbnail portrait, selection border.
-  - Detail card below reserve: displays enlarged illustration, title, production, cost, and edge icons of selected slot.
-  - Dedicated Build button is removed.
-  - Action buttons: `Terminer le tour` and `Quitter le jeu`.
+Implemented in I03-P04: the legacy open catalog and redundant Build toggle button are completely removed from production gameplay.
+- **Header**: Occupancy counter « `Réserve (X/6)` » (`RESERVE_TITLE`) and phase indicator (`PHASE_ACTIONS` / `PHASE_ACQUISITION`).
+- **Reserve Grid**: `GridContainer` (3 columns, 2 rows default, dynamically adapting to configured capacity).
+  - Empty slot: muted style, disabled, displaying slot number and « `Vide` » / « `Empty` » (`RESERVE_SLOT_EMPTY`).
+  - Occupied slot: 50 × 50 pixel-art thumbnail with nearest-neighbor filtering, distinct normal, hover, and selected border states.
+- **Selected Slot Details**: Reuses the `TileInformation` component within the sidebar card.
+  - Displays localized title, 128 × 128 illustration, description (explaining edge topology), production, and free acquisition cost.
+  - When no slot is selected: displays a localized empty-selection guidance state (`RESERVE_NO_SELECTION` and `RESERVE_NO_SELECTION_HINT`).
+- **Direct Placement Activation (D067)**:
+  - Clicking an occupied slot immediately activates placement mode if `placement_allowance > 0`.
+  - Global green legal-cell highlights and ghost preview are displayed on the board.
+  - Clicking another occupied slot switches the candidate immediately.
+  - Right-click or `Escape` cancels placement mode and clears the selection.
+- **Allowance Exhaustion Consultation (D066)**:
+  - When `placement_allowance == 0`, occupied slots remain selectable in the sidebar for inspection.
+  - No placement mode is activated on the board; no legal highlights or previews are rendered.
+  - A localized consultation guidance message is displayed in the help area (`PLACEMENT_CONSULTATION_HELP`).
+- **Action Area**: Explicit « `Terminer le tour` » (`BTN_END_TURN`) and « `Quitter le jeu` » (`BTN_QUIT_GAME`) buttons with placement feedback label. Double-click protection prevents accidental turn completion.
 
 ---
 

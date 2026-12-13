@@ -10,7 +10,6 @@ var _viewport: BoardViewport
 var _hud: MatchHud
 var _panel: ConstructionPanel
 var _modal: VictoryModal
-var _selection: Button
 var _end_turn: Button
 var _restart: Button
 var _panel_quit: Button
@@ -27,7 +26,6 @@ func before_each() -> void:
 	_hud = _screen.get_node("%MatchHud")
 	_panel = _screen.get_node("%ConstructionPanel")
 	_modal = _screen.get_node("%VictoryModal")
-	_selection = _panel.get_node("%Selection")
 	_end_turn = _panel.get_node("%EndTurn")
 	_restart = _modal.get_node("%Restart")
 	_panel_quit = _panel.get_node("%QuitButton")
@@ -38,209 +36,194 @@ func after_each() -> void:
 	_screen.free()
 
 
-func test_hud_and_card_use_authoritative_initial_state() -> void:
+func test_hud_and_reserve_sidebar_use_authoritative_initial_state() -> void:
 	await _tree.process_frame
 	_assert_hud(1, "Tour du joueur 1", 1, 0)
-	var definition: TileDefinition = _engine.get_tile_definition(TileCatalog.HOUSE_ID)
-	assert_eq(_panel.get_building_id(), definition.id)
-	assert_eq(_panel.get_node("%BuildingName").text, definition.display_name)
-	assert_eq(_panel.get_node("%Portrait").texture.resource_path, definition.texture_path)
-	assert_eq(_panel.get_node("%Portrait").texture.get_size(), Vector2(128, 128))
-	assert_eq(_panel.get_node("%Production").text, "Production  +%d or / tour" % definition.base_gold_production)
-	assert_eq(definition.placement_cost, 0)
-	assert_eq(_panel.get_node("%Cost").text, "Coût  Gratuit")
-	assert_eq(_hud.get_node("%PlayerOne/Content/Row/Color").color, _engine.get_player(1).color)
-	assert_eq(_hud.get_node("%PlayerTwo/Content/Row/Color").color, _engine.get_player(2).color)
-	assert_ne(_hud.get_node("%PlayerOne").get_theme_stylebox(&"panel").border_color,
-		_hud.get_node("%PlayerTwo").get_theme_stylebox(&"panel").border_color)
-	assert_true(_selection.disabled)
+	assert_eq(_panel.get_building_id(), &"")
+	assert_eq(_panel.get_selected_slot(), -1)
+	assert_eq(_panel.get_node("%Title").text, "Réserve (0/6)")
+	assert_eq(_panel.get_node("%PhaseLabel").text, "Phase d’acquisition")
+	assert_true(_panel.get_node("%EmptySelection").visible)
+	assert_false(_panel.get_node("%SelectedTileInfo").visible)
+	assert_eq(_panel.get_slot_count(), 6)
+
+	for i: int in range(6):
+		var slot_btn: Button = _panel.get_slot_button(i)
+		assert_not_null(slot_btn)
+		assert_true(slot_btn.disabled)
+		assert_null(slot_btn.icon)
+		assert_true(slot_btn.text.contains("Vide"))
+
 	assert_true(_end_turn.disabled)
 	assert_true(_panel_quit.disabled)
 	assert_eq(_panel_quit.text, "Quitter le jeu")
 	assert_eq(_modal_quit.text, "Quitter le jeu")
 	assert_false(_modal.visible)
+	assert_true(_screen._acquisition.visible)
 	assert_ne(_board.get_viewport(), _hud.get_viewport())
 	assert_eq(_hud.get_viewport(), _panel.get_viewport())
 
 
-func test_catalog_uses_all_definitions_and_switches_active_preview() -> void:
+func test_reserve_presentation_and_configurable_capacity() -> void:
 	await _prepare_construction_fixture()
-	var definitions: Array[TileDefinition] = _engine.get_all_tile_definitions()
-	var catalog: VBoxContainer = _panel.get_node("%Catalog")
-	assert_eq(catalog.get_child_count(), 4)
-	assert_eq(_panel.get_building_id(), TileCatalog.HOUSE_ID)
-	assert_true(_panel._catalog_buttons[TileCatalog.HOUSE_ID].button_pressed)
-	assert_false(_board.is_constructing())
-	for index: int in range(definitions.size()):
-		var definition: TileDefinition = definitions[index]
-		var entry: Button = catalog.get_child(index)
-		assert_eq(entry, _panel._catalog_buttons[definition.id])
-		assert_eq(entry.icon.resource_path, definition.texture_path)
-		assert_true(entry.text.begins_with(definition.display_name + "\n"))
-		var production: String = "Aucune production" if definition.base_gold_production == 0 else (
-			"Production  +%d or / tour" % definition.base_gold_production)
-		assert_true(entry.text.ends_with(production))
-		_click_control(entry)
-		await _tree.process_frame
-		assert_eq(_panel.get_building_id(), definition.id)
-		assert_eq(_panel.get_node("%Portrait").texture.resource_path, definition.texture_path)
-		assert_eq(_panel.get_node("%BuildingName").text, definition.display_name)
-		assert_eq(_panel.get_node("%Production").text, production)
-		assert_eq(_panel.get_node("%Cost").text, "Coût  Gratuit")
-		assert_true(entry.button_pressed)
-		assert_false(_board.is_constructing())
+	assert_eq(_panel.get_node("%PhaseLabel").text, "Phase d’action")
+	assert_false(_end_turn.disabled)
+	assert_false(_panel_quit.disabled)
+	assert_eq(_panel.get_node("%Title").text, "Réserve (4/6)")
 
-	_click_control(_selection)
-	var initial_turn: int = _engine.get_turn_id()
-	_click_control(_panel._catalog_buttons[&"road_curve"])
+	# Slots 0..3 are occupied, 4..5 are empty
+	for i: int in range(4):
+		var slot_btn: Button = _panel.get_slot_button(i)
+		assert_false(slot_btn.disabled)
+		assert_not_null(slot_btn.icon)
+		assert_eq(slot_btn.text, "")
+	for i: int in range(4, 6):
+		var slot_btn: Button = _panel.get_slot_button(i)
+		assert_true(slot_btn.disabled)
+		assert_null(slot_btn.icon)
+		assert_true(slot_btn.text.contains("Vide"))
+
+	# Before selecting any slot: empty selection state
+	assert_true(_panel.get_node("%EmptySelection").visible)
+	assert_false(_panel.get_node("%SelectedTileInfo").visible)
+	assert_false(_board.is_constructing())
+
+	# Click slot 0 (House)
+	var house_btn: Button = _panel.get_slot_button(0)
+	_click_control(house_btn)
+	await _tree.process_frame
+	assert_eq(_panel.get_selected_slot(), 0)
+	assert_eq(_panel.get_building_id(), &"house")
+	assert_false(_panel.get_node("%EmptySelection").visible)
+	assert_true(_panel.get_node("%SelectedTileInfo").visible)
+	assert_eq(_panel.get_node("%SelectedTileInfo/%TileName").text, "TILE_HOUSE_NAME")
+	assert_true(_board.is_constructing())
+
+
+func test_direct_placement_activation_slot_switching_and_cancellation() -> void:
+	await _prepare_construction_fixture()
+	var turn: int = _engine.get_turn_id()
+
+	# Click slot 1 (straight_road) -> immediate placement mode
+	var slot_road: Button = _panel.get_slot_button(1)
+	_click_control(slot_road)
 	await _tree.process_frame
 	assert_true(_board.is_constructing())
-	assert_eq(_board._selected_id, &"road_curve")
-	assert_eq(_board._selected_turn_id, initial_turn)
+	assert_eq(_board.get_selected_slot(), 1)
+	assert_eq(_board.get_selected_building_id(), &"straight_road")
+	assert_eq(_board._selected_turn_id, turn)
 	assert_eq(_board._selected_player_id, 1)
+
+	# Switch candidate: click slot 2 (road_curve) -> immediate switch
+	var slot_curve: Button = _panel.get_slot_button(2)
+	_click_control(slot_curve)
+	await _tree.process_frame
+	assert_true(_board.is_constructing())
+	assert_eq(_board.get_selected_slot(), 2)
+	assert_eq(_board.get_selected_building_id(), &"road_curve")
 	assert_true(_board._eligible.has(Vector2i(1, 5)))
-	assert_eq(_engine.get_player(1).placement_allowance, 1)
+
+	# Right-click cancels placement mode and clears selection
 	_click_board(Vector2i(1, 5), MOUSE_BUTTON_RIGHT)
 	await _tree.process_frame
 	assert_false(_board.is_constructing())
-	assert_eq(_panel.get_building_id(), &"road_curve")
-	assert_eq(_engine.get_player(1).placement_allowance, 1)
+	assert_eq(_panel.get_selected_slot(), -1)
+	assert_true(_panel.get_node("%EmptySelection").visible)
 
-
-func test_road_network_and_economic_victory_through_production_ui() -> void:
-	await _prepare_construction_fixture()
-	var rejected_cell := Vector2i(1, 5)
-	_click_control(_panel._catalog_buttons[&"straight_road"])
-	_click_control(_selection)
-	_click_board(rejected_cell)
-	var rejection: PlacementDiagnostics = _board._preview_diagnostics
-	assert_not_null(rejection)
-	if rejection != null:
-		assert_eq(rejection.mismatched_directions, [TileDefinition.Direction.WEST])
-	await _tree.process_frame
-	assert_null(_engine.get_tile(rejected_cell))
-	assert_eq(_engine.get_player(1).placement_allowance, 1)
-	assert_eq(_panel.get_node("%Feedback").text, "Placement impossible sur cette case.")
-	assert_true(_board.is_constructing())
-
-	var sequence: Array[StringName] = [&"road_curve", &"straight_road", &"road_end", &"house"]
-	for index: int in range(sequence.size()):
-		var id: StringName = sequence[index]
-		var target := Vector2i(index + 1, 5)
-		_click_control(_panel._catalog_buttons[id])
-		if index > 0:
-			_click_control(_selection)
-		assert_true(_board.is_constructing())
-		assert_eq(_board._selected_id, id)
-		assert_eq(_engine.get_player(1).placement_allowance, 1)
-		_assert_hud(index + 1, "Tour du joueur 1", index + 1, index)
-		_click_board(target)
-		await _tree.process_frame
-		var tile: TileInstance = _engine.get_tile(target)
-		assert_not_null(tile, str(target))
-		if tile != null:
-			assert_eq(tile.definition_id, id)
-			assert_eq(tile.owner_id, 1)
-		assert_true(_selection.disabled)
-		assert_eq(_engine.get_player(1).placement_allowance, 0)
-		assert_eq(_panel.get_node("%Feedback").text, "Tuile placée.")
-		assert_false(_board.is_constructing())
-		_click_control(_end_turn)
-		await _tree.process_frame
-		_assert_hud(index + 1, "Tour du joueur 2", index + 1, index + 1)
-		assert_eq(_panel.get_building_id(), id)
-		await _prepare_construction_fixture()
-		_click_control(_end_turn)
-		await _prepare_construction_fixture()
-
-	_assert_hud(5, "Tour du joueur 1", 6, 4)
-	_click_control(_panel._catalog_buttons[&"road_end"])
-	for cycle: int in range(7):
-		_click_control(_end_turn)
-		await _prepare_construction_fixture()
-		_click_control(_end_turn)
-		await _prepare_construction_fixture()
-	_assert_hud(12, "Partie terminée", 20, 11)
-	assert_eq(_engine.get_winner_id(), 1)
-	assert_true(_modal.visible)
-	assert_true(_selection.disabled)
-	assert_true(_panel._catalog_buttons[&"road_end"].disabled)
-	assert_eq(_panel.get_building_id(), &"road_end")
-	_click_control(_restart)
-	await _tree.process_frame
-	assert_eq(_panel.get_building_id(), TileCatalog.HOUSE_ID)
-	assert_true(_panel._catalog_buttons[TileCatalog.HOUSE_ID].button_pressed)
-	assert_false(_panel._catalog_buttons[&"road_end"].button_pressed)
-	assert_true(_panel._catalog_buttons[&"road_end"].disabled)
-	_assert_hud(1, "Tour du joueur 1", 1, 0)
-	assert_eq(_engine.get_player_tiles(1).size(), 1)
-	assert_false(_modal.visible)
-
-
-func test_gui_selection_placement_and_end_turn() -> void:
-	await _prepare_construction_fixture()
-	_click_control(_selection)
+	# Click slot 2 again, then press Escape
+	_click_control(slot_curve)
 	await _tree.process_frame
 	assert_true(_board.is_constructing())
-	assert_true(_selection.button_pressed)
-	assert_eq(_engine.get_player_tiles(1).size(), 1)
-	_click_control(_panel.get_node("%Portrait"))
-	_click_control(_hud.get_node("%TurnLabel"))
-	assert_eq(_engine.get_player_tiles(1).size(), 1)
-	assert_true(_board.is_constructing())
-
-	_click_board(Vector2i(1, 4))
-	await _tree.process_frame
-	assert_true(_board.is_constructing())
-	assert_false(_selection.disabled)
-	assert_eq(_panel.get_node("%Feedback").text, "Placement impossible sur cette case.")
-	assert_null(_engine.get_tile(Vector2i(1, 4)))
-	_assert_hud(1, "Tour du joueur 1", 1, 0)
-
-	_click_board(Vector2i(1, 5))
-	await _tree.process_frame
-	assert_not_null(_engine.get_tile(Vector2i(1, 5)))
-	assert_eq(_engine.get_player_tiles(1).size(), 2)
-	assert_false(_board.is_constructing())
-	assert_true(_selection.disabled)
-	assert_false(_end_turn.disabled)
-	_click_control(_end_turn)
-	await _tree.process_frame
-	_assert_hud(1, "Tour du joueur 2", 1, 1)
-	assert_true(_selection.disabled)
-	await _prepare_construction_fixture()
-	assert_false(_selection.disabled)
-	assert_eq(_panel.get_node("%Feedback").text, "")
-
-
-func test_escape_and_double_click_do_not_leave_stale_selection_or_skip_turn() -> void:
-	await _prepare_construction_fixture()
-	_click_control(_selection)
-	await _tree.process_frame
-	assert_true(_board.is_constructing())
-	var reserve: Array[StringName] = _engine.get_player_reserve(1)
 	var cancel_event := InputEventAction.new()
 	cancel_event.action = &"ui_cancel"
 	cancel_event.pressed = true
 	_tree.root.push_input(cancel_event, true)
 	await _tree.process_frame
 	assert_false(_board.is_constructing())
-	assert_false(_selection.button_pressed)
-	assert_eq(_engine.get_player_reserve(1), reserve)
-	assert_eq(_engine.get_player(1).placement_allowance, 1)
+	assert_eq(_panel.get_selected_slot(), -1)
 
-	_click_control(_selection)
-	_click_control(_end_turn)
-	await _tree.process_frame
-	_click_control(_end_turn, true)
-	await _tree.process_frame
-	_assert_hud(1, "Tour du joueur 2", 1, 1)
-	assert_false(_board.is_constructing())
-	assert_false(_selection.button_pressed)
+
+func test_exact_slot_identity_and_duplicate_definitions() -> void:
 	await _prepare_construction_fixture()
-	_click_control(_end_turn)
+	var player: PlayerState = _engine._players[1]
+	player.clear_reserve()
+	player.add_to_reserve(&"house", 6)
+	player.add_to_reserve(&"straight_road", 6)
+	player.add_to_reserve(&"house", 6)
+	_screen._refresh()
 	await _tree.process_frame
-	_assert_hud(2, "Tour du joueur 1", 2, 1)
+
+	assert_eq(player.reserve, [&"house", &"straight_road", &"house"])
+	assert_eq(_panel.get_node("%Title").text, "Réserve (3/6)")
+
+	# Select the second House (slot index 2)
+	var second_house_btn: Button = _panel.get_slot_button(2)
+	_click_control(second_house_btn)
+	await _tree.process_frame
+	assert_eq(_panel.get_selected_slot(), 2)
+	assert_eq(_board.get_selected_slot(), 2)
+	assert_eq(_board.get_selected_building_id(), &"house")
+
+	# Confirm placement at Vector2i(1, 5)
+	_click_board(Vector2i(1, 5))
+	await _tree.process_frame
+
+	# Placement succeeded!
+	assert_not_null(_engine.get_tile(Vector2i(1, 5)))
+	# Exactly slot index 2 was removed! The resulting reserve must be [house, straight_road]
+	assert_eq(player.reserve, [&"house", &"straight_road"])
+	assert_eq(_panel.get_node("%Title").text, "Réserve (2/6)")
+	# Consumed selection is cleared, not shifted!
+	assert_eq(_panel.get_selected_slot(), -1)
+	assert_true(_panel.get_node("%EmptySelection").visible)
+	assert_false(_board.is_constructing())
+	assert_eq(_panel.get_node("%Feedback").text, "Tuile placée.")
+
+
+func test_failed_placement_and_consultation_after_allowance_exhaustion() -> void:
+	await _prepare_construction_fixture()
+	# Slot 1 is straight_road. Cell (1, 5) is incompatible with straight_road (needs curve).
+	var slot_road: Button = _panel.get_slot_button(1)
+	_click_control(slot_road)
+	await _tree.process_frame
+	assert_true(_board.is_constructing())
+
+	# Click invalid cell (1, 5)
+	_click_board(Vector2i(1, 5))
+	await _tree.process_frame
+	# Preserves candidate, reserve, allowance, and board
+	assert_null(_engine.get_tile(Vector2i(1, 5)))
+	assert_true(_board.is_constructing())
+	assert_eq(_panel.get_selected_slot(), 1)
+	assert_eq(_engine.get_player(1).placement_allowance, 1)
+	assert_eq(_panel.get_node("%Feedback").text, "Placement impossible sur cette case.")
+
+	# Switch to curve (slot 2) and place legally
+	var slot_curve: Button = _panel.get_slot_button(2)
+	_click_control(slot_curve)
+	await _tree.process_frame
+	_click_board(Vector2i(1, 5))
+	await _tree.process_frame
+	assert_not_null(_engine.get_tile(Vector2i(1, 5)))
+	assert_eq(_engine.get_player(1).placement_allowance, 0)
+	assert_false(_board.is_constructing())
+	assert_eq(_panel.get_selected_slot(), -1)
+
+	# Allowance is now 0. Clicking remaining occupied slot 0 (House) enters CONSULTATION
+	var slot_house: Button = _panel.get_slot_button(0)
+	_click_control(slot_house)
+	await _tree.process_frame
+	assert_eq(_panel.get_selected_slot(), 0)
+	assert_true(_panel.get_node("%SelectedTileInfo").visible)
+	assert_false(_board.is_constructing())
+	assert_true(_board._eligible.is_empty())
+	assert_true(_panel.get_node("%Help").text.contains("épuisé") or _panel.get_node("%Help").text.contains("exhausted"))
+
+	# Clicking board cells during consultation cannot place anything
+	_click_board(Vector2i(2, 5))
+	await _tree.process_frame
+	assert_null(_engine.get_tile(Vector2i(2, 5)))
+	assert_eq(_engine.get_player(1).placement_allowance, 0)
 
 
 func test_complete_matches_and_restart_through_production_controls() -> void:
@@ -281,8 +264,9 @@ func test_quit_game_controls_and_input_isolation() -> void:
 	assert_eq(_engine.get_turn_id(), initial_turn, "Quitting must not advance or alter turn")
 	assert_eq(_engine.get_player_tiles(1).size(), 1, "Quitting must not place tiles")
 
-	# Escape must cancel construction selection, NOT invoke quit
-	_click_control(_selection)
+	# Select a slot and press Escape: must cancel construction, NOT invoke quit
+	var slot_btn: Button = _panel.get_slot_button(0)
+	_click_control(slot_btn)
 	await _tree.process_frame
 	assert_true(_board.is_constructing())
 	var cancel_event := InputEventAction.new()
@@ -293,7 +277,7 @@ func test_quit_game_controls_and_input_isolation() -> void:
 	assert_false(_board.is_constructing())
 	assert_eq(quit_count[0], 1, "Escape must not invoke quit handler")
 
-	# Pressing Escape when not constructing also does not invoke quit
+	# Pressing Escape outside construction must not invoke quit
 	_tree.root.push_input(cancel_event, true)
 	await _tree.process_frame
 	assert_eq(quit_count[0], 1, "Escape outside construction must not invoke quit handler")
@@ -309,6 +293,141 @@ func test_quit_game_controls_and_input_isolation() -> void:
 	assert_eq(_engine.get_winner_id(), 1, "Quitting must not reset winner")
 
 
+func test_fresh_selection_required_for_multiple_allowances_and_stale_rejection() -> void:
+	await _prepare_construction_fixture()
+	var player: PlayerState = _engine._players[1]
+	player.placement_allowance = 2
+	_screen._refresh()
+	await _tree.process_frame
+
+	# Player has allowance 2 and 4 tiles in reserve: [house, straight_road, road_curve, road_end]
+	# Select slot 0 (house)
+	_click_control(_panel.get_slot_button(0))
+	await _tree.process_frame
+	assert_true(_board.is_constructing())
+	assert_eq(_panel.get_selected_slot(), 0)
+
+	# Place house at (1, 5)
+	_click_board(Vector2i(1, 5))
+	await _tree.process_frame
+	assert_not_null(_engine.get_tile(Vector2i(1, 5)))
+	assert_eq(player.placement_allowance, 1)
+
+	# After first placement, selection is cleared and board is NOT constructing
+	assert_false(_board.is_constructing())
+	assert_eq(_panel.get_selected_slot(), -1)
+	assert_true(_panel.get_node("%EmptySelection").visible)
+
+	# Clicking board cells without a fresh selection does NOT place anything
+	_click_board(Vector2i(2, 5))
+	await _tree.process_frame
+	assert_null(_engine.get_tile(Vector2i(2, 5)))
+	assert_eq(player.placement_allowance, 1)
+
+	# Make a fresh explicit selection: slot 1 (was road_curve, now at index 1 due to compaction)
+	_click_control(_panel.get_slot_button(1))
+	await _tree.process_frame
+	assert_true(_board.is_constructing())
+	assert_eq(_panel.get_selected_slot(), 1)
+	var captured_rev: int = _board._selected_reserve_revision
+
+	# Simulate a concurrent/external reserve mutation (increments revision)
+	player.reserve_revision += 1
+
+	# Now trying to place with stale revision is rejected
+	_click_board(Vector2i(2, 5))
+	await _tree.process_frame
+	assert_null(_engine.get_tile(Vector2i(2, 5)))
+	assert_eq(player.placement_allowance, 1)
+
+	# Reselect slot to refresh revision to valid state
+	_click_control(_panel.get_slot_button(1))
+	await _tree.process_frame
+	assert_true(_board.is_constructing())
+	assert_ne(_board._selected_reserve_revision, captured_rev)
+
+	# Now place second tile successfully
+	_click_board(Vector2i(2, 5))
+	await _tree.process_frame
+	assert_not_null(_engine.get_tile(Vector2i(2, 5)))
+	assert_eq(player.placement_allowance, 0)
+	assert_false(_board.is_constructing())
+	assert_eq(_panel.get_selected_slot(), -1)
+
+
+func test_end_to_end_playable_match_loop() -> void:
+	await _tree.process_frame
+	# Turn 1: Player 1 in Acquisition phase
+	assert_true(_screen._acquisition.visible)
+	assert_eq(_engine.get_active_player_id(), 1)
+	assert_eq(_engine.get_player_reserve(1).size(), 0)
+
+	# Click the first offer button in Acquisition modal
+	var offer_button_0: Button = _screen._acquisition._offers.get_child(0).get_child(0).get_child(1)
+	_click_control(offer_button_0)
+	await _tree.process_frame
+
+	# Acquisition resolved, phase transitioned to ACTIONS!
+	assert_false(_screen._acquisition.visible)
+	assert_eq(_engine.get_turn_phase(), MatchController.TurnPhase.ACTIONS)
+	assert_eq(_engine.get_player_reserve(1).size(), 1)
+	assert_eq(_panel.get_node("%Title").text, "Réserve (1/6)")
+
+	# Click the newly acquired tile in reserve (slot 0)
+	var acquired_slot: Button = _panel.get_slot_button(0)
+	_click_control(acquired_slot)
+	await _tree.process_frame
+	assert_eq(_panel.get_selected_slot(), 0)
+	assert_true(_board.is_constructing())
+
+	# End turn explicitly without placing (keeping tile in reserve)
+	_click_control(_end_turn)
+	await _tree.process_frame
+
+	# Turn 2: Player 2 now active in Acquisition phase!
+	assert_eq(_engine.get_active_player_id(), 2)
+	assert_true(_screen._acquisition.visible)
+	# Player 2's reserve is empty
+	assert_eq(_panel.get_node("%Title").text, "Réserve (0/6)")
+	assert_true(_panel.get_slot_button(0).disabled)
+
+	# Fill Player 2's reserve to capacity (6 tiles) to test replacement modal in UI
+	var p2: PlayerState = _engine._players[2]
+	for def: StringName in [&"house", &"house", &"house", &"house", &"house", &"house"]:
+		p2.add_to_reserve(def, 6)
+	_screen._refresh()
+	await _tree.process_frame
+
+	# Now Player 2 clicks an offer with a full reserve -> ReplacementModal opens!
+	var offer_btn_p2: Button = _screen._acquisition._offers.get_child(0).get_child(0).get_child(1)
+	_click_control(offer_btn_p2)
+	await _tree.process_frame
+	assert_true(_screen._replacement.visible)
+	assert_false(_screen._acquisition.visible)
+
+	# Cancel replacement modal -> returns to AcquisitionModal with same proposals
+	_click_control(_screen._replacement._cancel)
+	await _tree.process_frame
+	assert_true(_screen._acquisition.visible)
+	assert_false(_screen._replacement.visible)
+
+	# Now Player 2 skips acquisition
+	var skip_btn: Button = _screen._acquisition.get_node("%Skip")
+	_click_control(skip_btn)
+	await _tree.process_frame
+
+	# Player 2 in ACTIONS phase, ends turn
+	assert_eq(_engine.get_turn_phase(), MatchController.TurnPhase.ACTIONS)
+	_click_control(_end_turn)
+	await _tree.process_frame
+
+	# Round 2, Player 1 turn again!
+	assert_eq(_engine.get_active_player_id(), 1)
+	assert_eq(_engine.get_round_number(), 2)
+	# Player 1's banked tile is still there (1/6)
+	assert_eq(_engine.get_player_reserve(1).size(), 1)
+
+
 func _advance_five_rounds(both_build: bool) -> void:
 	var gold: Array[int] = [1, 3, 6, 10, 15]
 	for round_index: int in range(5):
@@ -317,21 +436,30 @@ func _advance_five_rounds(both_build: bool) -> void:
 		assert_eq(_engine.get_round_number(), round_index + 1)
 		assert_eq(_engine.get_player(1).gold, gold[round_index] if both_build else round_index + 1)
 		if both_build:
-			_click_control(_selection)
+			var slot_house_p1: int = _find_slot_for_def(1, &"house")
+			assert_true(slot_house_p1 >= 0)
+			_click_control(_panel.get_slot_button(slot_house_p1))
+			await _tree.process_frame
 			_click_board(Vector2i(round_index + 1, 5))
 			await _tree.process_frame
-			assert_true(_selection.disabled)
 		_click_control(_end_turn)
 		await _tree.process_frame
 		assert_eq(_engine.get_active_player_id(), 2)
 		assert_eq(_engine.get_player(2).gold, gold[round_index])
 		await _prepare_construction_fixture()
-		_click_control(_selection)
+		var slot_house_p2: int = _find_slot_for_def(2, &"house")
+		assert_true(slot_house_p2 >= 0)
+		_click_control(_panel.get_slot_button(slot_house_p2))
+		await _tree.process_frame
 		_click_board(Vector2i(10 - round_index, 5))
 		await _tree.process_frame
-		assert_true(_selection.disabled)
 		_click_control(_end_turn)
 		await _tree.process_frame
+
+
+func _find_slot_for_def(player_id: int, def_id: StringName) -> int:
+	var reserve: Array[StringName] = _engine.get_player_reserve(player_id)
+	return reserve.find(def_id)
 
 
 func _assert_hud(round_number: int, turn: String, p1_gold: int, p2_gold: int) -> void:
@@ -353,7 +481,6 @@ func _assert_victory(winner: int, p1_gold: int, p2_gold: int, p1_tiles: int, p2_
 	assert_eq(_engine.get_winner_id(), winner)
 	assert_eq(_engine.get_player_tiles(1).size(), p1_tiles)
 	assert_eq(_engine.get_player_tiles(2).size(), p2_tiles)
-	assert_true(_selection.disabled)
 	assert_true(_end_turn.disabled)
 	var card: String = "%PlayerOne" if winner == 1 else "%PlayerTwo"
 	var progress: ProgressBar = _hud.get_node(card + "/Content/Progress")
@@ -370,7 +497,6 @@ func _assert_restart(old_turn: int) -> void:
 	assert_eq(_engine.get_tile(Vector2i(0, 5)).owner_id, 1)
 	assert_eq(_engine.get_tile(Vector2i(11, 5)).owner_id, 2)
 	assert_false(_modal.visible)
-	assert_true(_selection.disabled)
 	assert_true(_end_turn.disabled)
 	assert_false(_board.is_constructing())
 
@@ -401,11 +527,10 @@ func _prepare_construction_fixture() -> void:
 	if _engine.get_state() != MatchController.State.PLAYER_TURN \
 			or _engine.get_turn_phase() != MatchController.TurnPhase.ACQUISITION:
 		return
-	# Existing construction regressions use a fixed stock so they can play exact road sequences.
 	var pid: int = _engine.get_active_player_id()
 	var player: PlayerState = _engine._players[pid]
 	for def_id: StringName in [&"house", &"straight_road", &"road_curve", &"road_end"]:
-		if def_id not in player.reserve:
+		if def_id not in player.reserve and player.reserve.size() < _engine.get_reserve_capacity():
 			player.add_to_reserve(def_id, _engine.get_reserve_capacity())
 	await _tree.process_frame
 	_click_control(_screen._acquisition.get_node("%Skip"))

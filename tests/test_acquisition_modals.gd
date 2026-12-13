@@ -195,7 +195,7 @@ func test_modal_isolation_restart_and_stale_commands() -> void:
 	await _settle()
 	var viewport: BoardViewport = _screen._viewport
 	var end_turn: Button = _screen._construction.get_node("%EndTurn")
-	var construction: Button = _screen._construction.get_node("%Selection")
+	var slot_button: Button = _screen._construction.get_slot_button(0)
 	var camera: CameraController = viewport.get_node("Viewport/Camera")
 	var turn: int = _engine.get_turn_id()
 	var camera_start: Vector2 = camera.position
@@ -208,7 +208,7 @@ func test_modal_isolation_restart_and_stale_commands() -> void:
 	assert_eq(camera.position, camera_start)
 	_click_at(viewport.get_global_rect().position + Vector2(50, 50))
 	_click(end_turn)
-	_click(construction)
+	_click(slot_button)
 	_key(&"ui_cancel")
 	assert_true(_acquisition.visible)
 	assert_false(viewport.get_board_view().is_constructing())
@@ -244,7 +244,7 @@ func test_modal_isolation_restart_and_stale_commands() -> void:
 	await _settle()
 	assert_eq(_engine.get_turn_phase(), MatchController.TurnPhase.ACTIONS)
 	assert_false(end_turn.disabled)
-	assert_true(construction.disabled)
+	assert_true(slot_button.disabled)
 	assert_true(viewport._propagate_input_event(InputEventMouseMotion.new()))
 	_click(end_turn)
 	await _settle()

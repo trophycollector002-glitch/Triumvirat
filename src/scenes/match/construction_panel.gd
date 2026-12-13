@@ -1,93 +1,146 @@
 class_name ConstructionPanel
 extends PanelContainer
 
-signal selection_requested(building_id: StringName)
-signal catalog_entry_requested(building_id: StringName)
+signal slot_selected(slot_index: int)
 signal end_turn_requested
 signal quit_requested
+signal selection_requested(building_id: StringName)
+signal catalog_entry_requested(building_id: StringName)
 
-var _building_id: StringName
-var _definitions: Dictionary[StringName, TileDefinition] = {}
-var _catalog_buttons: Dictionary[StringName, Button] = {}
+var _reserve_definitions: Array[TileDefinition] = []
+var _capacity: int = 6
+var _selected_slot: int = -1
+var _allowance: int = 1
+var _is_active_turn: bool = false
+var _is_acquiring: bool = false
+var _slot_buttons: Array[Button] = []
 
-@onready var _catalog_list: VBoxContainer = %Catalog
-@onready var _portrait: TextureRect = %Portrait
-@onready var _building_name: Label = %BuildingName
-@onready var _production: Label = %Production
-@onready var _cost: Label = %Cost
-@onready var _selection: Button = %Selection
+var _style_empty: StyleBoxFlat
+var _style_occupied: StyleBoxFlat
+var _style_hover: StyleBoxFlat
+var _style_selected: StyleBoxFlat
+
+@onready var _title: Label = %Title
+@onready var _phase_label: Label = %PhaseLabel
+@onready var _grid: GridContainer = %ReserveGrid
+@onready var _selected_tile_info: TileInformation = %SelectedTileInfo
+@onready var _empty_selection: VBoxContainer = %EmptySelection
+@onready var _empty_title: Label = %EmptyTitle
+@onready var _empty_hint: Label = %EmptyHint
+@onready var _help: Label = %Help
+@onready var _feedback: Label = %Feedback
 @onready var _end_turn: Button = %EndTurn
 @onready var _quit_button: Button = %QuitButton
-@onready var _feedback: Label = %Feedback
+
+
+func _init() -> void:
+	_style_empty = StyleBoxFlat.new()
+	_style_empty.bg_color = Color(0.12, 0.10, 0.09, 0.5)
+	_style_empty.border_color = Color(0.28, 0.23, 0.18, 0.5)
+	_style_empty.set_border_width_all(1)
+	_style_empty.set_corner_radius_all(4)
+	_style_empty.set_content_margin_all(4)
+
+	_style_occupied = StyleBoxFlat.new()
+	_style_occupied.bg_color = Color(0.1882, 0.1569, 0.1333, 1.0)
+	_style_occupied.border_color = Color(0.3647, 0.2980, 0.2314, 1.0)
+	_style_occupied.set_border_width_all(1)
+	_style_occupied.set_corner_radius_all(4)
+	_style_occupied.set_content_margin_all(4)
+
+	_style_hover = StyleBoxFlat.new()
+	_style_hover.bg_color = Color(0.25, 0.21, 0.17, 1.0)
+	_style_hover.border_color = Color(0.55, 0.46, 0.36, 1.0)
+	_style_hover.set_border_width_all(1)
+	_style_hover.set_corner_radius_all(4)
+	_style_hover.set_content_margin_all(4)
+
+	_style_selected = StyleBoxFlat.new()
+	_style_selected.bg_color = Color(0.26, 0.23, 0.17, 1.0)
+	_style_selected.border_color = Color("#b7ed83")
+	_style_selected.set_border_width_all(2)
+	_style_selected.set_corner_radius_all(4)
+	_style_selected.set_content_margin_all(4)
 
 
 func _ready() -> void:
-	_selection.pressed.connect(func() -> void: selection_requested.emit(_building_id))
 	_end_turn.pressed.connect(func() -> void: end_turn_requested.emit())
 	_quit_button.pressed.connect(func() -> void: quit_requested.emit())
+	_rebuild_grid_if_needed()
+	_update_display()
 
 
-func show_catalog(definitions: Array[TileDefinition]) -> void:
-	var group := ButtonGroup.new()
-	for definition: TileDefinition in definitions:
-		var id: StringName = definition.id
-		var button := Button.new()
-		button.text = "%s\n%s" % [definition.display_name, _production_text(definition)]
-		button.icon = load(definition.texture_path) as Texture2D
-		button.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		button.custom_minimum_size.y = 56
-		button.add_theme_constant_override(&"icon_max_width", 48)
-		button.add_theme_constant_override(&"h_separation", 12)
-		button.add_theme_font_size_override(&"font_size", 17)
-		button.toggle_mode = true
-		button.button_group = group
-		button.pressed.connect(func() -> void: catalog_entry_requested.emit(id))
-		_catalog_list.add_child(button)
-		_definitions[id] = definition
-		_catalog_buttons[id] = button
+func update_reserve(definitions: Array[TileDefinition], capacity: int, allowance: int,
+		can_act: bool, is_acquiring: bool = false) -> void:
+	_reserve_definitions = definitions
+	_capacity = capacity
+	_allowance = allowance
+	_is_active_turn = can_act
+	_is_acquiring = is_acquiring
+
+	if _selected_slot >= definitions.size():
+		_selected_slot = -1
+
+	_rebuild_grid_if_needed()
+	_update_display()
 
 
-func show_building(id: StringName) -> void:
-	if _building_id != id and _catalog_buttons.has(_building_id):
-		_catalog_buttons[_building_id].set_pressed_no_signal(false)
-	_building_id = id
-	var definition: TileDefinition = _definitions[id]
-	var button: Button = _catalog_buttons[id]
-	button.set_pressed_no_signal(true)
-	_portrait.texture = button.icon
-	_building_name.text = definition.display_name
-	_production.text = _production_text(definition)
-	_cost.text = "Coût  Gratuit" if definition.placement_cost == 0 else "Coût  %d or" % definition.placement_cost
+func select_slot(index: int) -> bool:
+	if index < 0 or index >= _reserve_definitions.size():
+		return false
+	_selected_slot = index
+	_feedback.text = ""
+	_update_display()
+	slot_selected.emit(index)
+	return true
+
+
+func clear_selection() -> void:
+	_selected_slot = -1
+	_update_display()
+
+
+func get_selected_slot() -> int:
+	return _selected_slot
 
 
 func get_building_id() -> StringName:
-	return _building_id
+	if _selected_slot >= 0 and _selected_slot < _reserve_definitions.size():
+		return _reserve_definitions[_selected_slot].id
+	return &""
+
+
+func get_selected_definition() -> TileDefinition:
+	if _selected_slot >= 0 and _selected_slot < _reserve_definitions.size():
+		return _reserve_definitions[_selected_slot]
+	return null
+
+
+func get_slot_button(index: int) -> Button:
+	if index >= 0 and index < _slot_buttons.size():
+		return _slot_buttons[index]
+	return null
+
+
+func get_slot_count() -> int:
+	return _slot_buttons.size()
 
 
 func show_turn(playing: bool, selected: bool, available: bool) -> void:
-	for button: Button in _catalog_buttons.values():
-		button.disabled = not playing
-	_selection.disabled = not available
-	_selection.set_pressed_no_signal(selected)
-	_selection.text = "Annuler la construction" if selected else "Construire"
-	_end_turn.disabled = not playing
-	_quit_button.disabled = not playing
+	_is_active_turn = playing and not _is_acquiring
+	if not selected and _selected_slot != -1 and _allowance > 0:
+		# Selection was cancelled externally (e.g. board cancel)
+		_selected_slot = -1
+	_update_display()
 
 
 func show_placement_result(_cell: Vector2i, accepted: bool) -> void:
-	_feedback.text = "Tuile placée." if accepted else "Placement impossible sur cette case."
+	_feedback.text = tr(&"PLACEMENT_SUCCESS") if accepted else tr(&"PLACEMENT_INVALID")
 	_feedback.modulate = Color("#d9cbaa") if accepted else Color("#ffb59c")
 
 
 func clear_feedback() -> void:
 	_feedback.text = ""
-
-
-static func _production_text(definition: TileDefinition) -> String:
-	if definition.base_gold_production == 0:
-		return "Aucune production"
-	return "Production  +%d or / tour" % definition.base_gold_production
 
 
 func is_end_turn_double_click(event: InputEvent) -> bool:
@@ -97,3 +150,125 @@ func is_end_turn_double_click(event: InputEvent) -> bool:
 		return false
 	var local_event := _end_turn.make_input_local(event) as InputEventMouseButton
 	return Rect2(Vector2.ZERO, _end_turn.size).has_point(local_event.position)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		_update_display()
+
+
+func _rebuild_grid_if_needed() -> void:
+	if not is_node_ready():
+		return
+	var needed: int = maxi(_capacity, 1)
+	if _slot_buttons.size() == needed:
+		return
+	for button: Button in _slot_buttons:
+		_grid.remove_child(button)
+		button.queue_free()
+	_slot_buttons.clear()
+
+	var group := ButtonGroup.new()
+	for index: int in range(needed):
+		var button := Button.new()
+		button.custom_minimum_size = Vector2(100, 76)
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.toggle_mode = true
+		button.button_group = group
+		button.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		button.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
+		button.add_theme_constant_override(&"icon_max_width", 50)
+		button.add_theme_font_size_override(&"font_size", 14)
+		button.pressed.connect(_on_slot_button_pressed.bind(index))
+		_grid.add_child(button)
+		_slot_buttons.append(button)
+
+
+func _on_slot_button_pressed(index: int) -> void:
+	if not _is_active_turn or index < 0 or index >= _reserve_definitions.size():
+		return
+	select_slot(index)
+
+
+func _update_display() -> void:
+	if not is_node_ready():
+		return
+
+	_title.text = tr(&"RESERVE_TITLE").format({"count": _reserve_definitions.size(), "capacity": _capacity})
+	if _is_acquiring:
+		_phase_label.text = tr(&"PHASE_ACQUISITION")
+	else:
+		_phase_label.text = tr(&"PHASE_ACTIONS")
+
+	for i: int in range(_slot_buttons.size()):
+		var button: Button = _slot_buttons[i]
+		if i < _reserve_definitions.size():
+			var def: TileDefinition = _reserve_definitions[i]
+			button.icon = load(def.texture_path) as Texture2D
+			button.text = ""
+			button.disabled = not _is_active_turn
+			var is_selected: bool = (i == _selected_slot)
+			button.set_pressed_no_signal(is_selected)
+			_apply_slot_style(button, true, is_selected)
+		else:
+			button.icon = null
+			button.text = "%s\n%s" % [tr(&"RESERVE_SLOT").format({"slot": i + 1}), tr(&"RESERVE_SLOT_EMPTY")]
+			button.disabled = true
+			button.set_pressed_no_signal(false)
+			_apply_slot_style(button, false, false)
+
+	if _selected_slot >= 0 and _selected_slot < _reserve_definitions.size():
+		var def: TileDefinition = _reserve_definitions[_selected_slot]
+		_empty_selection.hide()
+		_selected_tile_info.show()
+		_selected_tile_info.show_tile(def)
+		if _allowance > 0:
+			_help.text = tr(&"PLACEMENT_HELP")
+		else:
+			_help.text = tr(&"PLACEMENT_CONSULTATION_HELP")
+	else:
+		_selected_tile_info.hide()
+		_empty_selection.show()
+		_empty_title.text = tr(&"RESERVE_NO_SELECTION")
+		_empty_hint.text = tr(&"RESERVE_NO_SELECTION_HINT")
+		if _allowance > 0:
+			_help.text = tr(&"RESERVE_NO_SELECTION_HINT")
+		else:
+			_help.text = tr(&"PLACEMENT_CONSULTATION_HELP")
+
+	_end_turn.disabled = not _is_active_turn
+	_end_turn.text = tr(&"BTN_END_TURN")
+	_quit_button.disabled = not _is_active_turn
+	_quit_button.text = tr(&"BTN_QUIT_GAME")
+
+
+func _apply_slot_style(button: Button, is_occupied: bool, is_selected: bool) -> void:
+	if not is_occupied:
+		button.add_theme_stylebox_override(&"normal", _style_empty)
+		button.add_theme_stylebox_override(&"disabled", _style_empty)
+		button.add_theme_stylebox_override(&"hover", _style_empty)
+		button.add_theme_stylebox_override(&"pressed", _style_empty)
+	elif is_selected:
+		button.add_theme_stylebox_override(&"normal", _style_selected)
+		button.add_theme_stylebox_override(&"hover", _style_selected)
+		button.add_theme_stylebox_override(&"pressed", _style_selected)
+		button.add_theme_stylebox_override(&"disabled", _style_selected)
+	else:
+		button.add_theme_stylebox_override(&"normal", _style_occupied)
+		button.add_theme_stylebox_override(&"hover", _style_hover)
+		button.add_theme_stylebox_override(&"pressed", _style_selected)
+		button.add_theme_stylebox_override(&"disabled", _style_occupied)
+
+
+# --- Legacy Compatibility Methods ---
+
+func show_catalog(_definitions: Array[TileDefinition]) -> void:
+	pass
+
+
+func show_building(id: StringName) -> void:
+	for i: int in range(_reserve_definitions.size()):
+		if _reserve_definitions[i].id == id:
+			select_slot(i)
+			return

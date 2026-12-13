@@ -7,12 +7,12 @@ This document provides a concise operational status of the **Triumvirat** projec
 ## 1. Project Snapshot
 
 - **Current Iteration**: `I03 — Standard Tile Acquisition and Personal Reserve`
-- **Project State**: Active prototype development (Iteration I03 interface implementation)
-- **Current Version**: `0.2.0` (Four-Edge Tile Connectivity milestone; preserved until I03 implementation complete)
-- **Playable Build**: **Available** (`build/windows/Triumvirat.exe`, standalone `0.2.0` clean release build matching tag `v0.2.0`, intentionally preserved pending I03-P04 UI integration).
-- **Last Implemented Task**: `[I03-P03] Acquisition and replacement interfaces with localization foundation`
-- **Current Review Status**: I03-P02 received conditional approval on [CI run 49127498453](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49127498453). I03-P03 includes the review corrections and is ready for Product Owner review.
-- **Next Planned Task**: `[I03-P04] Reserve interface and playable integration` after Product Owner approval.
+- **Project State**: Active prototype development (Iteration I03 gameplay integration completed, playable candidate ready)
+- **Current Version**: `0.3.0` (Standard Tile Acquisition & Personal Reserve playable candidate)
+- **Playable Build**: **Available** (`build/windows/Triumvirat.exe`, standalone `0.3.0` playable candidate with verified provenance manifest and smoke test, awaiting Product Owner approval).
+- **Last Implemented Task**: `[I03-P04] Reserve interface and playable integration`
+- **Current Review Status**: I03-P03 technically reviewed and approved on remote CI run [49129350052](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49129350052). I03-P04 implemented, verified with 75 GDScript tests (2,080 assertions), 12 Python asset tests, Full HD visual review captures, unified validation suite 7/7 passed, and standalone Windows candidate v0.3.0 built.
+- **Next Planned Task**: `[I03-REL01] Iteration validation, closure and v0.3.0 release versioning` after Product Owner sign-off.
 - **Known Blockers**: None
 
 ---
@@ -137,16 +137,19 @@ This document provides a concise operational status of the **Triumvirat** projec
   - Adapted existing presentation test suites to the new domain contract. All 65 tests (1,713 assertions) pass.
   - Preserved canonical Windows executable at v0.2.0 pending I03-P04 UI integration.
 
-- **Acquisition, Replacement and Localization (I03-P03, Implemented)**
-  The production match opens acquisition automatically. The reusable tile presentation shows the existing artwork and four localized tile descriptions. Full reserves use an explicit discard-and-confirm flow with cancellation back to the same proposals. Placement commands require the turn token and captured reserve revision, including through the transitional catalog adapter. Authorized diagnostics and the hypothetical topology query serve placement and drafting respectively. The French and English modals were inspected from Full HD GPU captures. Unified validation passed all seven steps, with 73 GDScript tests (2,140 assertions) and 12 Python asset tests. The isolated Windows smoke export includes both translations. The legacy construction panel remains limited to owned definitions. The canonical executable remains the approved v0.2.0. Review I03-P03 from the Godot project.
+- **Acquisition, Replacement and Localization (I03-P03, Reviewed & Approved)**:
+  The production match opens acquisition automatically. The reusable tile presentation shows the existing artwork and four localized tile descriptions. Full reserves use an explicit discard-and-confirm flow with cancellation back to the same proposals. Placement commands require the turn token and captured reserve revision, including through the transitional catalog adapter. Authorized diagnostics and the hypothetical topology query serve placement and drafting respectively. The French and English modals were inspected from Full HD GPU captures. Unified validation passed all seven steps, with 73 GDScript tests (2,140 assertions) and 12 Python asset tests. Remote CI run [#49129350052](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49129350052) verified. Product Owner approval confirmed.
+
+- **Reserve Interface & Playable Integration (I03-P04, Implemented & Verified)**:
+  Completed personal reserve integration into `MatchScreen`. Replaced the legacy open catalog and redundant Build toggle button in `ConstructionPanel` with a 2 × 3 personal reserve grid and localized occupancy counter (`Réserve (X/6)`). Clicking an occupied slot immediately activates placement mode (if allowance > 0) with board highlights and preview diagnostics, while selecting another slot immediately switches the candidate (D067). When allowance is exhausted, slots remain selectable for tile inspection in `TileInformation` without board highlights (D066). Right-click and `Escape` cancel placement mode and clear selection. BoardView was migrated to authoritative exact-slot placement (`select_reserve_slot`, `try_place_from_reserve`) with stale selection rejection and compaction safety. Full translations for reserve states, phase labels, actions, and placement feedback provided in French and English. Full HD (1920 × 1080) visual review captures generated across 6 representative states in French and English. All 75 GDScript tests (2,080 assertions) and 12 Python asset tests pass. 53 of 55 acceptance criteria verified. Standalone Windows candidate executable built at `build/windows/Triumvirat.exe` with verified provenance manifest recording version `0.3.0`.
 
 ### Active Iteration Backlog (I03)
 | Task ID | Description | Status |
 | :--- | :--- | :--- |
 | `I03-P01` | Standard tile acquisition & personal reserve specifications | **Reviewed & Approved** |
-| `I03-P02` | Acquisition & reserve domain engine | **Reviewed with corrections integrated** |
-| `I03-P03` | Acquisition & replacement interfaces (with i18n foundation) | **Implemented, pending owner review** |
-| `I03-P04` | Reserve interface & playable integration | Planned |
+| `I03-P02` | Acquisition & reserve domain engine | **Reviewed & Approved** |
+| `I03-P03` | Acquisition & replacement interfaces (with i18n foundation) | **Reviewed & Approved** |
+| `I03-P04` | Reserve interface & playable integration | **Implemented, pending owner review** |
 | `I03-REL01` | Iteration validation, closure and v0.3.0 release versioning | Planned |
 
 ---

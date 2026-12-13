@@ -19,7 +19,8 @@ var _match: MatchController
 var _player_one_house: TileInstance
 var _refresh_pending: bool = false
 var _textures: Dictionary[StringName, Texture2D] = {}
-var _selected_id: StringName
+var _selected_slot_index: int = -1
+var _selected_id: StringName = &""
 var _selected_player_id: int = 0
 var _selected_turn_id: int = 0
 var _selected_reserve_revision: int = -1
@@ -46,34 +47,84 @@ func get_board_pixel_size() -> Vector2i:
 	return _match.get_board_size() * CELL_SIZE if _match != null else Vector2i.ZERO
 
 
-func can_select_building(definition_id: StringName) -> bool:
-	return (
-		_match != null and _match.get_state() == MatchController.State.PLAYER_TURN
-		and _match.get_turn_phase() == MatchController.TurnPhase.ACTIONS
-		and _match.get_player(_match.get_active_player_id()).placement_allowance > 0
-		and definition_id in _match.get_player_reserve(_match.get_active_player_id())
-		and _get_texture(definition_id) != null
-	)
-
-
-func select_building(definition_id: StringName) -> bool:
-	if not can_select_building(definition_id):
+func can_select_reserve_slot(slot_index: int) -> bool:
+	if _match == null:
 		return false
+	if _match.get_state() != MatchController.State.PLAYER_TURN:
+		return false
+	if _match.get_turn_phase() != MatchController.TurnPhase.ACTIONS:
+		return false
+	var pid: int = _match.get_active_player_id()
+	var player: PlayerState = _match.get_player(pid)
+	if player == null or player.placement_allowance <= 0:
+		return false
+	if slot_index < 0 or slot_index >= player.reserve.size():
+		return false
+	var def_id: StringName = player.reserve[slot_index]
+	return _get_texture(def_id) != null
+
+
+func select_reserve_slot(slot_index: int) -> bool:
+	if not can_select_reserve_slot(slot_index):
+		return false
+	var pid: int = _match.get_active_player_id()
+	var player: PlayerState = _match.get_player(pid)
 	if not is_constructing():
 		_preview_cell = NO_CELL
-	_selected_id = definition_id
-	_selected_player_id = _match.get_active_player_id()
+	_selected_slot_index = slot_index
+	_selected_player_id = pid
 	_selected_turn_id = _match.get_turn_id()
-	_selected_reserve_revision = _match.get_reserve_revision(_selected_player_id)
+	_selected_reserve_revision = player.reserve_revision
+	_selected_id = player.reserve[slot_index]
 	_refresh_eligibility()
 	construction_selection_changed.emit()
 	return true
 
 
+func get_selected_slot() -> int:
+	return _selected_slot_index
+
+
+func get_selected_building_id() -> StringName:
+	return _selected_id
+
+
+## Compatibility facade delegating to reserve-slot selection.
+func can_select_building(definition_id: StringName) -> bool:
+	if _match == null:
+		return false
+	var pid: int = _match.get_active_player_id()
+	var player: PlayerState = _match.get_player(pid)
+	if player == null:
+		return false
+	var slot: int = player.reserve.find(definition_id)
+	if slot == -1:
+		return false
+	return can_select_reserve_slot(slot)
+
+
+## Compatibility facade delegating to reserve-slot selection.
+func select_building(definition_id: StringName) -> bool:
+	if _match == null:
+		return false
+	var pid: int = _match.get_active_player_id()
+	var player: PlayerState = _match.get_player(pid)
+	if player == null:
+		return false
+	var slot: int = player.reserve.find(definition_id)
+	if slot == -1:
+		return false
+	return select_reserve_slot(slot)
+
+
 func cancel_construction() -> void:
-	if _selected_id == &"":
+	if _selected_slot_index == -1 and _selected_id == &"":
 		return
+	_selected_slot_index = -1
 	_selected_id = &""
+	_selected_player_id = 0
+	_selected_turn_id = 0
+	_selected_reserve_revision = -1
 	_eligible.clear()
 	_preview_cell = NO_CELL
 	_preview_diagnostics = null
@@ -83,11 +134,15 @@ func cancel_construction() -> void:
 
 func is_constructing() -> bool:
 	return (
-		_selected_id != &"" and _match != null
+		_selected_slot_index >= 0
+		and _selected_id != &""
+		and _match != null
 		and _selected_turn_id == _match.get_turn_id()
+		and _selected_player_id == _match.get_active_player_id()
 		and _selected_reserve_revision == _match.get_reserve_revision(_selected_player_id)
 		and _match.get_turn_phase() == MatchController.TurnPhase.ACTIONS
 		and _match.get_state() == MatchController.State.PLAYER_TURN
+		and _match.get_player(_selected_player_id).placement_allowance > 0
 	)
 
 
@@ -116,8 +171,11 @@ func confirm_placement(viewport_position: Vector2) -> bool:
 	if cell == NO_CELL:
 		return false
 	update_preview(viewport_position)
-	var accepted: bool = _match.try_place_tile(_selected_player_id, _selected_turn_id, cell, _selected_id,
-		_selected_reserve_revision)
+	var target_slot: int = _selected_slot_index
+	var target_rev: int = _selected_reserve_revision
+	var target_id: StringName = _selected_id
+	var accepted: bool = _match.try_place_from_reserve(
+		_selected_player_id, _selected_turn_id, cell, target_slot, target_rev, target_id)
 	if accepted:
 		cancel_construction()
 	placement_result.emit(cell, accepted)
@@ -132,7 +190,7 @@ func _queue_refresh() -> void:
 
 func _refresh() -> void:
 	_refresh_pending = false
-	if not is_constructing() or not can_select_building(_selected_id):
+	if not is_constructing() or not can_select_reserve_slot(_selected_slot_index):
 		cancel_construction()
 	else:
 		_refresh_eligibility()
@@ -152,11 +210,16 @@ func _refresh() -> void:
 
 func _refresh_eligibility() -> void:
 	_eligible.clear()
+	if not is_constructing():
+		_preview_diagnostics = null
+		queue_redraw()
+		return
 	var size: Vector2i = _match.get_board_size()
 	for y: int in range(size.y):
 		for x: int in range(size.x):
 			var cell := Vector2i(x, y)
-			if _match.can_place_tile(_selected_player_id, _selected_turn_id, cell, _selected_id):
+			if _match.can_place_from_reserve(_selected_player_id, _selected_turn_id, cell,
+					_selected_slot_index, _selected_reserve_revision, _selected_id):
 				_eligible[cell] = true
 	_refresh_preview_diagnostics()
 	queue_redraw()
@@ -165,8 +228,9 @@ func _refresh_eligibility() -> void:
 func _refresh_preview_diagnostics() -> void:
 	_preview_diagnostics = null
 	if is_constructing() and _preview_cell != NO_CELL:
-		_preview_diagnostics = _match.get_placement_diagnostics(
-			_selected_player_id, _selected_turn_id, _preview_cell, _selected_id)
+		_preview_diagnostics = _match.get_placement_diagnostics_from_reserve(
+			_selected_player_id, _selected_turn_id, _preview_cell,
+			_selected_slot_index, _selected_reserve_revision, _selected_id)
 
 
 func _get_texture(definition_id: StringName) -> Texture2D:

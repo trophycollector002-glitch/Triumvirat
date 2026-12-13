@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Personal Reserve Interface & Playable Integration (I03-P04)**:
+  - Replaced legacy unlimited construction catalog and redundant `Construire` toggle button with a 2 × 3 personal reserve grid and occupancy counter (`Réserve (X/6)`) in `ConstructionPanel`.
+  - Implemented direct placement activation upon clicking an occupied reserve slot when placement allowance remains available (D067).
+  - Implemented immediate candidate switching when clicking another occupied slot.
+  - Implemented consultation mode after placement allowance exhaustion (allowance = 0), allowing inspection of owned tiles without board highlights (D066).
+  - Migrated `BoardView` to authoritative reserve-slot placement (`select_reserve_slot`, `try_place_from_reserve`), enforcing exact slot identity, reserve revision verification, and array compaction safety.
+  - Integrated `TileInformation` into the sidebar card with localized empty-selection guidance state when no slot is active.
+  - Extended CSV localization with French and English strings for reserve occupancy, empty slots, phase labels, turn controls, and placement feedback.
+  - Built standalone Windows playable candidate `v0.3.0` at `build/windows/Triumvirat.exe` with verified provenance manifest, passing smoke test, and Full HD visual review captures.
+  - Added automated tests for reserve presentation, exact slot identity, duplicate definitions, allowance exhaustion, and end-to-end match loop (75 GDScript tests, 2,080 assertions, 12 Python asset tests, 53 of 55 acceptance criteria verified).
+- **Standard Tile Acquisition & Replacement Modals with Localization (I03-P03)**:
+  - Implemented standard acquisition modal (`AcquisitionModal`) presenting three distinct proposals with real-time compatibility badges (D060, D061, D065).
+  - Implemented dedicated replacement modal (`ReplacementModal`) for full-reserve replacement with discard slot selection and non-rerolling cancellation (D058, D059).
+  - Added native Godot CSV translation foundation (`src/i18n/translations.csv`) supporting French default and English fallback (D063).
+  - Implemented strict modal input isolation blocking underlying board clicks and camera navigation during modal display.
+  - Remote CI run `49129350052` verified; Product Owner approved.
+- **Acquisition & Reserve Domain Engine (I03-P02)**:
+  - Extended `MatchController` with turn phase tracking (`TurnPhase.ACQUISITION`, `TurnPhase.ACTIONS`).
+  - Extended `PlayerState` with slot-based personal reserve (capacity 6, detached snapshots, compaction semantics, and stale selection protection).
+  - Implemented uniform random sampling without replacement for 3 distinct proposals with injectable `RandomNumberGenerator`.
+  - Implemented conditional anti-blocking guarantee (D039) ensuring at least one placeable tile when the active player has no legal moves.
+  - Remote CI run `49127498453` verified.
+- **Standard Tile Acquisition & Personal Reserve Specifications (I03-P01)**:
+  - Consolidated approved game design decisions `D054` through `D067` in `docs/decisions.md`.
+  - Authored iteration scope, functional specification, technical specification, backlog, and acceptance criteria for Iteration `I03`.
+  - Remote CI run `49122435223` verified; Product Owner approved.
+
 ## [0.2.0] - 2026-12-13
 
 ### Added

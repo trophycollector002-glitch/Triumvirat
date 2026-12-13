@@ -9,9 +9,9 @@ This backlog tracks the foundational gameplay tasks required to deliver the thir
 | Identifier | Description | Status | Reference |
 | :--- | :--- | :--- | :--- |
 | **`I03-P01`** | Standard tile acquisition & personal reserve specifications | **Implemented** | [prompts/I03-P01.md](prompts/I03-P01.md) |
-| **`I03-P02`** | Acquisition & reserve domain engine | **Reviewed with corrections integrated** | [prompts/I03-P02.md](prompts/I03-P02.md) |
-| **`I03-P03`** | Acquisition & replacement interfaces (with i18n foundation) | Planned | — |
-| **`I03-P04`** | Reserve interface & playable integration | Planned | — |
+| **`I03-P02`** | Acquisition & reserve domain engine | **Reviewed and approved** | [prompts/I03-P02.md](prompts/I03-P02.md) |
+| **`I03-P03`** | Acquisition & replacement interfaces (with i18n foundation) | **Reviewed and approved** | [prompts/I03-P03.md](prompts/I03-P03.md) |
+| **`I03-P04`** | Reserve interface & playable integration | **Implemented** | [prompts/I03-P04.md](prompts/I03-P04.md) |
 | **`I03-REL01`** | Iteration validation, closure and v0.3.0 release versioning | Planned | — |
 
 ---
@@ -50,7 +50,7 @@ This backlog tracks the foundational gameplay tasks required to deliver the thir
   - Implement modal input isolation blocking underlying board and HUD clicks.
   - Add component-level integration tests verifying modal flows, compatibility badges, replacement, and localization.
 - **Deliverables**: Acquisition and replacement UI scenes, translation files, and UI tests.
-- **Status**: Implemented and locally verified. Acquisition and replacement are integrated into `MatchScreen`. The previous standalone v0.2.0 is the canonical playable executable.
+- **Status**: Reviewed and approved on remote CI run `49129350052`.
 
 ### I03-P04: Reserve Interface & Playable Integration
 - **Scope**:
@@ -62,7 +62,7 @@ This backlog tracks the foundational gameplay tasks required to deliver the thir
   - Verify complete match flow from initial acquisition through victory, restart, and quit in the production scene.
   - Rebuild and promote the canonical standalone Windows executable (`build/windows/Triumvirat.exe`) with version `0.3.0`.
 - **Deliverables**: Integrated sidebar, updated production scene, regression tests, and playable Windows executable.
-- **Status**: Planned.
+- **Status**: Implemented and locally verified. Canonical playable executable updated to v0.3.0 candidate at `build/windows/Triumvirat.exe`.
 
 ### I03-REL01: Iteration Validation, Closure and v0.3.0 Release Versioning
 - **Scope**:

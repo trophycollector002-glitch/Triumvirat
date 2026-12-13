@@ -2,7 +2,7 @@
 
 This document establishes the authoritative, measurable acceptance criteria for Iteration `I03` (`v0.3.0`). All criteria must be verified through automated tests, visual inspection, or playtesting before milestone completion.
 
-I03-P03 verification recorded **44 complete and 11 pending criteria**. Replacement cancellation, acquisition buttons, explicit turn completion, victory suppression and restart are covered by scene tests that dispatch input through the production match. Full HD evidence covers the acquisition and replacement modals.
+I03-P04 verification recorded **53 complete and 2 pending criteria** (AC-PIPE-11 Remote CI Workflow and AC-PIPE-14 Product Owner Sign-Off remain pending). Direct placement from reserve slots, candidate switching, atomic slot removal, allowance exhaustion consultation, 2x3 reserve grid layout with occupancy counter, redundant Build button removal, Full HD layout integrity, standalone Windows v0.3.0 executable, and complete playable gameplay loop are validated.
 
 ---
 
@@ -50,12 +50,12 @@ I03-P03 verification recorded **44 complete and 11 pending criteria**. Replaceme
 
 ### 3.1 Direct Placement from Reserve
 - [x] **AC-PLACE-01 (Phase Gating)**: Board placement commands submitted during the `ACQUISITION` phase are rejected.
-- [ ] **AC-PLACE-02 (Direct Placement Activation)**: Selecting an occupied reserve slot during the action phase activates placement mode if placement allowance remains $> 0$ ([D067](../../decisions.md#d067-immediate-placement-activation)).
-- [ ] **AC-PLACE-03 (Reserve Slot Switching)**: Selecting a different occupied reserve slot switches the active placement candidate without consuming allowance.
+- [x] **AC-PLACE-02 (Direct Placement Activation)**: Selecting an occupied reserve slot during the action phase activates placement mode if placement allowance remains $> 0$ ([D067](../../decisions.md#d067-immediate-placement-activation)).
+- [x] **AC-PLACE-03 (Reserve Slot Switching)**: Selecting a different occupied reserve slot switches the active placement candidate without consuming allowance.
 - [x] **AC-PLACE-04 (Topology Validation Preserved)**: Placement from reserve strictly enforces friendly territorial adjacency and 4-edge compatibility across all occupied neighbors ([D034](../../decisions.md#d034-strict-edge-matching), [D036](../../decisions.md#d036-compatibility-with-all-neighbors)).
 - [x] **AC-PLACE-05 (Failed Placement Inventory Preservation)**: An invalid or cancelled placement attempt does not remove the tile from the reserve slot or consume placement allowance.
-- [ ] **AC-PLACE-06 (Atomic Successful Placement)**: Confirming placement on a legal cell places the tile on the board, removes the instance from that exact reserve slot, and consumes one placement allowance. The domain is verified. Exact-slot UI confirmation is pending I03-P04.
-- [ ] **AC-PLACE-07 (Reserve Consultation)**: When placement allowance is 0, selecting reserve slots displays tile details in the sidebar without activating placement mode or rendering board highlights ([D066](../../decisions.md#d066-reserve-consultation-after-placement)).
+- [x] **AC-PLACE-06 (Atomic Successful Placement)**: Confirming placement on a legal cell places the tile on the board, removes the instance from that exact reserve slot, and consumes one placement allowance ([D067](../../decisions.md#d067-immediate-placement-activation)).
+- [x] **AC-PLACE-07 (Reserve Consultation)**: When placement allowance is 0, selecting reserve slots displays tile details in the sidebar without activating placement mode or rendering board highlights ([D066](../../decisions.md#d066-reserve-consultation-after-placement)).
 - [x] **AC-PLACE-08 (Removal of Open Catalog Bypass)**: Bypassing the personal reserve to place tiles directly from the catalog in production gameplay is eliminated.
 
 ### 3.2 Turn Lifecycle & Victory
@@ -78,9 +78,9 @@ I03-P03 verification recorded **44 complete and 11 pending criteria**. Replaceme
 - [x] **AC-UI-12 (Modal Input Isolation)**: The acquisition and replacement modals consume all mouse clicks and keyboard shortcuts, preventing clicks from leaking to the board underneath.
 
 ### 4.2 Sidebar & Reserve Grid
-- [ ] **AC-UI-13 (Reserve Grid Layout)**: The sidebar displays a 2 × 3 grid of six reserve slots with an occupancy counter (e.g. `Réserve (3/6)`). Empty slots are visually distinct from occupied slots ([D059](../../decisions.md#d059-fixed-reserve-slots)).
-- [ ] **AC-UI-14 (Tile Details & Redundant Button Removal)**: Selecting a reserve slot displays enlarged illustration, localized name, production, cost, and edge layout in the sidebar. The redundant `Construire` toggle button is removed ([D067](../../decisions.md#d067-immediate-placement-activation)).
-- [ ] **AC-UI-15 (Full HD Layout Integrity)**: The interface renders at 1920 × 1080 without element overlap, clipping, or text truncation. Both modals were inspected in French and English. The complete I03 interface remains to be reviewed after I03-P04.
+- [x] **AC-UI-13 (Reserve Grid Layout)**: The sidebar displays a 2 × 3 grid of six reserve slots with an occupancy counter (e.g. `Réserve (3/6)`). Empty slots are visually distinct from occupied slots ([D059](../../decisions.md#d059-fixed-reserve-slots)).
+- [x] **AC-UI-14 (Tile Details & Redundant Button Removal)**: Selecting a reserve slot displays enlarged illustration, localized name, production, cost, and edge layout in the sidebar. The redundant `Construire` toggle button is removed ([D067](../../decisions.md#d067-immediate-placement-activation)).
+- [x] **AC-UI-15 (Full HD Layout Integrity)**: The interface renders at 1920 × 1080 without element overlap, clipping, or text truncation. Both modals and reserve interface inspected in French and English.
 
 ---
 
@@ -97,6 +97,6 @@ I03-P03 verification recorded **44 complete and 11 pending criteria**. Replaceme
 
 - [x] **AC-PIPE-10 (Unified Automated Validation)**: `tools/validation/validate.ps1 -RequireAll` passes completely with exit code 0.
 - [ ] **AC-PIPE-11 (Remote CI Workflow)**: GitHub Actions validation workflow passes on the resulting release revision.
-- [ ] **AC-PIPE-12 (Standalone Windows Executable v0.3.0)**: `tools/build/build_windows.ps1` produces a standalone executable at `build/windows/Triumvirat.exe` with verified provenance manifest recording version `0.3.0`.
-- [ ] **AC-PIPE-13 (End-to-End Playable Match)**: A complete two-player match is playable from acquisition through victory and restart via the standalone executable.
+- [x] **AC-PIPE-12 (Standalone Windows Executable v0.3.0)**: `tools/build/build_windows.ps1` produces a standalone executable at `build/windows/Triumvirat.exe` with verified provenance manifest recording version `0.3.0`.
+- [x] **AC-PIPE-13 (End-to-End Playable Match)**: A complete two-player match is playable from acquisition through victory and restart via the standalone executable.
 - [ ] **AC-PIPE-14 (Product Owner Sign-Off)**: Product Owner performs hands-on playtest on the standalone executable and approves milestone closure.

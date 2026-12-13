@@ -22,11 +22,10 @@ func _ready() -> void:
 	_board = _viewport.get_board_view()
 	_viewport.bind_match(_match)
 	_match.state_changed.connect(_queue_refresh)
-	_board.construction_selection_changed.connect(_queue_refresh)
-	_board.placement_result.connect(_construction.show_placement_result)
+	_board.construction_selection_changed.connect(_on_board_construction_selection_changed)
+	_board.placement_result.connect(_on_board_placement_result)
 	_board.board_reset.connect(_on_board_reset)
-	_construction.catalog_entry_requested.connect(_on_catalog_entry_requested)
-	_construction.selection_requested.connect(_on_selection_requested)
+	_construction.slot_selected.connect(_on_slot_selected)
 	_construction.end_turn_requested.connect(_on_end_turn_requested)
 	_construction.quit_requested.connect(_on_panel_quit_requested)
 	_acquisition.offer_requested.connect(_on_offer_requested)
@@ -35,8 +34,6 @@ func _ready() -> void:
 	_replacement.cancellation_requested.connect(_on_replacement_cancelled)
 	_victory.restart_requested.connect(_match.restart_match)
 	_victory.quit_requested.connect(_on_quit_requested)
-	_construction.show_catalog(_match.get_all_tile_definitions())
-	_construction.show_building(TileCatalog.HOUSE_ID)
 	_match.initialize_match(MatchConfig.new())
 
 
@@ -58,20 +55,23 @@ func _input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("ui_cancel") and _board.is_constructing():
 		_board.cancel_construction()
+		_construction.clear_selection()
 		get_viewport().set_input_as_handled()
 	elif _construction.is_end_turn_double_click(event):
 		# Suppress the platform's second press before BaseButton handles it.
 		get_viewport().set_input_as_handled()
 
 
-func _on_selection_requested(building_id: StringName) -> void:
+func _on_slot_selected(slot_index: int) -> void:
 	if not _allows_actions():
 		return
 	_construction.clear_feedback()
-	if _board.is_constructing():
-		_board.cancel_construction()
+	var pid: int = _match.get_active_player_id()
+	var player: PlayerState = _match.get_player(pid)
+	if player != null and player.placement_allowance > 0:
+		_board.select_reserve_slot(slot_index)
 	else:
-		_board.select_building(building_id)
+		_board.cancel_construction()
 
 
 func _on_end_turn_requested() -> void:
@@ -79,17 +79,17 @@ func _on_end_turn_requested() -> void:
 		_match.end_turn(_displayed_turn_id)
 
 
-func _on_catalog_entry_requested(building_id: StringName) -> void:
-	if not _allows_actions():
-		_construction.show_building(_construction.get_building_id())
-		return
-	if building_id == _construction.get_building_id():
-		return
-	if _board.is_constructing() and not _board.select_building(building_id):
-		_construction.show_building(_construction.get_building_id())
-		return
-	_construction.show_building(building_id)
-	_construction.clear_feedback()
+func _on_board_placement_result(cell: Vector2i, accepted: bool) -> void:
+	_construction.show_placement_result(cell, accepted)
+	if accepted:
+		_construction.clear_selection()
+
+
+func _on_board_construction_selection_changed() -> void:
+	if not _board.is_constructing():
+		var active_player: PlayerState = _match.get_player(_match.get_active_player_id())
+		if active_player != null and active_player.placement_allowance > 0:
+			_construction.clear_selection()
 	_queue_refresh()
 
 
@@ -164,7 +164,7 @@ func _on_panel_quit_requested() -> void:
 
 
 func _on_board_reset(_house_center: Vector2) -> void:
-	_construction.show_building(TileCatalog.HOUSE_ID)
+	_construction.clear_selection()
 	_construction.clear_feedback()
 	_queue_refresh()
 
@@ -196,25 +196,42 @@ func _refresh() -> void:
 	if turn_changed:
 		_displayed_turn_id = turn_id
 		_construction.clear_feedback()
+		_construction.clear_selection()
+		_board.cancel_construction()
 
 	var player_one: PlayerState = _match.get_player(1)
 	var player_two: PlayerState = _match.get_player(2)
 	var winner_id: int = _match.get_winner_id()
 	var playing: bool = _match.get_state() == MatchController.State.PLAYER_TURN
-	_hud.show_match(_match.get_round_number(), _match.get_active_player_id(),
+	var active_id: int = _match.get_active_player_id()
+	_hud.show_match(_match.get_round_number(), active_id,
 		_match.get_victory_gold_threshold(), player_one, player_two, playing)
+
 	var acquiring: bool = _is_acquiring()
 	_viewport.input_blocked = acquiring
 	$Layout.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED if acquiring or not playing \
 		else Control.FOCUS_BEHAVIOR_INHERITED
+
 	if acquiring and (turn_changed or not (_acquisition.visible or _replacement.visible)):
 		_replacement.hide()
 		_show_acquisition(turn_id)
 	elif not acquiring:
 		_replacement.hide()
 		_acquisition.hide()
-	_construction.show_turn(playing and not acquiring, _board.is_constructing(),
-		_board.can_select_building(_construction.get_building_id()))
+
+	var active_player: PlayerState = _match.get_player(active_id)
+	var reserve_defs: Array[TileDefinition] = []
+	var allowance: int = 0
+	if active_player != null:
+		allowance = active_player.placement_allowance
+		for def_id: StringName in active_player.reserve:
+			var def: TileDefinition = _match.get_tile_definition(def_id)
+			if def != null:
+				reserve_defs.append(def)
+
+	var can_act: bool = playing and not acquiring
+	_construction.update_reserve(reserve_defs, _match.get_reserve_capacity(), allowance, can_act, acquiring)
+
 	if winner_id != 0:
 		_victory.show_winner(_match.get_player(winner_id), _match.get_round_number())
 	else:
