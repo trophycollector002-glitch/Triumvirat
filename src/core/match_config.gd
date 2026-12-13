@@ -9,6 +9,8 @@ var board_height: int = 12
 var starting_gold: int = 0
 var victory_gold_threshold: int = 20
 var max_placements_per_turn: int = 1
+var reserve_capacity: int = 6
+var proposal_count: int = 3
 
 
 func is_valid() -> bool:
@@ -18,6 +20,8 @@ func is_valid() -> bool:
 		and starting_gold >= 0
 		and victory_gold_threshold > 0
 		and max_placements_per_turn > 0
+		and reserve_capacity > 0
+		and proposal_count > 0
 	)
 
 
@@ -34,4 +38,6 @@ func copy() -> MatchConfig:
 	config.starting_gold = starting_gold
 	config.victory_gold_threshold = victory_gold_threshold
 	config.max_placements_per_turn = max_placements_per_turn
+	config.reserve_capacity = reserve_capacity
+	config.proposal_count = proposal_count
 	return config

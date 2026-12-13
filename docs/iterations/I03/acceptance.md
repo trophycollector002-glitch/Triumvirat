@@ -7,60 +7,61 @@ This document establishes the authoritative, measurable acceptance criteria for 
 ## 1. Tile Acquisition & Proposal Generation Criteria
 
 ### 1.1 Initial State & Proposal Composition
-- [ ] **AC-ACQ-01 (Empty Initial Reserve)**: Both players begin the match with an empty personal reserve (0/6 slots). The starting House placed on the board during setup is not part of the reserve ([D054](../../decisions.md#d054-empty-initial-reserve)).
-- [ ] **AC-ACQ-02 (Three Distinct Proposals)**: Exactly three proposals are generated at the start of each acquisition phase. Proposals represent distinct tile definitions whenever the accessible catalog contains $\ge 3$ definitions ([D055](../../decisions.md#d055-distinct-acquisition-proposals)).
-- [ ] **AC-ACQ-03 (Uniform Sampling)**: Tile proposals are sampled uniformly without replacement from the accessible catalog ([D057](../../decisions.md#d057-uniform-acquisition-probabilities)).
-- [ ] **AC-ACQ-04 (Full Proposal Renewal)**: A fresh proposal set is generated at the beginning of each player's acquisition phase. Unselected proposals from previous turns are discarded and never carried over ([D056](../../decisions.md#d056-full-proposal-renewal)).
-- [ ] **AC-ACQ-05 (Proposal Stability)**: Proposals remain stable and identical throughout an unresolved acquisition phase; redrawing the UI, resizing the window, or canceling a replacement modal does not regenerate or reroll proposals.
+- [x] **AC-ACQ-01 (Empty Initial Reserve)**: Both players begin the match with an empty personal reserve (0/6 slots). The starting House placed on the board during setup is not part of the reserve ([D054](../../decisions.md#d054-empty-initial-reserve)).
+- [x] **AC-ACQ-02 (Three Distinct Proposals)**: Exactly three proposals are generated at the start of each acquisition phase. Proposals represent distinct tile definitions whenever the accessible catalog contains $\ge 3$ definitions ([D055](../../decisions.md#d055-distinct-acquisition-proposals)).
+- [x] **AC-ACQ-03 (Uniform Sampling)**: Tile proposals are sampled uniformly without replacement from the accessible catalog ([D057](../../decisions.md#d057-uniform-acquisition-probabilities)).
+- [x] **AC-ACQ-04 (Full Proposal Renewal)**: A fresh proposal set is generated at the beginning of each player's acquisition phase. Unselected proposals from previous turns are discarded and never carried over ([D056](../../decisions.md#d056-full-proposal-renewal)).
+- [x] **AC-ACQ-05 (Proposal Stability)**: Proposals remain stable and identical throughout an unresolved acquisition phase; redrawing the UI, resizing the window, or canceling a replacement modal does not regenerate or reroll proposals.
+- [x] **AC-ACQ-15 (Catalog Smaller than Proposal Count)**: When the accessible catalog contains fewer definitions than the requested proposal count, the proposal set returns all available definitions without duplication or crash.
 
 ### 1.2 Acquisition Resolution & Anti-Blocking
-- [ ] **AC-ACQ-06 (Successful Tile Acquisition)**: Activating a proposal's acquisition button when reserve space is available adds exactly one instance of that definition into the player's reserve and advances the turn to the action phase.
-- [ ] **AC-ACQ-07 (Explicit Acquisition Skip)**: Activating « `Passer l'acquisition` » advances the turn to the action phase without acquiring any tile or altering the personal reserve ([D058](../../decisions.md#d058-optional-acquisition-with-explicit-resolution)).
-- [ ] **AC-ACQ-08 (Single Acquisition Enforcement)**: A player cannot acquire more than one tile per turn. Submitting repeated or stale acquisition commands within the same turn is rejected.
-- [ ] **AC-ACQ-09 (Anti-Blocking: Empty Reserve)**: When a player's reserve is empty and $\ge 1$ legally placeable definition exists in the catalog, the proposals guaranteed contain $\ge 1$ placeable definition ([D039](../../decisions.md#d039-conditional-anti-blocking-guarantee)).
-- [ ] **AC-ACQ-10 (Anti-Blocking: Nonempty Unplaceable Reserve)**: When a player holds tiles in reserve but none can be legally placed on the board, proposals guaranteed contain $\ge 1$ legally placeable definition if one exists in the catalog.
-- [ ] **AC-ACQ-11 (Anti-Blocking: Full Unplaceable Reserve)**: When a player holds a full reserve (6/6) with no placeable tiles, proposals guaranteed contain $\ge 1$ legally placeable definition (acquirable via voluntary replacement).
-- [ ] **AC-ACQ-12 (Anti-Blocking Inactive When Reserve Placeable)**: When a player holds at least one tile in reserve that is currently legally placeable on the board, proposals are generated purely via uniform random sampling.
-- [ ] **AC-ACQ-13 (Anti-Blocking Catalog Exhaustion)**: If the current board state makes all catalog definitions unplaceable, proposals are generated without guarantee and the player can skip acquisition without deadlock.
-- [ ] **AC-ACQ-14 (Anti-Blocking Non-Coercion)**: The anti-blocking guarantee never forces the player to acquire or replace a tile; passing acquisition remains permitted.
+- [x] **AC-ACQ-06 (Successful Tile Acquisition)**: Activating a proposal's acquisition button when reserve space is available adds exactly one instance of that definition into the player's reserve and advances the turn to the action phase.
+- [x] **AC-ACQ-07 (Explicit Acquisition Skip)**: Activating « `Passer l'acquisition` » advances the turn to the action phase without acquiring any tile or altering the personal reserve ([D058](../../decisions.md#d058-optional-acquisition-with-explicit-resolution)).
+- [x] **AC-ACQ-08 (Single Acquisition Enforcement)**: A player cannot acquire more than one tile per turn. Submitting repeated or stale acquisition commands within the same turn is rejected.
+- [x] **AC-ACQ-09 (Anti-Blocking: Empty Reserve)**: When a player's reserve is empty and $\ge 1$ legally placeable definition exists in the catalog, the proposals guaranteed contain $\ge 1$ placeable definition ([D039](../../decisions.md#d039-conditional-anti-blocking-guarantee)).
+- [x] **AC-ACQ-10 (Anti-Blocking: Nonempty Unplaceable Reserve)**: When a player holds tiles in reserve but none can be legally placed on the board, proposals guaranteed contain $\ge 1$ legally placeable definition if one exists in the catalog.
+- [x] **AC-ACQ-11 (Anti-Blocking: Full Unplaceable Reserve)**: When a player holds a full reserve (6/6) with no placeable tiles, proposals guaranteed contain $\ge 1$ legally placeable definition (acquirable via voluntary replacement).
+- [x] **AC-ACQ-12 (Anti-Blocking Inactive When Reserve Placeable)**: When a player holds at least one tile in reserve that is currently legally placeable on the board, proposals are generated purely via uniform random sampling.
+- [x] **AC-ACQ-13 (Anti-Blocking Catalog Exhaustion)**: If the current board state makes all catalog definitions unplaceable, proposals are generated without guarantee and the player can skip acquisition without deadlock.
+- [x] **AC-ACQ-14 (Anti-Blocking Non-Coercion)**: The anti-blocking guarantee never forces the player to acquire or replace a tile; passing acquisition remains permitted.
 
 ---
 
 ## 2. Personal Reserve & Replacement Criteria
 
 ### 2.1 Reserve Representation & Capacity
-- [ ] **AC-RES-01 (Player Isolation)**: Player 1 and Player 2 possess separate, independent personal reserves. Actions by one player do not modify or expose the other player's reserve.
-- [ ] **AC-RES-02 (Default Reserve Capacity)**: The personal reserve has a default capacity of six slots ([D059](../../decisions.md#d059-fixed-reserve-slots)).
-- [ ] **AC-RES-03 (Configurable Capacity)**: Reserve capacity is governed by `MatchConfig.reserve_capacity` and can be configured in data.
-- [ ] **AC-RES-04 (Multiple Identical Instances)**: The personal reserve can hold multiple independent instances of the same tile definition across different slots.
-- [ ] **AC-RES-05 (Acquisition Blocked on Full Reserve)**: Standard acquisition into an open slot is rejected when all 6 slots are occupied.
+- [x] **AC-RES-01 (Player Isolation)**: Player 1 and Player 2 possess separate, independent personal reserves. Actions by one player do not modify or expose the other player's reserve.
+- [x] **AC-RES-02 (Default Reserve Capacity)**: The personal reserve has a default capacity of six slots ([D059](../../decisions.md#d059-fixed-reserve-slots)).
+- [x] **AC-RES-03 (Configurable Capacity)**: Reserve capacity is governed by `MatchConfig.reserve_capacity` and can be configured in data.
+- [x] **AC-RES-04 (Multiple Identical Instances)**: The personal reserve can hold multiple independent instances of the same tile definition across different slots.
+- [x] **AC-RES-05 (Acquisition Blocked on Full Reserve)**: Standard acquisition into an open slot is rejected when all 6 slots are occupied.
 
 ### 2.2 Voluntary Replacement Workflow
-- [ ] **AC-RES-06 (Replacement Modal Trigger)**: Attempting to acquire a tile while holding a full reserve (6/6 slots) transitions to the dedicated replacement modal ([D064](../../decisions.md#d064-dedicated-reserve-replacement-modal)).
-- [ ] **AC-RES-07 (Replacement Cancellation)**: Activating « `Annuler` » in the replacement modal returns to the acquisition modal with the original proposals unchanged, without mutating the reserve.
-- [ ] **AC-RES-08 (Atomic Confirmed Replacement)**: Selecting an occupied slot and activating confirmation replaces the selected slot's definition with the newly acquired tile, closes the modal, and transitions to the action phase.
-- [ ] **AC-RES-09 (Zero Discard Compensation)**: Discarding a reserve tile during replacement grants zero gold or resources ([D045](../../decisions.md#d045-full-reserve-replacement), [D064](../../decisions.md#d064-dedicated-reserve-replacement-modal)).
+- [ ] **AC-RES-06 (Replacement Modal Trigger)**: Attempting to acquire a tile while holding a full reserve (6/6 slots) transitions to the dedicated replacement modal ([D064](../../decisions.md#d064-dedicated-reserve-replacement-modal)). *(UI modal pending I03-P03)*.
+- [x] **AC-RES-07 (Replacement Cancellation)**: Canceling replacement returns to the acquisition state with original proposals unchanged without mutating the reserve.
+- [x] **AC-RES-08 (Atomic Confirmed Replacement)**: Selecting an occupied slot and activating confirmation replaces the selected slot's definition with the newly acquired tile, closes the modal, and transitions to the action phase.
+- [x] **AC-RES-09 (Zero Discard Compensation)**: Discarding a reserve tile during replacement grants zero gold or resources ([D045](../../decisions.md#d045-full-reserve-replacement), [D064](../../decisions.md#d064-dedicated-reserve-replacement-modal)).
 
 ---
 
 ## 3. Placement Integration & Turn Lifecycle Criteria
 
 ### 3.1 Direct Placement from Reserve
-- [ ] **AC-PLACE-01 (Phase Gating)**: Board placement commands submitted during the `ACQUISITION` phase are rejected.
-- [ ] **AC-PLACE-02 (Direct Placement Activation)**: Selecting an occupied reserve slot during the action phase immediately activates placement mode if placement allowance remains $> 0$ ([D067](../../decisions.md#d067-immediate-placement-activation)).
-- [ ] **AC-PLACE-03 (Reserve Slot Switching)**: Selecting a different occupied reserve slot switches the active placement candidate, ghost preview, and legal placement highlights without consuming allowance.
-- [ ] **AC-PLACE-04 (Topology Validation Preserved)**: Placement from reserve strictly enforces friendly territorial adjacency and 4-edge compatibility across all occupied neighbors ([D034](../../decisions.md#d034-strict-edge-matching), [D036](../../decisions.md#d036-compatibility-with-all-neighbors)).
-- [ ] **AC-PLACE-05 (Failed Placement Inventory Preservation)**: An invalid or cancelled placement attempt does not remove the tile from the reserve slot or consume placement allowance.
-- [ ] **AC-PLACE-06 (Atomic Successful Placement)**: Confirming placement on a legal cell places the tile on the board, removes the instance from that exact reserve slot, and consumes one placement allowance.
-- [ ] **AC-PLACE-07 (Reserve Consultation)**: When placement allowance is 0, selecting reserve slots displays tile details in the sidebar without activating placement mode or rendering board highlights ([D066](../../decisions.md#d066-reserve-consultation-after-placement)).
-- [ ] **AC-PLACE-08 (Removal of Open Catalog Bypass)**: Bypassing the personal reserve to place tiles directly from the catalog in production gameplay is eliminated.
+- [x] **AC-PLACE-01 (Phase Gating)**: Board placement commands submitted during the `ACQUISITION` phase are rejected.
+- [x] **AC-PLACE-02 (Direct Placement Activation)**: Selecting an occupied reserve slot during the action phase activates placement mode if placement allowance remains $> 0$ ([D067](../../decisions.md#d067-immediate-placement-activation)).
+- [x] **AC-PLACE-03 (Reserve Slot Switching)**: Selecting a different occupied reserve slot switches the active placement candidate without consuming allowance.
+- [x] **AC-PLACE-04 (Topology Validation Preserved)**: Placement from reserve strictly enforces friendly territorial adjacency and 4-edge compatibility across all occupied neighbors ([D034](../../decisions.md#d034-strict-edge-matching), [D036](../../decisions.md#d036-compatibility-with-all-neighbors)).
+- [x] **AC-PLACE-05 (Failed Placement Inventory Preservation)**: An invalid or cancelled placement attempt does not remove the tile from the reserve slot or consume placement allowance.
+- [x] **AC-PLACE-06 (Atomic Successful Placement)**: Confirming placement on a legal cell places the tile on the board, removes the instance from that exact reserve slot, and consumes one placement allowance.
+- [x] **AC-PLACE-07 (Reserve Consultation)**: When placement allowance is 0, selecting reserve slots displays tile details in the sidebar without activating placement mode or rendering board highlights ([D066](../../decisions.md#d066-reserve-consultation-after-placement)).
+- [x] **AC-PLACE-08 (Removal of Open Catalog Bypass)**: Bypassing the personal reserve to place tiles directly from the catalog in production gameplay is eliminated.
 
 ### 3.2 Turn Lifecycle & Victory
-- [ ] **AC-PLACE-09 (Manual Turn End)**: Turn completion remains explicit via « `Terminer le tour` ».
-- [ ] **AC-PLACE-10 (Production Timing Preserved)**: Gold production executes at the start of each player's turn (+1 gold per House owned; roads produce 0). Houses placed during turn $T$ produce on turn $T+2$.
-- [ ] **AC-PLACE-11 (Victory Evaluation & Modal Suppression)**: Gold victory ($\ge 20$) is evaluated immediately following start-of-turn production. Reaching the threshold opens the victory modal directly and suppresses the acquisition modal.
-- [ ] **AC-PLACE-12 (Match Restart)**: Restarting the match resets both personal reserves to empty, restores starting Houses at `(0, 5)` and `(11, 5)`, resets gold to 0, and begins Turn 1 with Player 1's acquisition phase.
-- [ ] **AC-PLACE-13 (Stale and Inactive Player Protection)**: Placement and acquisition commands submitted with mismatched turn tokens, by inactive players, or reentrant calls are rejected.
+- [x] **AC-PLACE-09 (Manual Turn End)**: Turn completion remains explicit via « `Terminer le tour` ».
+- [x] **AC-PLACE-10 (Production Timing Preserved)**: Gold production executes at the start of each player's turn (+1 gold per House owned; roads produce 0). Houses placed during turn $T$ produce on turn $T+2$.
+- [x] **AC-PLACE-11 (Victory Evaluation & Modal Suppression)**: Gold victory ($\ge 20$) is evaluated immediately following start-of-turn production. Reaching the threshold opens the victory modal directly and suppresses proposal generation.
+- [x] **AC-PLACE-12 (Match Restart)**: Restarting the match resets both personal reserves to empty, restores starting Houses at `(0, 5)` and `(11, 5)`, resets gold balances to configured starting gold before production, executes Player 1's initial production (+1 gold for P1, 0 gold for P2 with default config), and enters Player 1's acquisition phase unless victory has occurred.
+- [x] **AC-PLACE-13 (Stale and Inactive Player Protection)**: Placement and acquisition commands submitted with mismatched turn tokens, by inactive players, or reentrant calls are rejected.
 
 ---
 

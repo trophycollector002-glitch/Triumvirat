@@ -7,12 +7,12 @@ This document provides a concise operational status of the **Triumvirat** projec
 ## 1. Project Snapshot
 
 - **Current Iteration**: `I03 — Standard Tile Acquisition and Personal Reserve`
-- **Project State**: Active prototype development (Iteration I03 specification phase)
-- **Current Version**: `0.2.0` (Four-Edge Tile Connectivity milestone; preserved until I03 implementation)
-- **Playable Build**: **Available** (`build/windows/Triumvirat.exe`, standalone `0.2.0` clean release build matching tag `v0.2.0`).
-- **Last Implemented Task**: `[I03-P01] Standard tile acquisition and personal reserve specifications`
-- **Current Review Status**: `Iteration I02 completed, closed, and tagged (v0.2.0). Release CI run #49117056163 verified. Iteration I03 specifications, decisions D054–D067, and implementation backlog consolidated (I03-P01).`
-- **Next Planned Task**: `[I03-P02] Acquisition and reserve domain engine`
+- **Project State**: Active prototype development (Iteration I03 domain implementation)
+- **Current Version**: `0.2.0` (Four-Edge Tile Connectivity milestone; preserved until I03 implementation complete)
+- **Playable Build**: **Available** (`build/windows/Triumvirat.exe`, standalone `0.2.0` clean release build matching tag `v0.2.0`, intentionally preserved pending I03-P04 UI integration).
+- **Last Implemented Task**: `[I03-P02] Implement standard acquisition and personal reserve domain`
+- **Current Review Status**: `Iteration I03-P01 reviewed and approved (remote CI run #49122435223). Domain engine for turn phases, personal reserve, proposal drafting, anti-blocking guarantee, and reserve placement implemented and validated with 65 headless tests (1,713 assertions) (I03-P02). Canonical Windows executable intentionally preserved at v0.2.0 pending UI integration in I03-P04.`
+- **Next Planned Task**: `[I03-P03] Acquisition and replacement interfaces (with i18n foundation)`
 - **Known Blockers**: None
 
 ---
@@ -120,17 +120,28 @@ This document provides a concise operational status of the **Triumvirat** projec
   - Published release notes for `v0.2.0 — Four-Edge Tile Connectivity` in `docs/releases/v0.2.0.md`.
 
 ### Active Iteration (Iteration I03 — Standard Tile Acquisition & Personal Reserve)
-- **Standard Tile Acquisition & Personal Reserve Specifications (I03-P01, Implemented)**:
+- **Standard Tile Acquisition & Personal Reserve Specifications (I03-P01, Reviewed & Approved)**:
   - Registered approved target game design decisions `D054` through `D067` in `docs/decisions.md`.
   - Defined I03 scope: turn-by-turn acquisition from 3 distinct tile proposals, uniform sampling, conditional anti-blocking guarantee, personal reserve (capacity 6, 2 × 3 slots), dedicated replacement modal, direct placement activation from reserve, real-time compatibility indicator, complete card information, modal input isolation, and native Godot internationalization foundation (`fr`/`en`).
   - Authored iteration scope (`docs/iterations/I03/scope.md`), functional specification (`docs/iterations/I03/functional-specification.md`), technical specification (`docs/iterations/I03/technical-specification.md`), task backlog (`docs/iterations/I03/backlog.md`), and acceptance criteria (`docs/iterations/I03/acceptance.md`).
-  - Absorbed I02 documentation corrections: recorded release CI run #49117056163, removed obsolete I07 roadmap note, and corrected relative decision links in `docs/releases/v0.2.0.md`.
+  - Remote CI run [#49122435223](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49122435223) verified. Product Owner approval confirmed.
+
+- **Acquisition & Reserve Domain Engine (I03-P02, Implemented)**:
+  - Extended `MatchController` with turn phase tracking (`TurnPhase.ACQUISITION`, `TurnPhase.ACTIONS`).
+  - Extended `PlayerState` with slot-based personal reserve (capacity 6, detached snapshots, compaction semantics, and stale selection protection via `expected_definition_id`).
+  - Implemented uniform random sampling without replacement for 3 distinct proposals with injectable `RandomNumberGenerator`.
+  - Implemented conditional anti-blocking guarantee (D039): guarantees at least one affordable, legally placeable definition when the active player has no placeable tiles in reserve, with randomized final proposal ordering.
+  - Implemented acquisition commands: `resolve_acquisition_pick`, `resolve_acquisition_replace`, and `resolve_acquisition_skip`.
+  - Implemented reserve placement commands: `can_place_from_reserve`, `get_placement_diagnostics_from_reserve`, and `try_place_from_reserve` with atomic board placement, reserve removal, and allowance decrement.
+  - Created `tests/test_acquisition_and_reserve.gd` covering initial lifecycle, proposal generation, anti-blocking, reserve capacity, replacement, placement, compaction safety, and catalog boundary conditions.
+  - Adapted existing presentation test suites to the new domain contract. All 65 tests (1,713 assertions) pass.
+  - Preserved canonical Windows executable at v0.2.0 pending I03-P04 UI integration.
 
 ### Active Iteration Backlog (I03)
 | Task ID | Description | Status |
 | :--- | :--- | :--- |
-| `I03-P01` | Standard tile acquisition & personal reserve specifications | **Implemented** |
-| `I03-P02` | Acquisition & reserve domain engine | Planned |
+| `I03-P01` | Standard tile acquisition & personal reserve specifications | **Reviewed & Approved** |
+| `I03-P02` | Acquisition & reserve domain engine | **Implemented** |
 | `I03-P03` | Acquisition & replacement interfaces (with i18n foundation) | Planned |
 | `I03-P04` | Reserve interface & playable integration | Planned |
 | `I03-REL01` | Iteration validation, closure and v0.3.0 release versioning | Planned |

@@ -56,6 +56,7 @@ func test_initial_tile_and_ownership_observations_refresh_after_restart() -> voi
 	_camera.scroll_at(Vector2(639, 479), 0.5)
 	var before_restart: Vector2 = _camera.position
 	assert_ne(before_restart, Vector2(0, 464))
+	_ensure_turn_action_ready()
 	assert_true(_match.try_place_tile(1, _match.get_turn_id(), Vector2i(1, 5), &"house"))
 	assert_true(_board._refresh_pending)
 	await _tree.process_frame
@@ -104,13 +105,16 @@ func test_configured_layout_and_deferred_refresh_read_latest_turn() -> void:
 	assert_eq(_camera.position, Vector2(-64, -48))
 	assert_eq(_board.pick_cell(Vector2(64, 48)), Vector2i.ZERO)
 	assert_eq(_board.pick_cell(Vector2(63, 48)), BoardView.NO_CELL)
+	_ensure_turn_action_ready()
 	assert_true(_board.select_building(&"house"))
 	assert_true(_match.end_turn(_match.get_turn_id()))
+	_ensure_turn_action_ready()
 	assert_true(_match.end_turn(_match.get_turn_id()))
 	assert_eq(_match.get_active_player_id(), 1)
 	assert_false(_board.is_constructing())
 	await _tree.process_frame
 	assert_eq(_board._selected_id, &"")
+	_ensure_turn_action_ready()
 	assert_true(_board.select_building(&"house"))
 	assert_eq(_board._eligible.size(), 3)
 
@@ -152,6 +156,7 @@ func test_preview_and_placement_share_engine_eligibility() -> void:
 	await _tree.process_frame
 	assert_false(_board.select_building(&"unknown"))
 	assert_false(_board.confirm_placement(_point_for_cell(Vector2i(1, 5))))
+	_ensure_turn_action_ready()
 	assert_true(_board.select_building(&"house"))
 	var eligible_count: int = 0
 	var size: Vector2i = _match.get_board_size()
@@ -190,6 +195,7 @@ func test_selection_clears_on_cancel_turn_restart_and_victory() -> void:
 	config.victory_gold_threshold = 2
 	assert_true(_match.initialize_match(config))
 	await _tree.process_frame
+	_ensure_turn_action_ready()
 	assert_true(_board.select_building(&"house"))
 	_board.cancel_construction()
 	assert_false(_board.is_constructing())
@@ -199,11 +205,13 @@ func test_selection_clears_on_cancel_turn_restart_and_victory() -> void:
 	assert_false(_board.is_constructing())
 	await _tree.process_frame
 	assert_eq(_board._selected_id, &"")
+	_ensure_turn_action_ready()
 	assert_true(_board.select_building(&"house"))
 	assert_true(_match.end_turn(_match.get_turn_id()))
 	assert_false(_board.confirm_placement(_point_for_cell(Vector2i(1, 5))))
 	await _tree.process_frame
 	assert_eq(_board._selected_id, &"")
+	_ensure_turn_action_ready()
 	assert_true(_board.select_building(&"house"))
 	assert_true(_match.end_turn(_match.get_turn_id()))
 	await _tree.process_frame
@@ -225,6 +233,7 @@ func test_mismatch_segments_follow_hover_and_clear_on_context_changes() -> void:
 	var cell := Vector2i(1, 5)
 	var origin := Vector2(cell * BoardView.CELL_SIZE)
 	var pointer: Vector2 = _point_for_cell(cell)
+	_ensure_turn_action_ready()
 	assert_true(_board.select_building(&"straight_road"))
 	_board.update_preview(pointer)
 	assert_false(_board._preview_diagnostics.is_valid)
@@ -273,8 +282,19 @@ func test_mismatch_segments_follow_hover_and_clear_on_context_changes() -> void:
 func test_territory_only_rejection_has_no_mismatch_segments() -> void:
 	assert_true(_match.initialize_match(MatchConfig.new()))
 	await _tree.process_frame
+	_ensure_turn_action_ready()
 	assert_true(_board.select_building(&"straight_road"))
 	_board.update_preview(_point_for_cell(Vector2i(3, 5)))
 	assert_false(_board._preview_diagnostics.is_valid)
 	assert_false(_board._preview_diagnostics.has_friendly_neighbor)
 	assert_true(_board._get_mismatch_segments().is_empty())
+
+
+func _ensure_turn_action_ready() -> void:
+	if _match != null and _match.get_state() == MatchController.State.PLAYER_TURN \
+			and _match.get_turn_phase() == MatchController.TurnPhase.ACQUISITION:
+		var pid: int = _match.get_active_player_id()
+		var tid: int = _match.get_turn_id()
+		_match.resolve_acquisition_skip(pid, tid)
+		for def_id: StringName in [&"house", &"straight_road", &"road_curve", &"road_end"]:
+			_match._players[pid].add_to_reserve(def_id, 6)

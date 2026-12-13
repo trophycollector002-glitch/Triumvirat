@@ -376,6 +376,7 @@ func _click_board(grid_cell: Vector2i, mouse_button: MouseButton = MOUSE_BUTTON_
 
 
 func _click_at(point: Vector2, double_click: bool = false, mouse_button: MouseButton = MOUSE_BUTTON_LEFT) -> void:
+	_ensure_turn_action_ready()
 	for pressed: bool in [true, false]:
 		var event := InputEventMouseButton.new()
 		event.button_index = mouse_button
@@ -384,3 +385,13 @@ func _click_at(point: Vector2, double_click: bool = false, mouse_button: MouseBu
 		event.pressed = pressed
 		event.double_click = double_click and pressed
 		_tree.root.push_input(event, true)
+
+
+func _ensure_turn_action_ready() -> void:
+	if _engine != null and _engine.get_state() == MatchController.State.PLAYER_TURN \
+			and _engine.get_turn_phase() == MatchController.TurnPhase.ACQUISITION:
+		var pid: int = _engine.get_active_player_id()
+		var tid: int = _engine.get_turn_id()
+		_engine.resolve_acquisition_skip(pid, tid)
+		for def_id: StringName in [&"house", &"straight_road", &"road_curve", &"road_end"]:
+			_engine._players[pid].add_to_reserve(def_id, 6)

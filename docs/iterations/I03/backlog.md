@@ -9,7 +9,7 @@ This backlog tracks the foundational gameplay tasks required to deliver the thir
 | Identifier | Description | Status | Reference |
 | :--- | :--- | :--- | :--- |
 | **`I03-P01`** | Standard tile acquisition & personal reserve specifications | **Implemented** | [prompts/I03-P01.md](prompts/I03-P01.md) |
-| **`I03-P02`** | Acquisition & reserve domain engine | Planned | — |
+| **`I03-P02`** | Acquisition & reserve domain engine | **Implemented** | [prompts/I03-P02.md](prompts/I03-P02.md) |
 | **`I03-P03`** | Acquisition & replacement interfaces (with i18n foundation) | Planned | — |
 | **`I03-P04`** | Reserve interface & playable integration | Planned | — |
 | **`I03-REL01`** | Iteration validation, closure and v0.3.0 release versioning | Planned | — |

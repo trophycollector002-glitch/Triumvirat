@@ -7,6 +7,7 @@ var is_empty: bool = false
 var has_allowance: bool = false
 var has_friendly_neighbor: bool = false
 var is_match_active: bool = true
+var is_action_phase: bool = true
 var is_turn_valid: bool = true
 var is_player_active: bool = true
 var is_definition_valid: bool = true
@@ -22,6 +23,7 @@ func copy() -> PlacementDiagnostics:
 	dup.has_allowance = has_allowance
 	dup.has_friendly_neighbor = has_friendly_neighbor
 	dup.is_match_active = is_match_active
+	dup.is_action_phase = is_action_phase
 	dup.is_turn_valid = is_turn_valid
 	dup.is_player_active = is_player_active
 	dup.is_definition_valid = is_definition_valid

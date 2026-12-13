@@ -31,15 +31,24 @@ var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 ```gdscript
 var reserve: Array[StringName] = [] # Ordered list of definition IDs (size <= reserve_capacity)
 
+func get_reserve() -> Array[StringName]:
+    return reserve.duplicate()
+
 func get_reserve_count() -> int:
     return reserve.size()
 
 func is_reserve_full(capacity: int) -> bool:
     return reserve.size() >= capacity
+
+func add_to_reserve(definition_id: StringName, capacity: int) -> bool
+func replace_reserve_slot(slot_index: int, new_definition_id: StringName) -> bool
+func remove_from_reserve(slot_index: int) -> StringName
+func clear_reserve() -> void
 ```
 - A slot is considered **empty** if its index $\ge \text{reserve.size()}$.
 - An occupied slot stores the `StringName` definition ID.
 - Multiple slots can hold identical definition IDs independently.
+- **Compaction Semantics**: When a tile is placed, `remove_from_reserve(slot_index)` removes the entry and shifts subsequent slots left. To protect against stale selections in multi-placement configurations, placement APIs accept an optional `expected_definition_id` to verify slot identity before execution.
 
 ### 2.3 Match Configuration (`src/core/match_config.gd`)
 `MatchConfig` adds the configurable reserve capacity:
@@ -70,11 +79,11 @@ When a player's turn enters the `ACQUISITION` phase:
    ```
 3. **Execution Logic**:
    - If `has_placeable_tile_in_reserve(player_id)` is `false`:
-     - Collect all catalog definitions where `is_definition_placeable_on_board(player_id, def_id)` is `true` into `placeable_defs`.
+     - Collect all catalog definitions where `def.placement_cost <= player.gold` and `is_definition_placeable_on_board(player_id, def_id)` is `true` into `placeable_defs`.
      - If `placeable_defs.size() > 0`:
-       - Uniformly select one guaranteed placeable definition from `placeable_defs`: $G \in \text{placeable\_defs}$.
-       - Add $G$ as the first proposal.
-       - Select the remaining $N-1$ proposals uniformly without replacement from `all_catalog_defs \ {G}`.
+       - Uniformly select one guaranteed placeable definition from `placeable_defs`: $G \in \text{placeable\_defs}$ using `_rng`.
+       - Select the remaining $N-1$ proposals uniformly without replacement from `all_catalog_defs \ {G}` using `_rng`.
+       - Combine into a proposal list and **randomize the final order** via Fisher-Yates shuffle with `_rng` so that the guaranteed proposal is not systematically placed at index 0.
      - Else (no definition in catalog is placeable on board):
        - Sample $N$ proposals uniformly without replacement from `all_catalog_defs`.
    - If `has_placeable_tile_in_reserve(player_id)` is `true`:
@@ -85,16 +94,19 @@ When a player's turn enters the `ACQUISITION` phase:
 ```gdscript
 func is_definition_placeable_on_board(player_id: int, definition_id: StringName) -> bool:
     var def: TileDefinition = _catalog.get_definition(definition_id)
-    if def == null:
+    if def == null or not def.is_valid_definition():
         return false
     # Temporary test player with allowance = 1 to evaluate topological legality
-    var player_snapshot := _players[player_id].duplicate()
-    player_snapshot.placement_allowance = 1
-    for y: int in range(_board.get_height()):
-        for x: int in range(_board.get_width()):
-            var cell := Vector2i(x, y)
-            if not _board.is_cell_occupied(cell):
-                if PlacementValidator.can_place(_board, player_snapshot, cell, def, _catalog):
+    var test_player := PlayerState.new(player_id, _players[player_id].color, _players[player_id].gold)
+    test_player.placement_allowance = 1
+    var board_size: Vector2i = _board.get_size()
+    for y: int in range(board_size.y):
+        for x: int in range(board_size.x):
+            var coords := Vector2i(x, y)
+            if not _board.is_cell_occupied(coords):
+                var diag: PlacementDiagnostics = PlacementValidator.validate_placement(
+                    _board, test_player, coords, def, _catalog)
+                if diag.is_valid:
                     return true
     return false
 ```
@@ -124,9 +136,9 @@ func is_definition_placeable_on_board(player_id: int, definition_id: StringName)
 
 ### 4.2 Placement Commands from Reserve
 ```gdscript
-func can_place_from_reserve(player_id: int, expected_turn_id: int, coords: Vector2i, slot_index: int) -> bool
-func get_placement_diagnostics_from_reserve(player_id: int, expected_turn_id: int, coords: Vector2i, slot_index: int) -> PlacementDiagnostics
-func try_place_from_reserve(player_id: int, expected_turn_id: int, coords: Vector2i, slot_index: int) -> bool
+func can_place_from_reserve(player_id: int, expected_turn_id: int, coords: Vector2i, slot_index: int, expected_definition_id: StringName = &"") -> bool
+func get_placement_diagnostics_from_reserve(player_id: int, expected_turn_id: int, coords: Vector2i, slot_index: int, expected_definition_id: StringName = &"") -> PlacementDiagnostics
+func try_place_from_reserve(player_id: int, expected_turn_id: int, coords: Vector2i, slot_index: int, expected_definition_id: StringName = &"") -> bool
 ```
 - Rejects if: `_turn_phase != TurnPhase.ACTIONS` (no placement before acquisition resolution).
 - Rejects if: `slot_index < 0` or `slot_index >= player.reserve.size()` (empty slot).

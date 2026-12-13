@@ -44,6 +44,8 @@ func test_dimensions_and_config_snapshot() -> void:
 	assert_eq(match_engine.get_player(1).gold, 4)
 	assert_eq(match_engine.get_tile_definition(&"house").base_gold_production, 1)
 	assert_eq(match_engine.get_victory_gold_threshold(), 7)
+	_resolve_actions(match_engine, &"house")
+	_resolve_actions(match_engine, &"house")
 	assert_true(match_engine.try_place_tile(1, match_engine.get_turn_id(), Vector2i(1, 2), &"house"))
 	assert_true(match_engine.try_place_tile(1, match_engine.get_turn_id(), Vector2i(2, 2), &"house"))
 	assert_eq(match_engine.get_player(1).placement_allowance, 0)
@@ -84,6 +86,7 @@ func test_turns_produce_once_and_reject_stale_commands() -> void:
 	var match_engine := MatchController.new()
 	assert_true(match_engine.initialize_match(MatchConfig.new()))
 	var first_turn: int = match_engine.get_turn_id()
+	_resolve_actions(match_engine, &"house")
 	assert_true(match_engine.try_place_tile(1, first_turn, Vector2i(1, 5), &"house"))
 	assert_eq(match_engine.get_player(1).gold, 1)
 	assert_true(match_engine.end_turn(first_turn))
@@ -96,12 +99,14 @@ func test_turns_produce_once_and_reject_stale_commands() -> void:
 	assert_false(match_engine.end_turn(first_turn))
 	assert_eq(match_engine.get_turn_id(), second_turn)
 	assert_eq(match_engine.get_player(2).gold, 1)
+	_resolve_actions(match_engine, &"")
 	assert_true(match_engine.end_turn(second_turn))
 	assert_eq(match_engine.get_active_player_id(), 1)
 	assert_eq(match_engine.get_round_number(), 2)
 	assert_eq(match_engine.get_player(1).gold, 3)
 	assert_eq(match_engine.get_player(2).gold, 1)
 	assert_eq(match_engine.get_player(1).placement_allowance, 1)
+	_resolve_actions(match_engine, &"house")
 	assert_false(match_engine.try_place_tile(1, first_turn, Vector2i(2, 5), &"house"))
 	assert_true(match_engine.end_turn(match_engine.get_turn_id()))
 	assert_eq(match_engine.get_player(2).gold, 2)
@@ -124,11 +129,13 @@ func test_notifications_expose_committed_state_and_reject_reentrant_commands() -
 			match_engine.try_place_tile(player_id, turn_id, target, &"house"),
 			match_engine.restart_match(),
 		])
+	_resolve_actions(match_engine, &"")
 	match_engine.state_changed.connect(callback, CONNECT_ONE_SHOT)
 	assert_true(match_engine.end_turn(match_engine.get_turn_id()))
 	assert_eq(notifications, [[MatchController.State.PLAYER_TURN, 2, 1, false, false, false, false]])
 	assert_null(match_engine.get_tile(Vector2i(10, 5)))
 	assert_eq(match_engine.get_player(2).placement_allowance, 1)
+	_resolve_actions(match_engine, &"house")
 	assert_true(match_engine.can_place_tile(2, match_engine.get_turn_id(), Vector2i(10, 5), &"house"))
 	assert_true(match_engine.end_turn(match_engine.get_turn_id()))
 	assert_eq(match_engine.get_player(1).gold, 2)
@@ -139,8 +146,10 @@ func test_exact_threshold_victory_and_terminal_lock() -> void:
 	var config := MatchConfig.new()
 	config.victory_gold_threshold = 3
 	assert_true(match_engine.initialize_match(config))
+	_resolve_actions(match_engine, &"house")
 	assert_true(match_engine.try_place_tile(1, match_engine.get_turn_id(), Vector2i(1, 5), &"house"))
 	assert_true(match_engine.end_turn(match_engine.get_turn_id()))
+	_resolve_actions(match_engine, &"")
 	assert_true(match_engine.end_turn(match_engine.get_turn_id()))
 	_assert_terminal(match_engine, 1, 2, 3, 1, 2, 1)
 	var turn_id: int = match_engine.get_turn_id()
@@ -199,6 +208,7 @@ func _play_complete_match(match_engine: MatchController, both_build: bool) -> vo
 		assert_eq(match_engine.get_round_number(), round_index + 1)
 		var expected_gold: int = progression[round_index] if both_build else round_index + 1
 		assert_eq(match_engine.get_player(1).gold, expected_gold)
+		_resolve_actions(match_engine, &"house" if both_build else &"")
 		if both_build:
 			assert_true(match_engine.try_place_tile(1, match_engine.get_turn_id(),
 				Vector2i(round_index + 1, 5), &"house"))
@@ -206,6 +216,7 @@ func _play_complete_match(match_engine: MatchController, both_build: bool) -> vo
 		assert_eq(match_engine.get_active_player_id(), 2)
 		assert_eq(match_engine.get_round_number(), round_index + 1)
 		assert_eq(match_engine.get_player(2).gold, progression[round_index])
+		_resolve_actions(match_engine, &"house")
 		assert_true(match_engine.try_place_tile(2, match_engine.get_turn_id(),
 			Vector2i(10 - round_index, 5), &"house"))
 		assert_true(match_engine.end_turn(match_engine.get_turn_id()))
@@ -214,9 +225,19 @@ func _play_complete_match(match_engine: MatchController, both_build: bool) -> vo
 		_assert_terminal(match_engine, 1, 6, progression[5], progression[4], 6, 6)
 	else:
 		assert_eq(match_engine.get_player(1).gold, 6)
+		_resolve_actions(match_engine, &"")
 		assert_true(match_engine.end_turn(match_engine.get_turn_id()))
 		_assert_terminal(match_engine, 2, 6, 6, progression[5], 1, 6)
 	_assert_house_row(match_engine, 6 if both_build else 1, 6)
+
+
+func _resolve_actions(match_engine: MatchController, tile_id: StringName = &"house") -> void:
+	var player_id: int = match_engine.get_active_player_id()
+	var turn_id: int = match_engine.get_turn_id()
+	if match_engine.get_turn_phase() == MatchController.TurnPhase.ACQUISITION:
+		assert_true(match_engine.resolve_acquisition_skip(player_id, turn_id))
+	if tile_id != &"":
+		assert_true(match_engine._players[player_id].add_to_reserve(tile_id, match_engine.get_reserve_capacity()))
 
 
 func test_match_controller_diagnostics_and_catalog_enumeration() -> void:
