@@ -1,0 +1,49 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://src/scenes/match/match.gd" id="1_match"]
+[ext_resource type="Theme" path="res://src/scenes/match/match_theme.tres" id="2_theme"]
+[ext_resource type="PackedScene" path="res://src/scenes/match/match_hud.tscn" id="3_hud"]
+[ext_resource type="PackedScene" path="res://src/scenes/match/board_viewport.tscn" id="4_board"]
+[ext_resource type="PackedScene" path="res://src/scenes/match/construction_panel.tscn" id="5_panel"]
+[ext_resource type="PackedScene" path="res://src/scenes/match/victory_modal.tscn" id="6_modal"]
+
+[node name="Match" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_theme")
+script = ExtResource("1_match")
+
+[node name="Layout" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 0
+
+[node name="MatchHud" parent="Layout" instance=ExtResource("3_hud")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Body" type="HBoxContainer" parent="Layout"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 0
+
+[node name="BoardViewport" parent="Layout/Body" instance=ExtResource("4_board")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="ConstructionPanel" parent="Layout/Body" instance=ExtResource("5_panel")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="VictoryModal" parent="." instance=ExtResource("6_modal")]
+unique_name_in_owner = true
+layout_mode = 1

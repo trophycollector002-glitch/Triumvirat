@@ -13,11 +13,11 @@
 .PARAMETER GodotPath
     Explicit path to the Godot 4 executable.
 .PARAMETER Iteration
-    Target iteration identifier (e.g. "I00"). If omitted, dynamically extracted from STATUS.md.
+    Target iteration identifier (e.g. "I01"). If omitted, dynamically extracted from STATUS.md.
 .PARAMETER Task
-    Target task identifier (e.g. "I00-VAL01"). If omitted, dynamically extracted from STATUS.md.
+    Target task identifier (e.g. "I01-P05"). If omitted, dynamically extracted from STATUS.md.
 .PARAMETER AppVersion
-    Application semantic version (e.g. "0.0.1-pre"). If omitted, dynamically extracted from project metadata.
+    Expected application version. Must match the version in project.godot.
 #>
 [CmdletBinding()]
 param(
@@ -37,39 +37,84 @@ Set-Location $RepoRoot
 # -------------------------------------------------------------
 # Dynamic Project Metadata Discovery (R03)
 # -------------------------------------------------------------
-$projectName = "Triumvirat"
-$projectFile = Join-Path $RepoRoot "project.godot"
-if (Test-Path $projectFile) {
-    $projContent = Get-Content -Path $projectFile -Raw
-    if ($projContent -match '(?m)^config/name="([^"]+)"') {
-        $projectName = $Matches[1].Trim()
+function Get-GitOutput {
+    param([string[]]$Arguments)
+    $lines = @(& git @Arguments 2>$null)
+    if ($LASTEXITCODE -ne 0) {
+        throw "Cannot read Git provenance (git $($Arguments -join ' '))."
     }
-    if (-not $AppVersion -and $projContent -match '(?m)^config/version="([^"]+)"') {
-        $AppVersion = $Matches[1].Trim()
+    return ($lines -join "`n").Trim()
+}
+
+function Assert-BuildPair {
+    param(
+        [string]$Executable, [string]$Manifest,
+        [string]$ExpectedHash = "", [long]$ExpectedSize = -1
+    )
+    $exe = Get-Item -LiteralPath $Executable -ErrorAction Stop
+    $manifestData = Get-Content -LiteralPath $Manifest -Raw -ErrorAction Stop |
+        ConvertFrom-Json -ErrorAction Stop
+    $hash = (Get-FileHash -LiteralPath $Executable -Algorithm SHA256 -ErrorAction Stop).Hash
+    if ($manifestData.sha256_hash -ne $hash -or $manifestData.file_size_bytes -ne $exe.Length) {
+        throw "Manifest hash or size does not match executable '$Executable'."
+    }
+    if (($ExpectedHash -and $hash -ne $ExpectedHash) -or ($ExpectedSize -ge 0 -and $exe.Length -ne $ExpectedSize)) {
+        throw "Executable '$Executable' does not match the staged artifacts."
     }
 }
 
-$statusFile = Join-Path $RepoRoot "STATUS.md"
-if (Test-Path $statusFile) {
-    $statusContent = Get-Content -Path $statusFile -Raw
-    if (-not $Iteration -and $statusContent -match '(?m)^\s*-\s*\*\*Current Iteration\*\*:\s*`([^`\s—]+)') {
-        $Iteration = $Matches[1].Trim()
+function Remove-BuildStaging {
+    if (-not (Test-Path -LiteralPath $stagingDir -PathType Container)) {
+        return
     }
-    if (-not $Task -and $statusContent -match '(?m)^\s*-\s*\*\*Last Implemented Task\*\*:\s*`\[([^\]]+)\]') {
-        $Task = $Matches[1].Trim()
+    $target = Get-Item -LiteralPath $stagingDir -ErrorAction Stop
+    if ($target.Parent.FullName -ne $stagingRoot -or ($target.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        throw "Refusing to clean unexpected staging path '$($target.FullName)'."
     }
-    if (-not $AppVersion -and $statusContent -match '(?m)^\s*-\s*\*\*Current Version\*\*:\s*`?([^`\r\n]+)`?') {
-        $verRaw = $Matches[1].Trim()
-        if ($verRaw -match 'v?(\d+\.\d+\.\d+.*)') {
-            $AppVersion = $verRaw
+    Remove-Item -LiteralPath $target.FullName -Recurse -Force -ErrorAction Stop
+}
+
+try {
+    $projectFile = Join-Path $RepoRoot "project.godot"
+    $projectContent = Get-Content -LiteralPath $projectFile -Raw -Encoding UTF8 -ErrorAction Stop
+    if ($projectContent -notmatch '(?m)^config/name="([^"]+)"') {
+        throw "Missing application name in project.godot."
+    }
+    $projectName = $Matches[1].Trim()
+    if ($projectContent -notmatch '(?m)^config/version="([^"]+)"') {
+        throw "Missing application version in project.godot."
+    }
+    $projectVersion = $Matches[1].Trim()
+    if ($AppVersion -and $AppVersion -ne $projectVersion) {
+        throw "Requested version '$AppVersion' does not match project.godot ('$projectVersion')."
+    }
+    $AppVersion = $projectVersion
+
+    if (-not $Iteration -or -not $Task) {
+        $statusFile = Join-Path $RepoRoot "STATUS.md"
+        $statusContent = Get-Content -LiteralPath $statusFile -Raw -Encoding UTF8 -ErrorAction Stop
+        if (-not $Iteration -and $statusContent -match '(?m)^-\s+\*\*Current Iteration\*\*:\s*`(I\d+)\b') {
+            $Iteration = $Matches[1]
+        }
+        if (-not $Task -and $statusContent -match '(?m)^-\s+\*\*Last Implemented Task\*\*:\s*`\[([^\]]+)\]') {
+            $Task = $Matches[1]
         }
     }
-}
+    if ($Iteration -notmatch '^I\d+$' -or $Task -notmatch "^$Iteration-[A-Z0-9]+(?:-[A-Z0-9]+)*$") {
+        throw "Provide a matching -Iteration and -Task or populate the corresponding fields in STATUS.md."
+    }
 
-# Authoritative fallbacks if metadata is not yet populated
-if (-not $Iteration) { $Iteration = "I00" }
-if (-not $Task) { $Task = "I00-VAL01" }
-if (-not $AppVersion) { $AppVersion = "0.0.1-pre" }
+    $gitCommit = Get-GitOutput -Arguments @("rev-parse", "--verify", "HEAD")
+    $gitBranch = Get-GitOutput -Arguments @("rev-parse", "--abbrev-ref", "HEAD")
+    $gitStatus = Get-GitOutput -Arguments @("status", "--porcelain=v1", "--untracked-files=normal")
+    if (-not $gitCommit -or -not $gitBranch) {
+        throw "Git did not return a revision and branch."
+    }
+    $gitDirty = [bool]$gitStatus
+} catch {
+    Write-Host "CRITICAL: Build metadata error: $_" -ForegroundColor Red
+    exit 1
+}
 
 Write-Host "============================================================" -ForegroundColor Cyan
 Write-Host "  $projectName - Windows Build & Export Pipeline ($Iteration / $Task)" -ForegroundColor Cyan
@@ -127,28 +172,27 @@ Write-Host "  -> Mandatory validation gate PASSED (all checks executed cleanly).
 # 4. Export to Isolated Staging Directory
 # -------------------------------------------------------------
 Write-Host "[Step 3/5] Exporting to Staging Directory..." -ForegroundColor Yellow
-$stagingDir = Join-Path $RepoRoot "build\staging"
-if (Test-Path $stagingDir) {
-    Remove-Item -Path $stagingDir -Recurse -Force -ErrorAction SilentlyContinue
-}
-New-Item -ItemType Directory -Path $stagingDir -Force | Out-Null
+$stagingRoot = Join-Path $RepoRoot "build\staging"
+$stagingDir = Join-Path $stagingRoot ([Guid]::NewGuid().ToString("N"))
+New-Item -ItemType Directory -Path $stagingDir -ErrorAction Stop | Out-Null
 
 $stagingExe = Join-Path $stagingDir "Triumvirat.exe"
 
 $exportRes = Run-ProcessWithTimeout -Command $resolvedGodot -Arguments "--headless --path `"$RepoRoot`" --export-release `"Windows Desktop`" `"$stagingExe`"" -TimeoutSeconds 120
 
-if (-not $exportRes.Success -or -not (Test-Path $stagingExe)) {
+if (-not $exportRes.Success -or -not (Test-Path -LiteralPath $stagingExe -PathType Leaf) -or
+    "$($exportRes.Output)`n$($exportRes.StdErr)" -match '(?m)SCRIPT ERROR:|^ERROR:') {
     Write-Host "CRITICAL: Export failed with exit code $($exportRes.ExitCode)." -ForegroundColor Red
     if ($exportRes.Output) { Write-Host $exportRes.Output -ForegroundColor DarkGray }
     if ($exportRes.StdErr) { Write-Host $exportRes.StdErr -ForegroundColor Red }
-    Remove-Item -Path $stagingDir -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-BuildStaging
     exit 1
 }
 
 $stagedSize = (Get-Item $stagingExe).Length
 if ($stagedSize -lt 1000000) {
     Write-Host "CRITICAL: Exported executable is suspiciously small ($stagedSize bytes)." -ForegroundColor Red
-    Remove-Item -Path $stagingDir -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-BuildStaging
     exit 1
 }
 Write-Host "  -> Exported staged executable ($([Math]::Round($stagedSize / 1MB, 2)) MB).`n" -ForegroundColor Green
@@ -173,17 +217,17 @@ $stderrTask = $proc.StandardError.ReadToEndAsync()
 if ($proc.WaitForExit(30000)) {
     $smokeOut = $stdoutTask.Result.Trim()
     $smokeErr = $stderrTask.Result.Trim()
-    if ($proc.ExitCode -ne 0 -or $smokeErr -match 'SCRIPT ERROR:|^ERROR:') {
+    if ($proc.ExitCode -ne 0 -or "$smokeOut`n$smokeErr" -match '(?m)SCRIPT ERROR:|^ERROR:') {
         Write-Host "CRITICAL: Standalone executable smoke test failed (ExitCode: $($proc.ExitCode))." -ForegroundColor Red
         if ($smokeOut) { Write-Host $smokeOut -ForegroundColor DarkGray }
         if ($smokeErr) { Write-Host $smokeErr -ForegroundColor Red }
-        Remove-Item -Path $stagingDir -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-BuildStaging
         exit 1
     }
 } else {
     try { $proc.Kill() } catch {}
     Write-Host "CRITICAL: Staged executable smoke test timed out after 30s." -ForegroundColor Red
-    Remove-Item -Path $stagingDir -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-BuildStaging
     exit 1
 }
 Write-Host "  -> Standalone executable smoke test PASSED.`n" -ForegroundColor Green
@@ -192,9 +236,6 @@ Write-Host "  -> Standalone executable smoke test PASSED.`n" -ForegroundColor Gr
 # 6. Generate & Validate Staged Provenance Manifest (R02, R03)
 # -------------------------------------------------------------
 Write-Host "[Step 5/5] Generating Build Provenance & Promoting Build Pair..." -ForegroundColor Yellow
-$gitCommit = (& git rev-parse HEAD 2>$null).Trim()
-$gitBranch = (& git rev-parse --abbrev-ref HEAD 2>$null).Trim()
-$gitDirty = [bool]((& git status --porcelain 2>$null).Trim())
 $stagedHash = (Get-FileHash -Path $stagingExe -Algorithm SHA256).Hash
 
 $stagingManifest = Join-Path $stagingDir "build-info.json"
@@ -223,131 +264,131 @@ try {
     $provenance | ConvertTo-Json -Depth 4 | Set-Content -Path $stagingManifest -Encoding UTF8 -ErrorAction Stop
 } catch {
     Write-Host "CRITICAL: Failed to write staged provenance manifest: $_" -ForegroundColor Red
-    Remove-Item -Path $stagingDir -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-BuildStaging
     exit 1
 }
 
-# Pre-promotion validation: verify staged build pair consistency (R02)
-if (-not (Test-Path $stagingExe) -or -not (Test-Path $stagingManifest)) {
-    Write-Host "CRITICAL: Staged build pair is incomplete before promotion." -ForegroundColor Red
-    Remove-Item -Path $stagingDir -Recurse -Force -ErrorAction SilentlyContinue
-    exit 1
-}
 try {
-    $manifestValidation = Get-Content -Path $stagingManifest -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop
-    if ($manifestValidation.sha256_hash -ne $stagedHash -or $manifestValidation.file_size_bytes -ne $stagedSize) {
-        throw "Staged manifest values do not match staged executable."
-    }
+    Assert-BuildPair -Executable $stagingExe -Manifest $stagingManifest -ExpectedHash $stagedHash -ExpectedSize $stagedSize
 } catch {
     Write-Host "CRITICAL: Staged provenance manifest validation failed: $_" -ForegroundColor Red
-    Remove-Item -Path $stagingDir -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-BuildStaging
     exit 1
 }
-Write-Host "  -> Staged build pair verified (executable & provenance manifest consistent)." -ForegroundColor Green
+Write-Host "  -> Staged build pair verified." -ForegroundColor Green
 
 # -------------------------------------------------------------
 # 7. Safe Build Promotion with Rollback (R02, R04, D022)
 # -------------------------------------------------------------
-$canonicalDir = Join-Path $RepoRoot "build\windows"
-if (-not (Test-Path $canonicalDir)) {
-    New-Item -ItemType Directory -Path $canonicalDir -Force -ErrorAction Stop | Out-Null
+function Publish-BuildPair {
+    param(
+        [string]$StagingExe, [string]$StagingManifest,
+        [string]$CanonicalExe, [string]$CanonicalManifest,
+        [string]$StagedHash, [long]$StagedSize
+    )
+    $stage = Split-Path -Parent $StagingExe
+    $artifacts = @(
+        @{ Source = $StagingExe; Target = $CanonicalExe; Backup = (Join-Path $stage "previous.exe"); PreviousHash = "" }
+        @{ Source = $StagingManifest; Target = $CanonicalManifest; Backup = (Join-Path $stage "previous.json"); PreviousHash = "" }
+    )
+
+    # Copy both backups before changing either canonical file.
+    foreach ($artifact in $artifacts) {
+        if (Test-Path -LiteralPath $artifact.Target -PathType Leaf) {
+            $artifact.PreviousHash = (Get-FileHash -LiteralPath $artifact.Target -ErrorAction Stop).Hash
+            Copy-Item -LiteralPath $artifact.Target -Destination $artifact.Backup -ErrorAction Stop
+            if ((Get-FileHash -LiteralPath $artifact.Backup -ErrorAction Stop).Hash -ne $artifact.PreviousHash) {
+                throw "Backup verification failed for '$($artifact.Target)'."
+            }
+        }
+    }
+    $hadPreviousPair = $artifacts[0].PreviousHash -and $artifacts[1].PreviousHash
+    if ($hadPreviousPair) {
+        Assert-BuildPair -Executable $artifacts[0].Backup -Manifest $artifacts[1].Backup
+    }
+
+    try {
+        foreach ($artifact in $artifacts) {
+            Move-Item -LiteralPath $artifact.Source -Destination $artifact.Target -Force -ErrorAction Stop
+        }
+        Assert-BuildPair -Executable $CanonicalExe -Manifest $CanonicalManifest -ExpectedHash $StagedHash -ExpectedSize $StagedSize
+        Write-Host "  -> Successfully promoted and verified canonical build pair." -ForegroundColor Green
+    } catch {
+        $promotionFailure = $_
+        $rollbackErrors = @()
+        foreach ($artifact in $artifacts) {
+            try {
+                if ($artifact.PreviousHash) {
+                    if ((-not (Test-Path -LiteralPath $artifact.Target -PathType Leaf)) -or
+                        ((Get-FileHash -LiteralPath $artifact.Target -ErrorAction Stop).Hash -ne $artifact.PreviousHash)) {
+                        Copy-Item -LiteralPath $artifact.Backup -Destination $artifact.Target -Force -ErrorAction Stop
+                    }
+                    if ((Get-FileHash -LiteralPath $artifact.Target -ErrorAction Stop).Hash -ne $artifact.PreviousHash) {
+                        throw "Restored '$($artifact.Target)' does not match its original hash."
+                    }
+                } elseif (Test-Path -LiteralPath $artifact.Target -PathType Leaf) {
+                    Remove-Item -LiteralPath $artifact.Target -Force -ErrorAction Stop
+                    if (Test-Path -LiteralPath $artifact.Target) {
+                        throw "Unexpected file remains at '$($artifact.Target)'."
+                    }
+                }
+            } catch {
+                $rollbackErrors += "$($artifact.Target): $_"
+            }
+        }
+        if ($hadPreviousPair -and $rollbackErrors.Count -eq 0) {
+            try {
+                Assert-BuildPair -Executable $CanonicalExe -Manifest $CanonicalManifest
+            } catch {
+                $rollbackErrors += "$_"
+            }
+        }
+        if ($rollbackErrors.Count -gt 0) {
+            throw "Promotion failed: $promotionFailure. Rollback could not be verified: $($rollbackErrors -join ' | '). Recovery files retained in '$stage'."
+        }
+        throw "Promotion failed: $promotionFailure. Verified restoration of the previous canonical file state."
+    }
 }
 
+$canonicalDir = Join-Path $RepoRoot "build\windows"
 $canonicalExe = Join-Path $canonicalDir "Triumvirat.exe"
 $canonicalManifest = Join-Path $canonicalDir "build-info.json"
-$backupExe = Join-Path $canonicalDir "Triumvirat.exe.bak"
-$backupManifest = Join-Path $canonicalDir "build-info.json.bak"
+$promotionLock = $null
 
-# Non-destructive running instance check (R04): do not forcibly terminate running PO instances
-if (Test-Path $canonicalExe) {
-    try {
-        $stream = [System.IO.File]::Open($canonicalExe, [System.IO.FileMode]::Open, [System.IO.FileAccess]::ReadWrite, [System.IO.FileShare]::None)
-        $stream.Close()
-    } catch {
-        Write-Host "CRITICAL: Cannot replace $canonicalExe because it is currently running or locked by another process." -ForegroundColor Red
-        Write-Host "Please close any running Triumvirat instances and retry. Existing build remains intact." -ForegroundColor Yellow
-        Remove-Item -Path $stagingDir -Recurse -Force -ErrorAction SilentlyContinue
-        exit 1
-    }
-}
-
-$hasPreviousExe = Test-Path $canonicalExe
-$hasPreviousManifest = Test-Path $canonicalManifest
-
-# Stage backup of existing functional pair before promotion
 try {
-    if ($hasPreviousExe) {
-        Move-Item -Path $canonicalExe -Destination $backupExe -Force -ErrorAction Stop
+    if (-not (Test-Path -LiteralPath $canonicalDir -PathType Container)) {
+        New-Item -ItemType Directory -Path $canonicalDir -Force -ErrorAction Stop | Out-Null
     }
-    if ($hasPreviousManifest) {
-        Move-Item -Path $canonicalManifest -Destination $backupManifest -Force -ErrorAction Stop
+    $lockPath = Join-Path (Split-Path -Parent $canonicalDir) ".windows-promotion.lock"
+    $promotionLock = [IO.File]::Open($lockPath, "OpenOrCreate", "ReadWrite", "None")
+
+    if ((Get-GitOutput -Arguments @("rev-parse", "--verify", "HEAD")) -ne $gitCommit -or
+        (Get-GitOutput -Arguments @("rev-parse", "--abbrev-ref", "HEAD")) -ne $gitBranch -or
+        (Get-GitOutput -Arguments @("status", "--porcelain=v1", "--untracked-files=normal")) -cne $gitStatus) {
+        throw "Git revision, branch or working-tree status changed during the build. Retry from a stable checkout."
     }
+
+    if (Test-Path -LiteralPath $canonicalExe -PathType Leaf) {
+        try {
+            $stream = [IO.File]::Open($canonicalExe, "Open", "ReadWrite", "None")
+            $stream.Dispose()
+        } catch {
+            throw "Cannot replace '$canonicalExe' because it is running or locked. Close it and retry."
+        }
+    }
+
+    Publish-BuildPair -StagingExe $stagingExe -StagingManifest $stagingManifest `
+        -CanonicalExe $canonicalExe -CanonicalManifest $canonicalManifest -StagedHash $stagedHash -StagedSize $stagedSize
 } catch {
-    Write-Host "CRITICAL: Failed to create safety backup of previous functional build pair: $_" -ForegroundColor Red
-    if (Test-Path $backupExe -and -not (Test-Path $canonicalExe)) {
-        Move-Item -Path $backupExe -Destination $canonicalExe -Force -ErrorAction SilentlyContinue
-    }
-    if (Test-Path $backupManifest -and -not (Test-Path $canonicalManifest)) {
-        Move-Item -Path $backupManifest -Destination $canonicalManifest -Force -ErrorAction SilentlyContinue
-    }
-    Remove-Item -Path $stagingDir -Recurse -Force -ErrorAction SilentlyContinue
+    Write-Host "CRITICAL: $_" -ForegroundColor Red
+    Write-Host "Staging retained at '$stagingDir'." -ForegroundColor Yellow
     exit 1
+} finally {
+    if ($null -ne $promotionLock) {
+        $promotionLock.Dispose()
+    }
 }
-
-# Promote staged pair to canonical location and verify
-$promotionSucceeded = $false
-try {
-    Move-Item -Path $stagingExe -Destination $canonicalExe -Force -ErrorAction Stop
-    Move-Item -Path $stagingManifest -Destination $canonicalManifest -Force -ErrorAction Stop
-
-    # Verify canonical promoted pair
-    if (-not (Test-Path $canonicalExe) -or -not (Test-Path $canonicalManifest)) {
-        throw "Canonical file missing after promotion move."
-    }
-    $promotedHash = (Get-FileHash -Path $canonicalExe -Algorithm SHA256 -ErrorAction Stop).Hash
-    if ($promotedHash -ne $stagedHash) {
-        throw "Promoted executable SHA-256 ($promotedHash) does not match staged SHA-256 ($stagedHash)."
-    }
-    $promotedManifestJson = Get-Content -Path $canonicalManifest -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop
-    if ($promotedManifestJson.sha256_hash -ne $stagedHash) {
-        throw "Promoted manifest SHA-256 ($($promotedManifestJson.sha256_hash)) does not match executable ($stagedHash)."
-    }
-
-    $promotionSucceeded = $true
-    Write-Host "  -> Successfully promoted and verified canonical build pair.`n" -ForegroundColor Green
-} catch {
-    Write-Host "CRITICAL: Promotion of new build pair failed: $_" -ForegroundColor Red
-    Write-Host "Restoring previous functional build pair from backup..." -ForegroundColor Yellow
-
-    if (Test-Path $canonicalExe) {
-        Remove-Item -Path $canonicalExe -Force -ErrorAction SilentlyContinue
-    }
-    if (Test-Path $canonicalManifest) {
-        Remove-Item -Path $canonicalManifest -Force -ErrorAction SilentlyContinue
-    }
-    if ($hasPreviousExe -and (Test-Path $backupExe)) {
-        Move-Item -Path $backupExe -Destination $canonicalExe -Force -ErrorAction SilentlyContinue
-        Write-Host "  -> Restored previous functional executable." -ForegroundColor Yellow
-    }
-    if ($hasPreviousManifest -and (Test-Path $backupManifest)) {
-        Move-Item -Path $backupManifest -Destination $canonicalManifest -Force -ErrorAction SilentlyContinue
-        Write-Host "  -> Restored previous functional manifest." -ForegroundColor Yellow
-    }
-
-    Remove-Item -Path $stagingDir -Recurse -Force -ErrorAction SilentlyContinue
-    exit 1
-}
-
-# Clean up backups and staging upon confirmed successful promotion
-if ($promotionSucceeded) {
-    if (Test-Path $backupExe) {
-        Remove-Item -Path $backupExe -Force -ErrorAction SilentlyContinue
-    }
-    if (Test-Path $backupManifest) {
-        Remove-Item -Path $backupManifest -Force -ErrorAction SilentlyContinue
-    }
-    Remove-Item -Path $stagingDir -Recurse -Force -ErrorAction SilentlyContinue
-}
+Remove-BuildStaging
 
 $finalSize = (Get-Item $canonicalExe).Length
 

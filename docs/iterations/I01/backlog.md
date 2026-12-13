@@ -11,8 +11,8 @@ This backlog tracks the foundational gameplay tasks required to deliver the firs
 | **`I01-P01`** | Functional and technical specifications | **Reviewed** | [prompts/I01-P01.md](prompts/I01-P01.md) |
 | **`I01-P02`** | Minimal gameplay engine | **Reviewed & CI Verified** | [prompts/I01-P02.md](prompts/I01-P02.md) |
 | **`I01-P03`** | Initial graphical assets | **Technically Reviewed (Artistic Approval Pending)** | [prompts/I01-P03.md](prompts/I01-P03.md) |
-| **`I01-P04`** | Interactive board and camera | **Implemented** | [prompts/I01-P04.md](prompts/I01-P04.md) |
-| **`I01-P05`** | Gameplay interface and complete match | Planned | — |
+| **`I01-P04`** | Interactive board and camera | **Technically Reviewed & CI Verified** | [prompts/I01-P04.md](prompts/I01-P04.md) |
+| **`I01-P05`** | Gameplay interface and complete match | **Implemented** | [prompts/I01-P05.md](prompts/I01-P05.md) |
 | **`I01-VAL01`** | End-to-end validation and playtest delivery | Planned | — |
 
 ---
@@ -52,7 +52,7 @@ This backlog tracks the foundational gameplay tasks required to deliver the firs
   - Render independent player ownership visual indicators (Blue vs. Red).
   - Implement bounded camera edge-scrolling in `src/scenes/match/camera_controller.gd` with boundary clamping and edge margin triggers.
   - Implement mouse coordinate picking, valid placement cell highlighting, semi-transparent preview, and valid/invalid visual feedback.
-- **Status**: Implemented. Use `src/scenes/review/board_review.tscn` for the standalone review.
+- **Status**: Technically reviewed. [Remote CI #49030734437](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49030734437) passed. Product Owner visual acceptance is pending.
 
 ### I01-P05: Gameplay Interface and Complete Match
 - **Scope**:
@@ -61,13 +61,14 @@ This backlog tracks the foundational gameplay tasks required to deliver the firs
   - Implement victory screen and restart action in `src/scenes/match/victory_modal.gd`.
   - Wire match scene orchestrator `src/scenes/match/match.gd` to match controller domain events.
   - Enable complete two-player local hot-seat match playable from start to victory and restart.
-- **Status**: Planned.
+  - Delivered the canonical `0.1.0` Windows playtest candidate and resolved the three I00 build observations.
+- **Status**: Implemented and verified locally, including play to victory and restart from the executable. Owner playtest pending.
 
 ### I01-VAL01: End-to-End Validation and Playtest Delivery
 - **Scope**:
   - Run full unified automated validation suite (`tools/validation/validate.ps1 -RequireAll`).
-  - Resolve deferred `I00` review observations in `tools/build/build_windows.ps1` (provenance fallbacks, PowerShell grouping, rollback verification).
-  - Export and smoke-test standalone Windows executable at `build/windows/Triumvirat.exe` (`v0.1.0`).
+  - Recheck the provenance, rollback and export filtering implemented in I01-P05.
+  - Run the final end-to-end playtest on the standalone candidate and rebuild if fixes require it.
   - Verify build provenance manifest (`build/windows/build-info.json`).
   - Verify export excludes raw source artwork and review-only scenes where appropriate.
   - Deliver candidate `v0.1.0` executable for Product Owner playtest and milestone review.

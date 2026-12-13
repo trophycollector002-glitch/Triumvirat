@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Complete Playable Match (I01-P05)**:
+  - The production startup opens a two-player match with a French HUD, House construction panel, and restartable victory overlay.
+  - Added production-scene integration tests covering GUI dispatch, both winners, and successive matches.
+  - Delivered and playtested internal Windows candidate version `0.1.0` with authoritative Windows provenance, verified promotion rollback, and a production resource filter.
 - **Interactive Board and Camera (I01-P04)**:
   - Added a reusable clipped board viewport with bounded edge scrolling, numbered ownership markers, and authoritative placement highlighting and preview.
   - Added a standalone Windows review scene with temporary turn and restart controls, plus headless presentation tests.

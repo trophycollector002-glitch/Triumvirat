@@ -19,6 +19,10 @@ build/windows/Triumvirat.exe
 - **Safe Rollback**: Failed exports, validation errors, or locked file conditions never overwrite the last known functional executable.
 - **Git Exclusion**: Generated binaries in `build/` are excluded from version control.
 
+### Proposed extension to D022
+
+Owner confirmation is pending. Tasks that change player-visible behavior, gameplay or visuals should deliver an updated canonical Windows playtest executable whenever the current implementation can be launched coherently. Documentation-only and internal non-visible changes do not require a rebuild. Intermediate review scenes remain useful for development, while the canonical executable is the playtest entry point. The I01-P05 prompt requires this specific build.
+
 ---
 
 ## 2. Export Configuration (`export_presets.cfg`)
@@ -28,7 +32,8 @@ The project uses a version-controlled preset named `Windows Desktop`:
 - **Renderer**: `gl_compatibility` (OpenGL 3.3).
 - **Logical Viewport**: Full HD `1920 x 1080` (D021).
 - **Embed PCK**: `true` (single `.exe` file distribution).
-- **Excluded Content**: `tests/*`, `tools/*`, `docs/*`, `.agents/*`.
+- **Excluded Content**: `assets/raw/*`, `src/scenes/review/*` (including the I00 technical demo), `tests/*`, `tools/*`, `docs/*`, `.agents/*`, `build/*`.
+- **Runtime Assets**: `all_resources` retains production tiles, including `assets/tiles/house.png` resolved by the House definition at runtime.
 
 ---
 
@@ -59,49 +64,49 @@ powershell -ExecutionPolicy Bypass -File .\tools\build\build_windows.ps1
 # Specify explicit Godot executable path
 powershell -ExecutionPolicy Bypass -File .\tools\build\build_windows.ps1 -GodotPath "C:\Tools\Godot\godot.exe"
 
-# Optional explicit metadata overrides (by default discovered dynamically from project.godot and STATUS.md)
-powershell -ExecutionPolicy Bypass -File .\tools\build\build_windows.ps1 -Iteration "I00" -Task "I00-VAL01" -AppVersion "0.0.1-pre"
+# Explicit target and version assertion for the I01-P05 internal candidate
+powershell -ExecutionPolicy Bypass -File .\tools\build\build_windows.ps1 -Iteration "I01" -Task "I01-P05" -AppVersion "0.1.0"
 ```
 
 ### Pipeline Lifecycle
-1. **Dynamic Metadata Discovery (R03)**: Automatically extracts project name, application version (`project.godot`), iteration, and task (`STATUS.md`).
+1. **Dynamic Metadata Discovery (R03)**: Reads project name and application version from `project.godot`, with iteration and task from `STATUS.md` or explicit arguments. Missing or inconsistent metadata aborts the build. An explicit `-AppVersion` must match the project configuration.
 2. **Engine & Template Discovery**: Verifies Godot binary and matching release export templates.
 3. **Mandatory Validation Gate (R01, R06, D022)**: Executes `tools/validation/validate.ps1 -RequireAll` (all 7 validation checks must execute and pass; partial validation is rejected).
-4. **Isolated Staging**: Exports to `build/staging/Triumvirat.exe`.
+4. **Isolated Staging**: Exports to `build/staging/<build-id>/Triumvirat.exe`.
 5. **Staged Smoke Test**: Launches the staged executable headlessly from `$env:TEMP` to verify clean initialization.
-6. **Consistent Manifest Generation & Validation (R02)**: Generates `build/staging/build-info.json` from the staged executable's SHA-256 and size, and verifies JSON integrity before promotion.
+6. **Consistent Manifest Generation & Validation (R02)**: Generates `build/staging/<build-id>/build-info.json` from the staged executable's SHA-256 and size, and verifies JSON integrity before promotion.
 7. **Safe Promotion & Rollback (R02, R04)**:
    - Non-destructive running instance check: aborts safely if target is locked without killing running game processes.
-   - Stages safety backups of existing functional build pair (`Triumvirat.exe.bak`, `build-info.json.bak`).
-   - Promotes staged pair to `build/windows/` and verifies SHA-256 and manifest integrity.
-   - Automatically rolls back to the previous functional pair if promotion or verification fails.
-   - Cleans up backups upon confirmed successful promotion.
+   - Serializes promotions and verifies backup copies of existing canonical files inside staging.
+   - Promotes the staged pair to `build/windows/` and verifies SHA-256, size and manifest integrity.
+   - Restores each prior file after failure and verifies its original SHA-256 and the restored pair where applicable. A rollback that cannot be verified is reported as an error with the staging path.
+   - Cleans staging and backups after successful promotion.
 
 ---
 
 ## 5. Build Provenance Manifest (`build-info.json`)
 
-Each successful build produces a metadata manifest beside the executable:
+Each successful build produces a metadata manifest beside the executable. `git_commit` is the actual base revision. `working_tree_dirty` records tracked changes, staged changes and untracked non-ignored files so an uncommitted candidate cannot be mistaken for a clean committed build.
 
 ```json
 {
-  "project_name": "Triumvirat",
-  "current_iteration": "I00",
-  "current_task": "I00-P05-F01",
-  "version": "0.0.1-pre",
-  "canonical_executable": "build/windows/Triumvirat.exe",
-  "file_size_bytes": 109285336,
-  "sha256_hash": "8F949DE36E8B0515C4593AF4244D683536FAA9D74C58A6AF50641291614BCA89",
-  "godot_version": "4.7.2.stable.official.ed1daf0bf",
-  "build_timestamp_utc": "2026-12-12T20:05:31.5134808Z",
-  "git_commit": "cde9735fe31b4ee4d50b02930ff0ddcb94cf9be4",
-  "git_branch": "develop",
-  "working_tree_dirty": true,
-  "export_preset": "Windows Desktop",
-  "renderer": "gl_compatibility",
-  "reference_resolution": "1920x1080",
-  "validation_status": "PASSED",
-  "smoke_test_status": "PASSED"
+    "project_name":  "Triumvirat",
+    "current_iteration":  "I01",
+    "current_task":  "I01-P05",
+    "version":  "0.1.0",
+    "canonical_executable":  "build/windows/Triumvirat.exe",
+    "file_size_bytes":  109437624,
+    "sha256_hash":  "A9D940B38838CD7EDE7474CB87D12A4FE04455C4C5B609397E18E029E49B250C",
+    "godot_version":  "4.7.2.stable.official.ed1daf0bf",
+    "build_timestamp_utc":  "2026-12-12T22:07:45.4856944Z",
+    "git_commit":  "1d307d2dce9984795b8323e2fc523ea981d824ca",
+    "git_branch":  "develop",
+    "working_tree_dirty":  true,
+    "export_preset":  "Windows Desktop",
+    "renderer":  "gl_compatibility",
+    "reference_resolution":  "1920x1080",
+    "validation_status":  "PASSED",
+    "smoke_test_status":  "PASSED"
 }
 ```
 

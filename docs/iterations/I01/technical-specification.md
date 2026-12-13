@@ -135,7 +135,7 @@ Capture the current turn ID when forming a command. Each accepted turn transitio
 
 ### 3.1 Reusable Gameplay Viewport
 
-Embed `src/scenes/match/board_viewport.tscn` in the gameplay area and call `BoardViewport.bind_match(controller)` after the node is ready. The `SubViewportContainer` clips a 2D `SubViewport` whose pixel dimensions follow the container at stretch shrink 1. Its children are `BoardView` and `CameraController`. The review scene places fixed controls above and to the right as siblings of the viewport, with an 80-logical-pixel top strip and provisional 380-logical-pixel sidebar.
+Embed `src/scenes/match/board_viewport.tscn` in the gameplay area and call `BoardViewport.bind_match(controller)` after the node is ready. The `SubViewportContainer` clips a 2D `SubViewport` whose pixel dimensions follow the container at stretch shrink 1. Its children are `BoardView` and `CameraController`. The production scene places fixed controls above and to the right as siblings of the viewport, with a 112-logical-pixel HUD and a 380-logical-pixel sidebar.
 
 `BoardView` draws the engine's configured grid in 128 × 128 cells. The ground and definition textures use nearest filtering and integer board-local tile origins. Numbered player markers and inset outlines use ownership metadata. Construction overlays have separate inset outlines and +/× markers. Match changes queue one deferred refresh that reads the latest turn and occupancy. The starting House's instance persists through turns and is replaced on restart, which also resets the camera.
 
@@ -150,7 +150,7 @@ Use `BoardViewport.get_board_view()` to access the placement interface.
 | `construction_selection_changed` and `placement_result(cell, accepted)` | Observe selection updates and valid-grid placement attempts. |
 | `get_board_pixel_size()` and `pick_cell(viewport_position)` | Return logical dimensions or map a gameplay-viewport-local position to a cell. Positions outside the viewport or board return `NO_CELL`. |
 
-Godot dispatches GUI mouse events in container-local coordinates after root-window scaling and layout. With stretch shrink 1 those coordinates are also gameplay viewport pixels. `BoardView` inverts the canvas transform via `make_canvas_position_local()`, rejects points outside the board, then floors the position divided by 128. Preview and click use this same conversion. The viewport dispatches left-click confirmation and right-click cancellation. All preview highlights consult `can_place_tile` and all placements go through `try_place_tile` with the captured turn. The review UI filters a platform-recognized double-click before the second press reaches its End Turn button.
+Godot dispatches GUI mouse events in container-local coordinates after root-window scaling and layout. With stretch shrink 1 those coordinates are also gameplay viewport pixels. `BoardView` inverts the canvas transform via `make_canvas_position_local()`, rejects points outside the board, then floors the position divided by 128. Preview and click use this same conversion. The viewport dispatches left-click confirmation and right-click cancellation. All preview highlights consult `can_place_tile` and all placements go through `try_place_tile` with the captured turn. The production orchestrator filters the second press of a platform-recognized double-click before the End Turn button receives it.
 
 ### 3.3 Camera & Edge Scrolling
 
@@ -158,11 +158,14 @@ Godot dispatches GUI mouse events in container-local coordinates after root-wind
 
 The viewport scrolls only during an active turn when the window is focused and the container is the hovered control. Initialization and restart show Player 1's area from the left side, vertically centered when possible. Normal turn transitions preserve the current camera position.
 
-### 3.4 Main Interface (`MatchHud` & `ConstructionPanel`)
-Extends `Control` (anchored under fixed `CanvasLayer`):
-- `MatchHud`: Displays round counter, Player 1 gold progress (`X / 20`), Player 2 gold progress (`Y / 20`), and active player highlight banner.
-- `ConstructionPanel`: Displays building portrait, name (`Maison`), production stat (`+1 Or / tour`), `Construire` toggle button, and `Terminer le tour` button.
-- `VictoryModal`: Full HD pop-up overlay appearing when `state_changed` publishes `MATCH_OVER`, featuring victory message, winner color theme, and `Recommencer` action button.
+### 3.4 Production Match Interface
+
+`src/scenes/main/main.tscn` embeds `src/scenes/match/match.tscn` at startup. `MatchScreen` owns one `MatchController` and binds it to the existing board viewport. `state_changed` and construction-selection signals queue a coalesced deferred refresh. End Turn submits the turn ID displayed by the last refresh. Escape is handled by the containing match scene.
+
+- `MatchHud` reads the round, active player, ownership colors and balances from the controller. Gold labels show the actual amounts while the bars cap at the configured target.
+- `ConstructionPanel` displays the catalog entry's portrait, name, production and cost, and emits requests for selection and end turn. It reflects the board's construction selection and engine allowance.
+- `VictoryModal` captures pointer input with a full-screen overlay, gives focus to `Recommencer`, and displays the winner's color, actual gold and final round. The orchestrator delegates restart to the controller.
+- `match_theme.tres` supplies shared colors, typography and button states. The development review scenes and the I00 technical demo are separate from the production entry point.
 
 ---
 
@@ -179,7 +182,7 @@ To accommodate future requirements identified by the Product Owner without intro
 
 ## 5. Repository File Organization
 
-The final match interface files shown below are planned for I01-P05.
+The production entry point is `src/scenes/main/main.tscn`. The scenes under `src/scenes/review/` are development tools.
 
 ```
 .
@@ -203,11 +206,11 @@ The final match interface files shown below are planned for I01-P05.
 │   │       └── house.tres        # House resource instance
 │   └── scenes/
 │       ├── main/
-│       │   ├── main.tscn         # Root entry point
-│       │   └── main.gd           # Existing startup script
+│       │   └── main.tscn         # Root entry point
 │       ├── review/
 │       │   ├── board_review.gd   # Temporary interactive controls
-│       │   └── board_review.tscn # Standalone board review
+│       │   ├── board_review.tscn # Standalone board review
+│       │   └── technical_demo.tscn # Archived I00 technical demonstration
 │       └── match/
 │           ├── board_viewport.gd # Viewport hosting and mouse dispatch
 │           ├── board_viewport.tscn # Reusable clipped gameplay area
@@ -217,12 +220,14 @@ The final match interface files shown below are planned for I01-P05.
 │           ├── match.gd          # Scene orchestrator
 │           ├── match.tscn        # Match scene with Viewport & HUD
 │           ├── match_hud.gd      # Top status HUD
+│           ├── match_theme.tres  # Shared presentation styles
 │           └── victory_modal.gd  # Victory overlay & restart
 └── tests/
     ├── test_case.gd              # Base test case class
     ├── test_runner.gd            # Headless SceneTree runner
     ├── test_project_settings.gd  # Project configuration tests
     ├── test_main_scene.gd        # Main scene smoke test
+    ├── test_match_screen.gd      # Production UI integration
     ├── test_board_presentation.gd # Camera, selection and viewport integration
     ├── test_board_state.gd       # Board topology & neighbor tests
     ├── test_placement_rules.gd   # Adjacency & validity unit tests
@@ -232,12 +237,6 @@ The final match interface files shown below are planned for I01-P05.
 
 ---
 
-## 6. Deferred Technical Review Observations from I00
+## 6. Windows Build Review Corrections
 
-The following three maintenance observations identified during the `I00` technical review must be addressed when `tools/build/build_windows.ps1` is next updated (no later than `I01-VAL01`):
-
-1. **Build Provenance Fallbacks**: Refine the fallback logic in `tools/build/build_windows.ps1` to ensure non-I00 iterations cleanly derive defaults when external metadata files are empty or uncommitted.
-2. **PowerShell Backup Recovery Expression Grouping**: Ensure parentheses and expression grouping around rollback conditions in `tools/build/build_windows.ps1` strictly prevent accidental null-comparison evaluations.
-3. **Rollback Restoration Verification**: Enhance the catch block during build promotion to explicitly verify via `Test-Path` that both the previous `.exe` and `build-info.json` have been restored to disk prior to exiting with failure.
-
-> **Instruction**: These observations will be implemented in `I01-VAL01` when the build pipeline is engaged; no build script modifications are performed during `I01-P01`.
+I01-P05 addressed the deferred I00 observations in the canonical build pipeline. Version, iteration, task and Git provenance are validated before promotion. Backup and rollback use grouped path tests and verify restored files and their manifest against the original hashes. The `Windows Desktop` preset excludes raw art and review scenes while retaining runtime resources, including the House texture loaded by its definition. See the [build guide](../../technical/build-and-export.md).

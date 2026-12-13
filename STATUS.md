@@ -7,12 +7,12 @@ This document provides a concise operational status of the **Triumvirat** projec
 ## 1. Project Snapshot
 
 - **Current Iteration**: `I01 — First Playable Prototype`
-- **Project State**: Active prototype development (asset & presentation phase)
-- **Current Version**: `0.0.1-pre` (`v0.1.0` target for `I01`)
-- **Playable Build**: **Available** (`build/windows/Triumvirat.exe`, 104.22 MB, standalone Full HD executable)
-- **Last Implemented Task**: `[I01-P04] Interactive board and camera`
-- **Current Review Status**: `I01-P03 technical review and CI passed. Artistic approval pending. I01-P04 implemented and verified in the Windows review scene`
-- **Next Planned Task**: `[I01-P05] Gameplay interface and complete match`
+- **Project State**: Active prototype development (internal playtest candidate)
+- **Current Version**: `0.1.0` (internal playtest candidate)
+- **Playable Build**: **Available** (`build/windows/Triumvirat.exe`, standalone `0.1.0` internal candidate).
+- **Last Implemented Task**: `[I01-P05] Complete gameplay interface and playable Windows build`
+- **Current Review Status**: `I01-P04 technically reviewed and CI verified. I01-P05 implemented. Product Owner visual acceptance and iteration sign-off pending.`
+- **Next Planned Task**: `[I01-VAL01] End-to-end validation and owner playtest`
 - **Known Blockers**: None
 
 ---
@@ -50,13 +50,17 @@ This document provides a concise operational status of the **Triumvirat** projec
   - Full automated validation suite passing (26 GDScript tests, 589 assertions, 12 Python tests).
   - Technical repository review passed, including remote CI [#49029219140](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49029219140). Product Owner artistic approval is pending.
 
-- **Interactive Board and Camera (I01-P04, Implemented)**:
+- **Interactive Board and Camera (I01-P04, Technically Reviewed & CI Verified)**:
   - Reusable clipped board viewport with bounded camera, numbered ownership outlines, authoritative placement highlights and preview, and deferred match refresh.
-  - The standalone review scene exercises turns, restart and placement with temporary controls. The I00 Windows export is still the canonical executable.
+  - The standalone review scene exercises turns, restart and placement. Remote CI [#49030734437](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49030734437) passed. Product Owner visual acceptance is pending.
+
+- **Complete Gameplay Interface and Windows Build (I01-P05, Implemented)**:
+  - The production entry point opens a playable hot-seat match with a French HUD, construction panel and restartable victory modal.
+  - The canonical executable passed the required build gate (38 GDScript tests, 1,021 assertions, 12 Python tests) and starts directly on the production match. Windows interaction verified both winners, resizing and restart.
+  - The build pipeline identifies the actual dirty working tree, and verifies rollback. The embedded PCK excludes raw art, review content, tests, tools, documentation and generated build previews.
 
 ### Deferred Presentation Considerations
-- **I01-P05**: Keep the final end-turn control guarded against a platform double-click and wire Escape to the board selection API from the containing UI.
-- **I01-VAL01**: Verify the shipped executable excludes raw source artwork and review-only scenes where appropriate.
+- **I01-VAL01**: Complete final owner playtest and approval.
 - **Future asset tasks**: Distinguish size/mode normalization from genuine pixel-grid consistency.
 
 ### Active Iteration Backlog (I01)
@@ -65,8 +69,8 @@ This document provides a concise operational status of the **Triumvirat** projec
 | `I01-P01` | Functional and technical specifications | **Reviewed & Accepted** |
 | `I01-P02` | Minimal gameplay engine | **Reviewed & CI Verified** |
 | `I01-P03` | Initial graphical assets | **Technically Reviewed (Artistic Approval Pending)** |
-| `I01-P04` | Interactive board and camera | **Implemented** |
-| `I01-P05` | Gameplay interface and complete match | Planned |
+| `I01-P04` | Interactive board and camera | **Technically Reviewed & CI Verified** |
+| `I01-P05` | Gameplay interface and complete match | **Implemented** |
 | `I01-VAL01` | End-to-end validation and playtest delivery | Planned |
 
 ---

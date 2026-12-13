@@ -56,12 +56,12 @@ In the complete default matches, Player 1 wins in Round 6 with 21 gold against 1
 
 ## 2. Interactive & Presentation Acceptance Scenarios (Manual & Visual)
 
-I01-P04 verified the checked board and interaction criteria in the standalone review. Windows desktop input and GPU captures covered 1920 × 1080 and a smaller 1278 × 712 client area. The review covers preview and placement after panning and resizing, input isolation, cancellation, double-click handling, restart, focus loss and terminal lock. The full suite passed 34 GDScript tests (834 assertions) and 12 Python tests. The final interface criteria and Product Owner artistic approval remain open.
+I01-P04 verified the reusable board. I01-P05 rechecked interaction in the production scene and in the canonical Windows executable. Windows desktop input and GPU captures covered 1920 × 1080 and a smaller 1278 × 712 client area. The production review covers preview and placement after panning and resizing, input isolation, cancellation, double-click handling, restart and terminal lock. The I01-P04 review also verified camera suspension on focus loss. The I01-P05 unified suite passed 38 GDScript tests (1,021 assertions) and 12 Python tests. Product Owner artistic approval remains open.
 
 ### 2.1 Resolution & Screen Composition
-- [ ] **AC-UI-01 (Full HD Authoring)**: The game renders strictly in 1920 × 1080 logical resolution ([D021](../../decisions.md#d021-single-full-hd-reference-resolution)). Window resizing maintains integer or clean aspect-ratio scaling without stretching or clipping HUD elements.
-- [ ] **AC-UI-02 (Fixed HUD Layout)**: The top status HUD and right-hand action panel remain fixed on screen and do not drift or jitter when the board camera moves.
-- [ ] **AC-UI-03 (Status Clarity)**: Top HUD clearly shows round count, both players' current gold vs. threshold (`X / 20 Or`), player colors, and active turn banner.
+- [x] **AC-UI-01 (Full HD Authoring)**: The game renders strictly in 1920 × 1080 logical resolution ([D021](../../decisions.md#d021-single-full-hd-reference-resolution)). Window resizing maintains integer or clean aspect-ratio scaling without stretching or clipping HUD elements.
+- [x] **AC-UI-02 (Fixed HUD Layout)**: The top status HUD and right-hand action panel remain fixed on screen and do not drift or jitter when the board camera moves.
+- [x] **AC-UI-03 (Status Clarity)**: Top HUD clearly shows round count, both players' current gold vs. threshold (`X / 20 Or`), player colors, and active turn banner.
 
 ### 2.2 Board Navigation & Camera
 - [x] **AC-CAM-01 (Edge Scrolling)**: Moving the mouse within $30\text{px}$ of the gameplay viewport edges pans the camera smoothly in that direction.
@@ -74,7 +74,7 @@ I01-P04 verified the checked board and interaction criteria in the standalone re
 - [x] **AC-INTR-02 (Cursor Preview)**: A semi-transparent House preview snaps to the cell under the mouse cursor.
 - [x] **AC-INTR-03 (Validity Feedback)**: Hovering over a valid cell displays positive feedback (green tint/indicator); hovering over an invalid cell displays rejection feedback (red tint/indicator).
 - [x] **AC-INTR-04 (Cancellation)**: Pressing Escape or Right-Click cancels construction mode and clears the cursor preview.
-- [x] **AC-INTR-05 (UI Click Isolation)**: Clicking on buttons in the HUD or side panel does not trigger accidental tile placements on the board underneath. *Verified with the temporary controls; repeat with the final interface in I01-P05.*
+- [x] **AC-INTR-05 (UI Click Isolation)**: Clicking on buttons in the HUD or side panel does not trigger accidental tile placements on the board underneath. *Reverified with the production HUD and sidebar.*
 
 ### 2.4 Graphical Quality & Cohesion
 - [ ] **AC-ART-01 (Pixel Art Aesthetics)**: Both the empty ground tile and the House tile conform to the medieval pixel-art direction ([D011](../../decisions.md#d011-medieval-pixel-art)). *Candidate assets and representative board previews generated in I01-P03; pending Product Owner visual review.*
@@ -82,18 +82,18 @@ I01-P04 verified the checked board and interaction criteria in the standalone re
 - [x] **AC-ART-03 (Ownership Distinguishability)**: Placed Houses display clear, visible player indicators (Blue for P1, Red for P2) that remain readable at normal viewing scale.
 
 ### 2.5 Victory Screen & Match Closure
-- [ ] **AC-END-01 (Victory Modal)**: When a player reaches $\ge 20$ gold, a victory overlay appears announcing the winning player and final score.
-- [ ] **AC-END-02 (Restart Button)**: Clicking `Recommencer` closes the modal and starts a fresh match immediately.
+- [x] **AC-END-01 (Victory Modal)**: When a player reaches $\ge 20$ gold, a victory overlay appears announcing the winning player and final score.
+- [x] **AC-END-02 (Restart Button)**: Clicking `Recommencer` closes the modal and starts a fresh match immediately.
 
 ---
 
 ## 3. Delivery & Pipeline Acceptance Criteria
 
-The unified validation passed all seven steps for I01-P02 and I01-P04. The criteria below remain open for the final I01 delivery.
+The canonical I01-P05 executable passed all seven automated validation steps and the staged headless smoke test. Windows desktop input verified both winners in successive matches from the executable, restart, placement after panning and resizing, and turn and gold updates. J1 won in Round 6 with 21 gold against 15 at 1920 × 1080. J2 won in Round 6 with 21 gold against 6 in a 1278 × 712 client area. The embedded PCK check confirmed runtime tiles and excluded raw art, review scenes, build previews, tests, tools and documentation. Owner sign-off is pending.
 
-- [ ] **AC-PIPE-01 (Automated Validation Suite)**: `powershell -ExecutionPolicy Bypass -File .\tools\validation\validate.ps1 -RequireAll` passes completely with exit code `0` (all 7 steps passed).
-- [ ] **AC-PIPE-02 (Standalone Windows Executable)**: `tools/build/build_windows.ps1` builds `build/windows/Triumvirat.exe` without errors.
-- [ ] **AC-PIPE-03 (Smoke Test)**: The generated executable launches headlessly and windowed, runs cleanly, and exits without script errors.
-- [ ] **AC-PIPE-04 (Provenance Integrity)**: `build/windows/build-info.json` records matching executable SHA-256 hash, correct version (`v0.1.0`), and iteration `I01`.
-- [ ] **AC-PIPE-05 (No Editor Dependency)**: The entire match can be launched and played to completion directly via `build/windows/Triumvirat.exe`.
+- [x] **AC-PIPE-01 (Automated Validation Suite)**: `powershell -ExecutionPolicy Bypass -File .\tools\validation\validate.ps1 -RequireAll` passes completely with exit code `0` (all 7 steps passed).
+- [x] **AC-PIPE-02 (Standalone Windows Executable)**: `tools/build/build_windows.ps1` builds `build/windows/Triumvirat.exe` without errors.
+- [x] **AC-PIPE-03 (Smoke Test)**: The generated executable launches headlessly and windowed, runs cleanly, and exits without script errors.
+- [x] **AC-PIPE-04 (Provenance Integrity)**: `build/windows/build-info.json` records matching executable SHA-256 hash, correct version (`v0.1.0`), and iteration `I01`.
+- [x] **AC-PIPE-05 (No Editor Dependency)**: The entire match can be launched and played to completion directly via `build/windows/Triumvirat.exe`.
 - [ ] **AC-PIPE-06 (Product Owner Sign-Off)**: The Product Owner performs hands-on playtesting before final iteration approval.

@@ -1,0 +1,226 @@
+extends "res://tests/test_case.gd"
+
+const _SCENE := preload("res://src/scenes/match/match.tscn")
+
+var _tree: SceneTree
+var _screen: MatchScreen
+var _engine: MatchController
+var _board: BoardView
+var _viewport: BoardViewport
+var _hud: MatchHud
+var _panel: ConstructionPanel
+var _modal: VictoryModal
+var _selection: Button
+var _end_turn: Button
+var _restart: Button
+
+
+func before_each() -> void:
+	_tree = Engine.get_main_loop() as SceneTree
+	_screen = _SCENE.instantiate() as MatchScreen
+	_tree.root.add_child(_screen)
+	_engine = _screen._match
+	_viewport = _screen.get_node("%BoardViewport")
+	_board = _viewport.get_board_view()
+	_hud = _screen.get_node("%MatchHud")
+	_panel = _screen.get_node("%ConstructionPanel")
+	_modal = _screen.get_node("%VictoryModal")
+	_selection = _panel.get_node("%Selection")
+	_end_turn = _panel.get_node("%EndTurn")
+	_restart = _modal.get_node("%Restart")
+
+
+func after_each() -> void:
+	_screen.free()
+
+
+func test_hud_and_card_use_authoritative_initial_state() -> void:
+	await _tree.process_frame
+	_assert_hud(1, "Tour du joueur 1", 1, 0)
+	var definition: TileDefinition = _engine.get_tile_definition(TileCatalog.HOUSE_ID)
+	assert_eq(_panel.get_building_id(), definition.id)
+	assert_eq(_panel.get_node("%BuildingName").text, definition.display_name)
+	assert_eq(_panel.get_node("%Portrait").texture.resource_path, definition.texture_path)
+	assert_eq(_panel.get_node("%Portrait").texture.get_size(), Vector2(128, 128))
+	assert_eq(_panel.get_node("%Production").text, "Production  +%d or / tour" % definition.base_gold_production)
+	assert_eq(definition.placement_cost, 0)
+	assert_eq(_panel.get_node("%Cost").text, "Coût  Gratuit")
+	assert_eq(_hud.get_node("%PlayerOne/Content/Row/Color").color, _engine.get_player(1).color)
+	assert_eq(_hud.get_node("%PlayerTwo/Content/Row/Color").color, _engine.get_player(2).color)
+	assert_ne(_hud.get_node("%PlayerOne").get_theme_stylebox(&"panel").border_color,
+		_hud.get_node("%PlayerTwo").get_theme_stylebox(&"panel").border_color)
+	assert_false(_selection.disabled)
+	assert_false(_end_turn.disabled)
+	assert_false(_modal.visible)
+	assert_ne(_board.get_viewport(), _hud.get_viewport())
+	assert_eq(_hud.get_viewport(), _panel.get_viewport())
+
+
+func test_gui_selection_placement_and_end_turn() -> void:
+	await _tree.process_frame
+	_click_control(_selection)
+	await _tree.process_frame
+	assert_true(_board.is_constructing())
+	assert_true(_selection.button_pressed)
+	assert_eq(_engine.get_player_tiles(1).size(), 1)
+	_click_control(_panel.get_node("%Portrait"))
+	_click_control(_hud.get_node("%TurnLabel"))
+	assert_eq(_engine.get_player_tiles(1).size(), 1)
+	assert_true(_board.is_constructing())
+
+	_click_board(Vector2i(1, 4))
+	await _tree.process_frame
+	assert_true(_board.is_constructing())
+	assert_false(_selection.disabled)
+	assert_eq(_panel.get_node("%Feedback").text, "Placement impossible sur cette case.")
+	assert_null(_engine.get_tile(Vector2i(1, 4)))
+	_assert_hud(1, "Tour du joueur 1", 1, 0)
+
+	_click_board(Vector2i(1, 5))
+	await _tree.process_frame
+	assert_not_null(_engine.get_tile(Vector2i(1, 5)))
+	assert_eq(_engine.get_player_tiles(1).size(), 2)
+	assert_false(_board.is_constructing())
+	assert_true(_selection.disabled)
+	assert_false(_end_turn.disabled)
+	_click_control(_end_turn)
+	await _tree.process_frame
+	_assert_hud(1, "Tour du joueur 2", 1, 1)
+	assert_false(_selection.disabled)
+	assert_eq(_panel.get_node("%Feedback").text, "")
+
+
+func test_escape_and_double_click_do_not_leave_stale_selection_or_skip_turn() -> void:
+	await _tree.process_frame
+	_click_control(_selection)
+	await _tree.process_frame
+	assert_true(_board.is_constructing())
+	var cancel_event := InputEventAction.new()
+	cancel_event.action = &"ui_cancel"
+	cancel_event.pressed = true
+	_tree.root.push_input(cancel_event, true)
+	await _tree.process_frame
+	assert_false(_board.is_constructing())
+	assert_false(_selection.button_pressed)
+
+	_click_control(_selection)
+	_click_control(_end_turn)
+	await _tree.process_frame
+	_click_control(_end_turn, true)
+	await _tree.process_frame
+	_assert_hud(1, "Tour du joueur 2", 1, 1)
+	assert_false(_board.is_constructing())
+	assert_false(_selection.button_pressed)
+	_click_control(_end_turn)
+	await _tree.process_frame
+	_assert_hud(2, "Tour du joueur 1", 2, 1)
+
+
+func test_complete_matches_and_restart_through_production_controls() -> void:
+	await _tree.process_frame
+	await _advance_five_rounds(true)
+	_assert_victory(1, 21, 15, 6, 6)
+	var terminal_token: int = _engine.get_turn_id()
+	_click_control(_end_turn)
+	_click_board(Vector2i(5, 4))
+	await _tree.process_frame
+	assert_eq(_engine.get_turn_id(), terminal_token)
+	assert_null(_engine.get_tile(Vector2i(5, 4)))
+
+	_click_control(_restart)
+	await _tree.process_frame
+	_assert_restart(terminal_token)
+
+	await _advance_five_rounds(false)
+	_click_control(_end_turn)
+	await _tree.process_frame
+	_assert_victory(2, 6, 21, 1, 6)
+	terminal_token = _engine.get_turn_id()
+	_click_control(_restart)
+	await _tree.process_frame
+	_assert_restart(terminal_token)
+
+
+func _advance_five_rounds(both_build: bool) -> void:
+	var gold: Array[int] = [1, 3, 6, 10, 15]
+	for round_index: int in range(5):
+		assert_eq(_engine.get_active_player_id(), 1)
+		assert_eq(_engine.get_round_number(), round_index + 1)
+		assert_eq(_engine.get_player(1).gold, gold[round_index] if both_build else round_index + 1)
+		if both_build:
+			_click_control(_selection)
+			_click_board(Vector2i(round_index + 1, 5))
+			await _tree.process_frame
+			assert_true(_selection.disabled)
+		_click_control(_end_turn)
+		await _tree.process_frame
+		assert_eq(_engine.get_active_player_id(), 2)
+		assert_eq(_engine.get_player(2).gold, gold[round_index])
+		_click_control(_selection)
+		_click_board(Vector2i(10 - round_index, 5))
+		await _tree.process_frame
+		assert_true(_selection.disabled)
+		_click_control(_end_turn)
+		await _tree.process_frame
+
+
+func _assert_hud(round_number: int, turn: String, p1_gold: int, p2_gold: int) -> void:
+	var threshold: int = _engine.get_victory_gold_threshold()
+	assert_eq(_hud.get_node("%RoundLabel").text, "Manche %d" % round_number)
+	assert_eq(_hud.get_node("%TurnLabel").text, turn)
+	assert_eq(_hud.get_node("%PlayerOne/Content/Row/Balance").text, "%d / %d or" % [p1_gold, threshold])
+	assert_eq(_hud.get_node("%PlayerTwo/Content/Row/Balance").text, "%d / %d or" % [p2_gold, threshold])
+
+
+func _assert_victory(winner: int, p1_gold: int, p2_gold: int, p1_tiles: int, p2_tiles: int) -> void:
+	_assert_hud(6, "Partie terminée", p1_gold, p2_gold)
+	assert_true(_modal.visible)
+	assert_eq(_modal.mouse_filter, Control.MOUSE_FILTER_STOP)
+	assert_eq(_modal.get_node("%WinnerTitle").text, "Victoire du joueur %d" % winner)
+	assert_eq(_modal.get_node("%WinnerGold").text, "21 or")
+	assert_eq(_modal.get_node("%FinalRound").text, "Manche 6")
+	assert_eq(_modal.get_node("%WinnerColor").color, _engine.get_player(winner).color)
+	assert_eq(_engine.get_winner_id(), winner)
+	assert_eq(_engine.get_player_tiles(1).size(), p1_tiles)
+	assert_eq(_engine.get_player_tiles(2).size(), p2_tiles)
+	assert_true(_selection.disabled)
+	assert_true(_end_turn.disabled)
+	var card: String = "%PlayerOne" if winner == 1 else "%PlayerTwo"
+	var progress: ProgressBar = _hud.get_node(card + "/Content/Progress")
+	assert_eq(progress.value, 20.0)
+	assert_eq(progress.max_value, 20.0)
+
+
+func _assert_restart(old_turn: int) -> void:
+	_assert_hud(1, "Tour du joueur 1", 1, 0)
+	assert_ne(_engine.get_turn_id(), old_turn)
+	assert_eq(_engine.get_winner_id(), 0)
+	assert_eq(_engine.get_player_tiles(1).size(), 1)
+	assert_eq(_engine.get_player_tiles(2).size(), 1)
+	assert_eq(_engine.get_tile(Vector2i(0, 5)).owner_id, 1)
+	assert_eq(_engine.get_tile(Vector2i(11, 5)).owner_id, 2)
+	assert_false(_modal.visible)
+	assert_false(_selection.disabled)
+	assert_false(_end_turn.disabled)
+	assert_false(_board.is_constructing())
+
+
+func _click_control(control: Control, double_click: bool = false) -> void:
+	_click_at(control.get_global_transform_with_canvas() * (control.size * 0.5), double_click)
+
+
+func _click_board(grid_cell: Vector2i) -> void:
+	var local_cell: Vector2 = (Vector2(grid_cell) + Vector2(0.5, 0.5)) * BoardView.CELL_SIZE
+	var viewport_point: Vector2 = _board.get_global_transform_with_canvas() * local_cell
+	_click_at(_viewport.get_global_transform_with_canvas() * viewport_point)
+
+
+func _click_at(point: Vector2, double_click: bool = false) -> void:
+	for pressed: bool in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.position = point
+		event.global_position = point
+		event.pressed = pressed
+		event.double_click = double_click and pressed
+		_tree.root.push_input(event, true)

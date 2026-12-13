@@ -1,6 +1,6 @@
 [gd_scene load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://src/scenes/main/main.gd" id="1_main"]
+[ext_resource type="PackedScene" path="res://src/scenes/match/match.tscn" id="1_match"]
 
 [node name="Main" type="Control"]
 layout_mode = 3
@@ -9,64 +9,6 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-script = ExtResource("1_main")
 
-[node name="Background" type="ColorRect" parent="."]
+[node name="Match" parent="." instance=ExtResource("1_match")]
 layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-color = Color(0.07, 0.08, 0.11, 1)
-
-[node name="CenterContainer" type="CenterContainer" parent="."]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-
-[node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer"]
-layout_mode = 2
-theme_override_constants/separation = 16
-alignment = 1
-
-[node name="TitleLabel" type="Label" parent="CenterContainer/VBoxContainer"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 40
-text = "Triumvirat"
-horizontal_alignment = 1
-
-[node name="StatusLabel" type="Label" parent="CenterContainer/VBoxContainer"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.7, 0.7, 0.75, 1)
-theme_override_font_sizes/font_size = 14
-text = "Project Initialization Baseline — Iteration I00-P03"
-horizontal_alignment = 1
-
-[node name="PatternContainer" type="CenterContainer" parent="CenterContainer/VBoxContainer"]
-custom_minimum_size = Vector2(160, 160)
-layout_mode = 2
-
-[node name="TestPatternRect" type="TextureRect" parent="CenterContainer/VBoxContainer/PatternContainer"]
-texture_filter = 1
-custom_minimum_size = Vector2(128, 128)
-layout_mode = 2
-expand_mode = 1
-stretch_mode = 5
-
-[node name="PatternLabel" type="Label" parent="CenterContainer/VBoxContainer"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.55, 0.55, 0.6, 1)
-theme_override_font_sizes/font_size = 12
-text = "Technical Pixel-Art Test Pattern (16x16 @ 8x Nearest Scale)"
-horizontal_alignment = 1
-
-[node name="EngineInfoLabel" type="Label" parent="CenterContainer/VBoxContainer"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.4, 0.4, 0.45, 1)
-theme_override_font_sizes/font_size = 11
-text = "Engine: Godot 4.7.2 | Renderer: Compatibility | Viewport: 1920x1080 (canvas_items)"
-horizontal_alignment = 1
