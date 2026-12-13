@@ -76,16 +76,18 @@ A placement command for a candidate tile $T$ at coordinate $(x, y)$ is **valid**
 
 ### 5.1 Placement Highlights
 When the player selects a tile in the construction panel:
-- Eligible board cells that satisfy territorial connection and would result in valid edge matching are highlighted with a positive indicator (green overlay / border).
-- Cells that satisfy territorial connection but have edge mismatches are marked with invalid placement indicators.
+- All eligible board cells across the board that satisfy territorial connection and all edge matching constraints are highlighted with a global positive indicator (green overlay / border).
+- Non-hovered cells that fail edge compatibility or territorial adjacency remain unhighlighted.
 
-### 5.2 Hover Preview & Edge Mismatch Highlighting
+### 5.2 Hover Preview & Edge Mismatch Highlighting (R06)
 While hovering the mouse over a board cell with an active tile selection:
-- A semi-transparent preview of the selected tile snaps to the hovered cell.
-- If the placement is invalid due to edge incompatibility:
-  - The cell display indicates rejection (red tint).
+- A semi-transparent preview of the selected tile snaps to the currently hovered cell.
+- If the hovered cell is valid: positive feedback (green tint) is shown.
+- If the hovered cell is invalid due to edge incompatibility:
+  - The hovered cell display indicates rejection (red tint).
   - **Every contacting edge that violates compatibility is explicitly highlighted in red** on the boundary between the hovered cell and the offending neighbor.
-  - Matching edges and empty boundaries are **not** highlighted in red.
+  - Red mismatch indicators appear on the currently hovered candidate cell only; global non-hovered board cells never display red mismatch borders.
+  - Matching contacting edges and empty boundaries are **not** highlighted in red.
   - Feedback consumes authoritative validation diagnostics from the core domain engine.
 
 ### 5.3 Interaction Ergonomics

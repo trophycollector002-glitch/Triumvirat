@@ -67,6 +67,246 @@ func test_placement_is_free_and_keeps_turn_open() -> void:
 	_assert_rejected(match_engine, 1, turn_id, Vector2i(2, 5), &"house")
 
 
+func test_edge_topology_constants_and_helpers() -> void:
+	assert_eq(TileDefinition.Direction.NORTH, 0)
+	assert_eq(TileDefinition.Direction.EAST, 1)
+	assert_eq(TileDefinition.Direction.SOUTH, 2)
+	assert_eq(TileDefinition.Direction.WEST, 3)
+
+	assert_eq(TileDefinition.get_direction_offset(TileDefinition.Direction.NORTH), Vector2i(0, -1))
+	assert_eq(TileDefinition.get_direction_offset(TileDefinition.Direction.EAST), Vector2i(1, 0))
+	assert_eq(TileDefinition.get_direction_offset(TileDefinition.Direction.SOUTH), Vector2i(0, 1))
+	assert_eq(TileDefinition.get_direction_offset(TileDefinition.Direction.WEST), Vector2i(-1, 0))
+	assert_eq(TileDefinition.get_direction_offset(99), Vector2i.ZERO)
+
+	assert_eq(TileDefinition.get_opposite_direction(TileDefinition.Direction.NORTH), TileDefinition.Direction.SOUTH)
+	assert_eq(TileDefinition.get_opposite_direction(TileDefinition.Direction.EAST), TileDefinition.Direction.WEST)
+	assert_eq(TileDefinition.get_opposite_direction(TileDefinition.Direction.SOUTH), TileDefinition.Direction.NORTH)
+	assert_eq(TileDefinition.get_opposite_direction(TileDefinition.Direction.WEST), TileDefinition.Direction.EAST)
+	assert_eq(TileDefinition.get_opposite_direction(-1), -1)
+
+
+func test_edge_compatibility_homogeneous_and_heterogeneous() -> void:
+	var catalog := TileCatalog.new()
+	var house_def: TileDefinition = catalog.get_definition(&"house")
+	var straight_def: TileDefinition = catalog.get_definition(&"straight_road")
+	var curve_def: TileDefinition = catalog.get_definition(&"road_curve")
+	var end_def: TileDefinition = catalog.get_definition(&"road_end")
+
+	var board := BoardState.new(Vector2i(3, 3))
+	var player := PlayerState.new(1, Color.BLUE, 10)
+	player.placement_allowance = 1
+
+	# Place House in center at (1, 1). Center House has all edges as Grass.
+	assert_true(board.place_tile(TileInstance.new(&"house", 1, Vector2i(1, 1))))
+
+	# North candidate at (1, 0): contacting edge is candidate's SOUTH, contacting neighbor's NORTH (Grass).
+	# House at (1, 0): South is Grass == neighbor North (Grass) -> Valid
+	var diag := PlacementValidator.validate_placement(board, player, Vector2i(1, 0), house_def, catalog)
+	assert_true(diag.is_valid)
+	assert_eq(diag.mismatched_directions.size(), 0)
+
+	# Straight Road at (1, 0): South is Grass == neighbor North (Grass) -> Valid
+	diag = PlacementValidator.validate_placement(board, player, Vector2i(1, 0), straight_def, catalog)
+	assert_true(diag.is_valid)
+
+	# Road Curve at (1, 0): South is Road != neighbor North (Grass) -> Invalid on SOUTH
+	diag = PlacementValidator.validate_placement(board, player, Vector2i(1, 0), curve_def, catalog)
+	assert_false(diag.is_valid)
+	assert_eq(diag.mismatched_directions, [TileDefinition.Direction.SOUTH])
+
+	# East candidate at (2, 1): contacting edge is candidate's WEST, contacting neighbor's EAST (Grass).
+	# Straight Road at (2, 1): West is Road != neighbor East (Grass) -> Invalid on WEST
+	diag = PlacementValidator.validate_placement(board, player, Vector2i(2, 1), straight_def, catalog)
+	assert_false(diag.is_valid)
+	assert_eq(diag.mismatched_directions, [TileDefinition.Direction.WEST])
+
+	# Road Curve at (2, 1): West is Grass == neighbor East (Grass) -> Valid
+	diag = PlacementValidator.validate_placement(board, player, Vector2i(2, 1), curve_def, catalog)
+	assert_true(diag.is_valid)
+
+	# Road End at (2, 1): West is Road != neighbor East (Grass) -> Invalid on WEST
+	diag = PlacementValidator.validate_placement(board, player, Vector2i(2, 1), end_def, catalog)
+	assert_false(diag.is_valid)
+	assert_eq(diag.mismatched_directions, [TileDefinition.Direction.WEST])
+
+
+func test_placement_diagnostics_multi_neighbor_and_mismatches() -> void:
+	var catalog := TileCatalog.new()
+	var board := BoardState.new(Vector2i(5, 5))
+	var player := PlayerState.new(1, Color.BLUE, 10)
+	player.placement_allowance = 1
+
+	# Setup target at (2, 2).
+	# Place Straight Road at (2, 1) (North neighbor): its South edge is Grass.
+	# Place Straight Road at (1, 2) (West neighbor): its East edge is Road.
+	assert_true(board.place_tile(TileInstance.new(&"straight_road", 1, Vector2i(2, 1))))
+	assert_true(board.place_tile(TileInstance.new(&"straight_road", 2, Vector2i(1, 2)))) # Opponent tile!
+
+	# Candidate at (2, 2) is Road Curve:
+	# North is Grass (matches North neighbor South Grass).
+	# West is Grass (mismatches West neighbor East Road).
+	var curve_def: TileDefinition = catalog.get_definition(&"road_curve")
+	var diag := PlacementValidator.validate_placement(board, player, Vector2i(2, 2), curve_def, catalog)
+	assert_false(diag.is_valid, "Single mismatch must reject placement even if other edges match")
+	assert_eq(diag.mismatched_directions, [TileDefinition.Direction.WEST],
+		"Opponent neighbor mismatch must be detected and reported")
+
+	# Candidate at (2, 2) is House:
+	# North is Grass (matches North neighbor South Grass).
+	# West is Grass (mismatches West neighbor East Road).
+	var house_def: TileDefinition = catalog.get_definition(&"house")
+	diag = PlacementValidator.validate_placement(board, player, Vector2i(2, 2), house_def, catalog)
+	assert_false(diag.is_valid)
+	assert_eq(diag.mismatched_directions, [TileDefinition.Direction.WEST])
+
+	# Candidate at (2, 2) is Straight Road:
+	# North is Grass (matches North neighbor South Grass).
+	# West is Road (matches West neighbor East Road!).
+	# East is Road (empty neighbor -> no constraint).
+	# South is Grass (empty neighbor -> no constraint).
+	var straight_def: TileDefinition = catalog.get_definition(&"straight_road")
+	diag = PlacementValidator.validate_placement(board, player, Vector2i(2, 2), straight_def, catalog)
+	assert_true(diag.is_valid, "Matches all occupied neighbors and has friendly North neighbor")
+	assert_eq(diag.mismatched_directions.size(), 0)
+
+	# Now place House at (2, 3) (South neighbor, South edge is Grass -> its North is Grass).
+	assert_true(board.place_tile(TileInstance.new(&"house", 1, Vector2i(2, 3))))
+	# And place Road Curve at (3, 2) (East neighbor): its West edge is Grass.
+	assert_true(board.place_tile(TileInstance.new(&"road_curve", 1, Vector2i(3, 2))))
+
+	# Now cell (2, 2) is surrounded on ALL 4 sides:
+	# North (2, 1) South edge = Grass
+	# East (3, 2) West edge = Grass
+	# South (2, 3) North edge = Grass
+	# West (1, 2) East edge = Road
+	# Candidate Straight Road at (2, 2):
+	# North: Grass == Grass (match)
+	# East: Road != Grass (MISMATCH EAST!)
+	# South: Grass == Grass (match)
+	# West: Road == Road (match)
+	diag = PlacementValidator.validate_placement(board, player, Vector2i(2, 2), straight_def, catalog)
+	assert_false(diag.is_valid)
+	assert_eq(diag.mismatched_directions, [TileDefinition.Direction.EAST])
+
+	# Candidate with two mismatches: Road Curve at (2, 2)
+	# North: Grass == Grass (match)
+	# East: Road != Grass (MISMATCH EAST!)
+	# South: Road != Grass (MISMATCH SOUTH!)
+	# West: Grass != Road (MISMATCH WEST!)
+	# Total 3 mismatches!
+	diag = PlacementValidator.validate_placement(board, player, Vector2i(2, 2), curve_def, catalog)
+	assert_false(diag.is_valid)
+	assert_eq(diag.mismatched_directions.size(), 3, "Must collect all 3 mismatched directions")
+	assert_true(TileDefinition.Direction.EAST in diag.mismatched_directions)
+	assert_true(TileDefinition.Direction.SOUTH in diag.mismatched_directions)
+	assert_true(TileDefinition.Direction.WEST in diag.mismatched_directions)
+
+
+func test_diagnostics_preconditions_and_boundary_checks() -> void:
+	var catalog := TileCatalog.new()
+	var house_def: TileDefinition = catalog.get_definition(&"house")
+	var board := BoardState.new(Vector2i(3, 3))
+	var player := PlayerState.new(1, Color.BLUE, 10)
+	player.placement_allowance = 1
+
+	# Out of bounds
+	var diag := PlacementValidator.validate_placement(board, player, Vector2i(-1, 0), house_def, catalog)
+	assert_false(diag.is_valid)
+	assert_false(diag.is_in_bounds)
+
+	# Cell occupied
+	assert_true(board.place_tile(TileInstance.new(&"house", 1, Vector2i(1, 1))))
+	diag = PlacementValidator.validate_placement(board, player, Vector2i(1, 1), house_def, catalog)
+	assert_false(diag.is_valid)
+	assert_false(diag.is_empty)
+
+	# Zero allowance
+	player.placement_allowance = 0
+	diag = PlacementValidator.validate_placement(board, player, Vector2i(1, 0), house_def, catalog)
+	assert_false(diag.is_valid)
+	assert_false(diag.has_allowance)
+	player.placement_allowance = 1
+
+	# Island placement (no friendly neighbor)
+	var enemy_board := BoardState.new(Vector2i(3, 3))
+	assert_true(enemy_board.place_tile(TileInstance.new(&"house", 2, Vector2i(1, 1)))) # Only enemy neighbor
+	diag = PlacementValidator.validate_placement(enemy_board, player, Vector2i(1, 0), house_def, catalog)
+	assert_false(diag.is_valid)
+	assert_false(diag.has_friendly_neighbor, "Island beside enemy without friendly neighbor must be rejected")
+	assert_eq(diag.mismatched_directions.size(), 0, "Edges matched, but friendly adjacency failed")
+
+	# Diagnostics copy is independent
+	var copy: PlacementDiagnostics = diag.copy()
+	copy.is_valid = true
+	assert_false(diag.is_valid)
+
+
+func test_representative_legal_road_sequence_and_rejected_straight_road() -> void:
+	var match_engine := MatchController.new()
+	assert_true(match_engine.initialize_match(MatchConfig.new()))
+	var turn_id: int = match_engine.get_turn_id()
+
+	# Player 1 initial House at (0, 5) with all edges Grass.
+	assert_eq(match_engine.get_tile(Vector2i(0, 5)).owner_id, 1)
+
+	# 1. Attempt to place Straight Road at (1, 5) East of (0, 5).
+	# West edge of Straight Road is Road; East edge of House is Grass.
+	# Must be REJECTED with WEST reported in mismatched directions.
+	var diag: PlacementDiagnostics = match_engine.get_placement_diagnostics(1, turn_id, Vector2i(1, 5), &"straight_road")
+	assert_false(diag.is_valid, "Straight Road East of House must be rejected")
+	assert_eq(diag.mismatched_directions, [TileDefinition.Direction.WEST],
+		"WEST contacting edge must be reported as mismatched")
+	_assert_rejected(match_engine, 1, turn_id, Vector2i(1, 5), &"straight_road")
+
+	# 2. Place Road Curve at (1, 5): West edge is Grass == House East (Grass). Valid!
+	assert_true(match_engine.can_place_tile(1, turn_id, Vector2i(1, 5), &"road_curve"))
+	assert_true(match_engine.try_place_tile(1, turn_id, Vector2i(1, 5), &"road_curve"))
+	assert_eq(match_engine.get_tile(Vector2i(1, 5)).definition_id, &"road_curve")
+	assert_eq(match_engine.get_tile(Vector2i(1, 5)).owner_id, 1)
+
+	# Pass turn to Player 2, then back to Player 1
+	assert_true(match_engine.end_turn(turn_id))
+	turn_id = match_engine.get_turn_id()
+	assert_eq(match_engine.get_active_player_id(), 2)
+	assert_true(match_engine.end_turn(turn_id))
+	turn_id = match_engine.get_turn_id()
+	assert_eq(match_engine.get_active_player_id(), 1)
+
+	# 3. Place Straight Road at (2, 5): West edge is Road == Road Curve East (Road). Valid!
+	assert_true(match_engine.can_place_tile(1, turn_id, Vector2i(2, 5), &"straight_road"))
+	assert_true(match_engine.try_place_tile(1, turn_id, Vector2i(2, 5), &"straight_road"))
+	assert_eq(match_engine.get_tile(Vector2i(2, 5)).definition_id, &"straight_road")
+	assert_eq(match_engine.get_tile(Vector2i(2, 5)).owner_id, 1)
+
+	# Pass turn to Player 2, then back to Player 1
+	assert_true(match_engine.end_turn(turn_id))
+	turn_id = match_engine.get_turn_id()
+	assert_true(match_engine.end_turn(turn_id))
+	turn_id = match_engine.get_turn_id()
+
+	# 4. Place Road End at (3, 5): West edge is Road == Straight Road East (Road). Valid!
+	assert_true(match_engine.can_place_tile(1, turn_id, Vector2i(3, 5), &"road_end"))
+	assert_true(match_engine.try_place_tile(1, turn_id, Vector2i(3, 5), &"road_end"))
+	assert_eq(match_engine.get_tile(Vector2i(3, 5)).definition_id, &"road_end")
+	assert_eq(match_engine.get_tile(Vector2i(3, 5)).owner_id, 1)
+
+	# Pass turn to Player 2, then back to Player 1
+	assert_true(match_engine.end_turn(turn_id))
+	turn_id = match_engine.get_turn_id()
+	assert_true(match_engine.end_turn(turn_id))
+	turn_id = match_engine.get_turn_id()
+
+	# 5. Place House at (4, 5): West edge is Grass == Road End East (Grass). Valid!
+	assert_true(match_engine.can_place_tile(1, turn_id, Vector2i(4, 5), &"house"))
+	assert_true(match_engine.try_place_tile(1, turn_id, Vector2i(4, 5), &"house"))
+	assert_eq(match_engine.get_tile(Vector2i(4, 5)).definition_id, &"house")
+	assert_eq(match_engine.get_tile(Vector2i(4, 5)).owner_id, 1)
+
+	# Player 1 now owns 5 connected tiles: House, Road Curve, Straight Road, Road End, House!
+	assert_eq(match_engine.get_player_tiles(1).size(), 5)
+
+
 func _assert_rejected(match_engine: MatchController, player_id: int, turn_id: int,
 		coords: Vector2i, tile_id: StringName) -> void:
 	var before: Array = _match_values(match_engine)

@@ -7,12 +7,12 @@ This document provides a concise operational status of the **Triumvirat** projec
 ## 1. Project Snapshot
 
 - **Current Iteration**: `I02 — Four-Edge Tile Connectivity`
-- **Project State**: Active prototype development (Iteration I02 specification phase)
+- **Project State**: Active prototype development (Iteration I02 domain implementation)
 - **Current Version**: `0.1.0` (First Playable Prototype milestone; preserved until I02 implementation)
 - **Playable Build**: **Available** (`build/windows/Triumvirat.exe`, standalone `0.1.0` clean release build matching tag `v0.1.0`).
-- **Last Implemented Task**: `[I02-P01] Tile connectivity specifications and target game design consolidation`
-- **Current Review Status**: `Iteration I01 completed, closed, and tagged. master and develop synchronized at f4ac71d2857919fe5542fe33f1457bbf14df8564. Annotated tags v0.0.1-pre and v0.1.0 exist and point to approved commits. Final release CI succeeded (run #49089579268). Iteration I02 specifications and target design decisions D033–D053 consolidated (I02-P01).`
-- **Next Planned Task**: `[I02-P02] Core edge compatibility model and 4-tile catalog implementation`
+- **Last Implemented Task**: `[I02-P02] Core tile connectivity and four-tile catalog`
+- **Current Review Status**: `I02-P01 reviewed and approved (remote CI run #49110866541 verified). I02-P02 implemented: 4-edge compatibility model, cardinal directions, 4-tile catalog (.tres resources), authoritative PlacementDiagnostics, MatchController integration, and 49 GDScript tests (1,269 assertions). Executable remains unchanged at v0.1.0 baseline per D022.`
+- **Next Planned Task**: `[I02-P03] Three production road pixel-art assets`
 - **Known Blockers**: None
 
 ---
@@ -79,18 +79,27 @@ This document provides a concise operational status of the **Triumvirat** projec
   - Prepared draft GitHub Release notes for `v0.1.0 — First Playable Prototype` (Pre-release).
 
 ### Active Iteration (Iteration I02 — Four-Edge Tile Connectivity)
-- **Tile Connectivity Specifications & Target Design Consolidation (I02-P01, Implemented)**:
+- **Tile Connectivity Specifications & Target Design Consolidation (I02-P01, Reviewed & Approved)**:
   - Registered approved target game design decisions `D033` through `D053` in `docs/decisions.md`.
   - Defined I02 scope: two physical edge types (`Grass`, `Road`), four immutable cardinal edges per tile, strict edge matching against all occupied neighbors (friendly and opponent), four selectable tile definitions, three production road assets, multiple building selection in construction panel, incompatible contacting edge red feedback, automated regression tests, and updated Windows executable.
   - Authored iteration scope (`docs/iterations/I02/scope.md`), functional specification (`docs/iterations/I02/functional-specification.md`), technical specification (`docs/iterations/I02/technical-specification.md`), task backlog (`docs/iterations/I02/backlog.md`), and acceptance criteria (`docs/iterations/I02/acceptance.md`).
-  - Formulated shared road-edge artwork contract for cross-tile visual continuity (32px road width centered at pixel 64, spanning pixels 48..80 at contacting edges).
-  - Updated `ROADMAP.md` indicative sequence and recorded I01 release CI verification.
+  - Formulated shared road-edge artwork contract for cross-tile visual continuity (32px road width centered at pixel 64, spanning pixels 48..79 at contacting edges).
+  - Updated `ROADMAP.md` indicative sequence; remote CI run [#49110866541](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49110866541) verified.
+
+- **Core Tile Connectivity & 4-Tile Catalog (I02-P02, Implemented)**:
+  - Implemented typed cardinal edge model (`grass`, `road`, `NORTH=0, EAST=1, SOUTH=2, WEST=3`, direction offsets, and opposite mapping) in `TileDefinition`.
+  - Authored declarative `.tres` resources for all 4 catalog tiles under `src/data/tiles/` (`house.tres`, `straight_road.tres`, `road_curve.tres`, `road_end.tres`).
+  - Expanded `TileCatalog` to load, validate, and expose the 4 definitions with deterministic ordering, duplicate/invalid rejection, and instance isolation.
+  - Implemented structured `PlacementDiagnostics` capturing overall validity, bounds, occupancy, allowance, friendly neighbor, match preconditions, and all mismatched directions.
+  - Updated `PlacementValidator` with multi-neighbor edge matching across all occupied orthogonal neighbors (friendly and opponent).
+  - Updated `MatchController` with `get_placement_diagnostics`, single authoritative validation path, and presentation snapshot protection (`get_all_tile_definitions`).
+  - Added comprehensive automated domain tests (49 GDScript tests, 1,269 assertions); preserved `v0.1.0` standalone executable per D022.
 
 ### Active Iteration Backlog (I02)
 | Task ID | Description | Status |
 | :--- | :--- | :--- |
-| `I02-P01` | Tile connectivity specifications and target design consolidation | **Implemented** |
-| `I02-P02` | Core edge compatibility model and 4-tile catalog | Planned |
+| `I02-P01` | Tile connectivity specifications and target design consolidation | **Reviewed & Approved** |
+| `I02-P02` | Core edge compatibility model and 4-tile catalog | **Implemented** |
 | `I02-P03` | Three production road pixel-art assets | Planned |
 | `I02-P04` | Playable interface integration & incompatible edge feedback | Planned |
 | `I02-VAL01` | End-to-end regression validation and playtest delivery | Planned |

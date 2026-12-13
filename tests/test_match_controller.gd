@@ -219,6 +219,54 @@ func _play_complete_match(match_engine: MatchController, both_build: bool) -> vo
 	_assert_house_row(match_engine, 6 if both_build else 1, 6)
 
 
+func test_match_controller_diagnostics_and_catalog_enumeration() -> void:
+	var match_engine := MatchController.new()
+	assert_true(match_engine.initialize_match(MatchConfig.new()))
+	var turn_id: int = match_engine.get_turn_id()
+
+	# Catalog enumeration
+	var all_defs: Array[TileDefinition] = match_engine.get_all_tile_definitions()
+	assert_eq(all_defs.size(), 4)
+	assert_eq(all_defs[0].id, &"house")
+	assert_eq(all_defs[1].id, &"straight_road")
+	assert_eq(all_defs[2].id, &"road_curve")
+	assert_eq(all_defs[3].id, &"road_end")
+
+	assert_true(match_engine.has_tile_definition(&"house"))
+	assert_true(match_engine.has_tile_definition(&"straight_road"))
+	assert_true(match_engine.has_tile_definition(&"road_curve"))
+	assert_true(match_engine.has_tile_definition(&"road_end"))
+	assert_false(match_engine.has_tile_definition(&"unknown"))
+
+	# Diagnostics queries
+	var diag: PlacementDiagnostics = match_engine.get_placement_diagnostics(1, turn_id, Vector2i(1, 5), &"house")
+	assert_true(diag.is_valid)
+	assert_true(diag.is_match_active)
+	assert_true(diag.is_turn_valid)
+	assert_true(diag.is_player_active)
+	assert_true(diag.is_definition_valid)
+	assert_true(diag.not_reentrant)
+
+	# Inactive player
+	diag = match_engine.get_placement_diagnostics(2, turn_id, Vector2i(10, 5), &"house")
+	assert_false(diag.is_valid)
+	assert_false(diag.is_player_active)
+
+	# Stale turn
+	diag = match_engine.get_placement_diagnostics(1, turn_id - 1, Vector2i(1, 5), &"house")
+	assert_false(diag.is_valid)
+	assert_false(diag.is_turn_valid)
+
+	# Unknown definition
+	diag = match_engine.get_placement_diagnostics(1, turn_id, Vector2i(1, 5), &"unknown")
+	assert_false(diag.is_valid)
+	assert_false(diag.is_definition_valid)
+
+	# Diagnostics query must be read-only and return independent result
+	diag.is_valid = true
+	assert_false(match_engine.can_place_tile(1, turn_id, Vector2i(1, 5), &"unknown"))
+
+
 func _assert_terminal(match_engine: MatchController, winner_id: int, round_number: int,
 		gold_p1: int, gold_p2: int, tiles_p1: int, tiles_p2: int) -> void:
 	assert_eq(match_engine.get_state(), MatchController.State.MATCH_OVER)

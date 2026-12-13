@@ -1,0 +1,30 @@
+class_name PlacementDiagnostics
+extends RefCounted
+
+var is_valid: bool = false
+var is_in_bounds: bool = false
+var is_empty: bool = false
+var has_allowance: bool = false
+var has_friendly_neighbor: bool = false
+var is_match_active: bool = true
+var is_turn_valid: bool = true
+var is_player_active: bool = true
+var is_definition_valid: bool = true
+var not_reentrant: bool = true
+var mismatched_directions: Array[int] = []
+
+
+func copy() -> PlacementDiagnostics:
+	var dup := PlacementDiagnostics.new()
+	dup.is_valid = is_valid
+	dup.is_in_bounds = is_in_bounds
+	dup.is_empty = is_empty
+	dup.has_allowance = has_allowance
+	dup.has_friendly_neighbor = has_friendly_neighbor
+	dup.is_match_active = is_match_active
+	dup.is_turn_valid = is_turn_valid
+	dup.is_player_active = is_player_active
+	dup.is_definition_valid = is_definition_valid
+	dup.not_reentrant = not_reentrant
+	dup.mismatched_directions = mismatched_directions.duplicate()
+	return dup

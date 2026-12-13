@@ -9,3 +9,7 @@ display_name = "Maison"
 texture_path = "res://assets/tiles/house.png"
 base_gold_production = 1
 placement_cost = 0
+edge_north = &"grass"
+edge_east = &"grass"
+edge_south = &"grass"
+edge_west = &"grass"

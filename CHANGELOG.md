@@ -8,6 +8,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Core Tile Connectivity & 4-Tile Catalog (I02-P02)**:
+  - Extended `TileDefinition` with 4 cardinal edge properties (`edge_north`, `edge_east`, `edge_south`, `edge_west`), directions enum, offsets, opposite mapping, and accessor methods.
+  - Authored declarative `.tres` resources under `src/data/tiles/` for `house.tres`, `straight_road.tres`, `road_curve.tres`, and `road_end.tres`.
+  - Expanded `TileCatalog` with deterministic catalog enumeration (`get_all_definitions()`), definition lookup and existence checks, duplicate/invalid rejection, and instance isolation.
+  - Implemented structured `PlacementDiagnostics` exposing placement validity, bounds, occupancy, allowance, friendly neighbor, match preconditions, and all mismatched contacting directions.
+  - Extended `PlacementValidator` to enforce strict edge matching against all occupied orthogonal neighbors (friendly and opponent).
+  - Integrated diagnostics into `MatchController` (`get_placement_diagnostics`, single authoritative validation path, and detached presentation snapshots).
+  - Added 9 new unit tests (49 total GDScript tests, 1,269 assertions) covering catalog validation, edge topology, multi-neighbor diagnostics, and a representative legal road sequence.
+  - Applied P01 review corrections (R01–R06).
 - **Tile Connectivity Specifications & Target Design Consolidation (I02-P01)**:
   - Registered approved target game design decisions `D033` through `D053` in `docs/decisions.md`.
   - Consolidated distinction between target game design (6 edge types, 3-offer drafting, personal reserve of 6, provinces, abilities), implemented baseline (`v0.1.0`), and `I02` scope.

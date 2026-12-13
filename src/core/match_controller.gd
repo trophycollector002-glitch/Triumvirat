@@ -86,13 +86,44 @@ func get_tile_definition(definition_id: StringName) -> TileDefinition:
 	return definition.duplicate() if definition != null else null
 
 
+func get_all_tile_definitions() -> Array[TileDefinition]:
+	var result: Array[TileDefinition] = []
+	for definition: TileDefinition in _catalog.get_all_definitions():
+		result.append(definition.duplicate())
+	return result
+
+
+func has_tile_definition(definition_id: StringName) -> bool:
+	return _catalog.has_definition(definition_id)
+
+
+func get_placement_diagnostics(player_id: int, expected_turn_id: int, coords: Vector2i,
+		definition_id: StringName) -> PlacementDiagnostics:
+	var diag := PlacementDiagnostics.new()
+	if _notifying:
+		diag.not_reentrant = false
+	if _state != State.PLAYER_TURN:
+		diag.is_match_active = false
+	if expected_turn_id != _turn_id:
+		diag.is_turn_valid = false
+	if player_id != _active_player_id:
+		diag.is_player_active = false
+
+	var definition: TileDefinition = _catalog.get_definition(definition_id)
+	if definition == null or not definition.is_valid_definition():
+		diag.is_definition_valid = false
+
+	if not diag.not_reentrant or not diag.is_match_active or not diag.is_turn_valid \
+			or not diag.is_player_active or not diag.is_definition_valid:
+		diag.is_valid = false
+		return diag
+
+	return PlacementValidator.validate_placement(_board, _players[player_id], coords, definition, _catalog)
+
+
 func can_place_tile(player_id: int, expected_turn_id: int, coords: Vector2i,
 		definition_id: StringName) -> bool:
-	if _notifying or _state != State.PLAYER_TURN or expected_turn_id != _turn_id:
-		return false
-	if player_id != _active_player_id or _catalog.get_definition(definition_id) == null:
-		return false
-	return PlacementValidator.can_place(_board, _players[player_id], coords)
+	return get_placement_diagnostics(player_id, expected_turn_id, coords, definition_id).is_valid
 
 
 func try_place_tile(player_id: int, expected_turn_id: int, coords: Vector2i,

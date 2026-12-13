@@ -8,8 +8,8 @@ This backlog tracks the foundational gameplay tasks required to deliver the seco
 
 | Identifier | Description | Status | Reference |
 | :--- | :--- | :--- | :--- |
-| **`I02-P01`** | Tile connectivity specifications and target design consolidation | **Implemented** | [prompts/I02-P01.md](prompts/I02-P01.md) |
-| **`I02-P02`** | Core edge compatibility model and 4-tile catalog | Planned | — |
+| **`I02-P01`** | Tile connectivity specifications and target design consolidation | **Reviewed & Approved** | [prompts/I02-P01.md](prompts/I02-P01.md) |
+| **`I02-P02`** | Core edge compatibility model and 4-tile catalog | **Implemented** | [prompts/I02-P02.md](prompts/I02-P02.md) |
 | **`I02-P03`** | Three production road pixel-art assets | Planned | — |
 | **`I02-P04`** | Playable interface integration & incompatible edge feedback | Planned | — |
 | **`I02-VAL01`** | End-to-end regression validation and playtest delivery | Planned | — |
@@ -28,17 +28,17 @@ This backlog tracks the foundational gameplay tasks required to deliver the seco
   - Update `ROADMAP.md`, `STATUS.md`, and `CHANGELOG.md`.
   - Correct stale `I01` release status.
 - **Deliverables**: Complete documentation suite for iteration `I02`. (Documentation-only task; no executable rebuild).
-- **Status**: Implemented.
+- **Status**: Reviewed and approved; remote CI verified ([Run #49110866541](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49110866541)).
 
 ### I02-P02: Core Edge Compatibility Model and 4-Tile Catalog
 - **Scope**:
-  - Extend `TileDefinition` with 4 cardinal edge attributes (`edge_north`, `edge_east`, `edge_south`, `edge_west`) and accessor methods.
-  - Expand `TileCatalog` to load and expose the 4 tile definitions: House, Straight Road, Road Curve, Road End.
+  - Extend `TileDefinition` with 4 cardinal edge attributes (`edge_north`, `edge_east`, `edge_south`, `edge_west`), directions enum, offsets, opposite mapping, and accessor methods.
+  - Expand `TileCatalog` to load, validate, and expose the 4 tile definitions: House, Straight Road, Road Curve, Road End.
   - Implement structured `PlacementDiagnostics` and update `PlacementValidator` with strict 4-edge matching against all occupied orthogonal neighbors (friendly and opponent).
-  - Update `MatchController` to support tile selection in placement validation and placement commands.
-  - Add comprehensive headless GDScript unit tests in `tests/test_placement_rules.gd` covering positive and negative edge compatibility scenarios.
-- **Deliverables**: Core domain implementation and headless tests.
-- **Status**: Planned.
+  - Update `MatchController` with `get_placement_diagnostics`, detached catalog enumeration snapshots (`get_all_tile_definitions`), and single authoritative validation path.
+  - Add comprehensive headless GDScript unit tests covering positive and negative edge compatibility scenarios, catalog isolation, and the representative legal road sequence.
+- **Deliverables**: Core domain implementation and 49 passing automated tests.
+- **Status**: Implemented.
 
 ### I02-P03: Three Production Road Pixel-Art Assets
 - **Scope**:
