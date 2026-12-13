@@ -91,11 +91,15 @@ I01-P04 verified the reusable board. I01-P05 rechecked interaction in the produc
 
 ## 3. Delivery & Pipeline Acceptance Criteria
 
-The canonical executable passed all seven automated validation steps and the staged headless smoke test. The Product Owner successfully playtested the standalone executable and accepted the initial artistic direction, illustrations, board readability, construction interactions, turn management, resource production, victory/restart, and the complete playable loop. The I01-VAL01 update addresses the two remaining playtest observations (fullscreen startup and explicit quit buttons) and provides 40 GDScript tests (1,088 assertions) and 12 Python tests. Final iteration sign-off is pending Product Owner verification of the two corrections.
+The canonical executable passed all seven automated validation steps and the staged headless smoke test. The Product Owner performed hands-on playtesting on the standalone Windows executable (`0.1.0`) following the I01-VAL01 corrections and formally accepted the initial gameplay loop and artistic direction at prototype quality level:
+- **Vertical edge scrolling**: Verified by Product Owner as functioning correctly in both upward and downward directions.
+- **Horizontal edge scrolling**: Cannot be exercised on the default board because the entire horizontal axis fits within the gameplay viewport; verified by Product Owner as expected behavior conforming to single-axis fit design ([AC-CAM-03](#22-board-navigation--camera) / [D023](../../decisions.md#d023-board-dimensions-and-navigation)).
+- **Quit actions**: Verified by Product Owner as cleanly closing the application.
+- **Gameplay loop & visual baseline**: Full two-player turn loop, gold accumulation, House placement, board readability, victory screen, and restart verified and approved.
 
 - [x] **AC-PIPE-01 (Automated Validation Suite)**: `powershell -ExecutionPolicy Bypass -File .\tools\validation\validate.ps1 -RequireAll` passes completely with exit code `0` (all 7 steps passed).
 - [x] **AC-PIPE-02 (Standalone Windows Executable)**: `tools/build/build_windows.ps1` builds `build/windows/Triumvirat.exe` without errors.
 - [x] **AC-PIPE-03 (Smoke Test)**: The generated executable launches headlessly and windowed, runs cleanly, and exits without script errors.
 - [x] **AC-PIPE-04 (Provenance Integrity)**: `build/windows/build-info.json` records matching executable SHA-256 hash, correct version (`v0.1.0`), and iteration `I01`.
 - [x] **AC-PIPE-05 (No Editor Dependency)**: The entire match can be launched and played to completion directly via `build/windows/Triumvirat.exe`.
-- [ ] **AC-PIPE-06 (Product Owner Sign-Off)**: The Product Owner performs hands-on playtesting before final iteration approval. *Art and core gameplay accepted; final sign-off pending confirmation of fullscreen and quit corrections.*
+- [x] **AC-PIPE-06 (Product Owner Sign-Off)**: The Product Owner performs hands-on playtesting before final iteration approval. *Formally approved by Franck; initial gameplay loop, art direction, vertical scrolling, and quit actions accepted at prototype quality level.*

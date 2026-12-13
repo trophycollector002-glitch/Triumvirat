@@ -117,15 +117,31 @@ Prompts follow structured identifiers:
 
 Each prompt must specify: Objective, Required Context, Scope, Exclusions, Expected Behavior, Constraints, Acceptance Criteria, Validation Requirements, and Expected Deliverables.
 
-### 5.2 Git Conventions
-- `master`: Stable, approved releases only. Merges require explicit owner approval.
-- `develop`: Primary integration branch for ongoing development. Routine work occurs here.
-- `feature/*`: Optional temporary branches for experimental or isolated investigations.
-- **Commit Messages**: Meaningful, task-referenced messages (e.g., `[I01-P02] Implement adjacent tile placement`).
-- **Release Versioning**: Semantic Versioning (`vMAJOR.MINOR.PATCH`).
-- **Safety**: Never rewrite history, force push, or publish releases without owner approval.
+### 5.2 Git Conventions & Versioning
+- **Branch Strategy**:
+  - `master`: Stable, approved playable milestone releases only. Merges from `develop` require explicit Product Owner authorization.
+  - `develop`: Primary integration branch for ongoing iteration implementation and routine task integration.
+  - `feature/*`: Optional temporary branches for experimental or isolated investigations.
+- **Commit Messages**: Meaningful, task-referenced messages (e.g. `[I01-P02] Implement adjacent tile placement`, `[I01-REL01] Finalize first playable prototype and establish release versioning`).
+- **Semantic Versioning**: Formatted as `vMAJOR.MINOR.PATCH`:
+  - **Minor increments (`v0.X.0`)**: Significant gameplay iterations during prototype and alpha development (e.g. `v0.1.0` for I01, `v0.2.0` for I02).
+  - **Patch increments (`v0.X.Y`)**: Corrective releases, post-milestone hotfixes, or stabilization patches.
+  - **Annotated Git Tags**: Approved milestone versions receive signed or annotated Git tags (`git tag -a vX.Y.Z -m "..."`). Published version tags are permanent and immutable.
+  - **Milestone-Level Granularity**: Version tags mark approved iteration releases only; individual intermediate implementation tasks (`IXX-PYY`) do not receive Git tags.
+- **Safety**: Never rewrite history, force push, or publish releases without explicit Product Owner approval.
 
-### 5.3 Language Conventions
+### 5.3 Repeatable Release Process
+At the conclusion of each gameplay iteration:
+1. **Validation & Documentation**: Finalize acceptance criteria, backlog, changelog, status, and roadmap.
+2. **Product Owner Authorization**: Obtain explicit Product Owner approval before modifying protected or remote repository state (committing closure, merging to master, pushing tags, updating metadata).
+3. **Closure Commit & CI**: Commit and push closure documentation to `develop`. Verify remote CI workflow success.
+4. **Branch Synchronization**: Inspect the relationship between `develop` and `master`. Perform a clean fast-forward merge of `develop` into `master` (or report if branches diverged).
+5. **Clean Standalone Build**: Rebuild the canonical Windows executable (`tools/build/build_windows.ps1`) from the clean release revision to generate an executable and manifest recording `working_tree_dirty = false` matching the release commit.
+6. **Annotated Tagging**: Create the annotated version tag (e.g. `git tag -a v0.1.0 -m "Triumvirat v0.1.0 — First Playable Prototype"`) targeting the validated release commit.
+7. **Remote Push**: Push the updated branches (`master`, `develop`) and version tags to GitHub.
+8. **GitHub Release Notes**: Prepare draft release notes (pre-release status during prototype phases) without unauthorized automatic publishing.
+
+### 5.4 Language Conventions
 - **Discussions with Owner**: French.
 - **Technical Documentation & Specifications**: English.
 - **Implementation Prompts**: English.

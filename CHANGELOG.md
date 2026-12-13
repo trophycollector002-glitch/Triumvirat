@@ -7,7 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-13
+
 ### Added
+- **Iteration Closure & Repository Versioning (I01-REL01)**:
+  - Formally closed Iteration `I01` as the first playable prototype milestone (`v0.1.0`).
+  - Recorded Product Owner hands-on playtest acceptance of the complete gameplay loop, art direction, vertical edge scrolling, and quit actions.
+  - Established lightweight Git versioning conventions: Semantic Versioning (`vMAJOR.MINOR.PATCH`), annotated tags for approved milestones, and `develop`/`master` branch management.
+  - Prepared version tags: historical foundation tag `v0.0.1-pre` (commit `a1cf711827fafe4048a141f5766d773659ac25a4`) and first playable prototype tag `v0.1.0`.
+  - Added professional dynamic badges, gameplay guide, vision separation, and build/run instructions to `README.md`.
+  - Prepared pre-release notes for GitHub Release `v0.1.0 — First Playable Prototype`.
+  - Consolidated D022 operational rebuild convention in canonical documentation.
 - **Final Playtest Corrections & Validation (I01-VAL01)**:
   - Configured default borderless fullscreen startup (`display/window/size/mode=3` / `Window.MODE_FULLSCREEN`), eliminating Windows taskbar obstruction and restoring bottom-edge camera scrolling access while preserving seamless OS focus switching.
   - Added French `Quitter le jeu` button in ConstructionPanel secondary action area and VictoryModal overlay, cleanly terminating the application via `get_tree().quit()` with testable `quit_handler` injection.
@@ -40,6 +50,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Registered approved game design decisions `D023` through `D032` in `docs/decisions.md` (12×12 board, empty starting grid, single House building, symmetrical starting positions, contiguous orthogonal placement, start-of-turn gold production, 20 gold victory threshold, placement preview/interaction, manual turn completion, and Full HD three-zone UI).
   - Authored comprehensive iteration documentation for `I01`: scope (`docs/iterations/I01/scope.md`), functional specification (`docs/iterations/I01/functional-specification.md`), technical specification (`docs/iterations/I01/technical-specification.md`), task backlog (`docs/iterations/I01/backlog.md`), and acceptance criteria (`docs/iterations/I01/acceptance.md`).
   - Recorded deferred technical review observations from `I00` for resolution during `I01-VAL01`.
+
+## [0.0.1-pre] - 2026-12-12
+
+### Added
 - **Final Foundation Validation and Build Hardening (I00-VAL01)**:
   - Enforced mandatory validation gate in `tools/build/build_windows.ps1` by removing `-SkipValidation` and executing `validate.ps1 -RequireAll` prior to export.
   - Implemented consistent staged pair generation and validation: staged manifest (`build-info.json`) is generated and verified before build promotion.

@@ -2,7 +2,7 @@
 
 This document outlines the delivery roadmap for **Triumvirat**. In accordance with the [Gameplay First](WORKFLOW.md#41-gameplay-first) principle, every gameplay iteration produces a complete, playable release.
 
-> **Note on Maturity**: Iterations beyond the active scope remain **provisional** and are subject to adjustment based on owner playtests. Graphical quality is maintained from early prototypes; iteration `I07` represents artistic enrichment and harmonization rather than an initial visual baseline. No gameplay functionality is currently implemented.
+> **Note on Maturity**: Iterations beyond the active scope remain **provisional** and are subject to adjustment based on owner playtests. Graphical quality is maintained from early prototypes; iteration `I07` represents artistic enrichment and harmonization rather than an initial visual baseline. Iteration `I01` establishes the authoritative playable gameplay baseline (`v0.1.0`).
 
 ---
 
@@ -11,8 +11,8 @@ This document outlines the delivery roadmap for **Triumvirat**. In accordance wi
 | Identifier | Target Version | Focus | Player-Facing Playable Result | Status |
 | :--- | :--- | :--- | :--- | :--- |
 | **I00** | — | Project Foundation | Technical foundation, tooling, CI, and validation (Technical exception) | **Completed** |
-| **I01** | `v0.1.0` | First Playable Prototype | Complete simplified 2-player local match with single-tile placement, gold economy, and victory | **In Progress** |
-| **I02** | `v0.2.0` | Tile Connectivity | Strategic placement governed by 4-edge compatibility | *Provisional* |
+| **I01** | `v0.1.0` | First Playable Prototype | Complete simplified 2-player local match with single-tile placement, gold economy, and victory | **Completed** |
+| **I02** | `v0.2.0` | Tile Connectivity | Strategic placement governed by 4-edge compatibility | *Provisional / Planned* |
 | **I03** | `v0.3.0` | Economy | Gold management and building acquisition cycles | *Provisional* |
 | **I04** | `v0.4.0` | Victory Paths | Three distinct victory routes: Economic, Military, Religious | *Provisional* |
 | **I05** | `v0.5.0` | Building Synergies | Interactive bonuses between buildings and territorial clusters | *Provisional* |
@@ -36,13 +36,13 @@ This document outlines the delivery roadmap for **Triumvirat**. In accordance wi
 - **Target Version**: `v0.1.0`
 - **Objective**: Deliver the first end-to-end playable prototype with fundamental territorial placement, start-of-turn resource production, and economic victory.
 - **Expected Playable Result**: A complete, self-contained 2-player local hot-seat match on a 12 × 12 scrollable board featuring contiguous orthogonal House (`Maison`) placement, turn-by-turn gold accumulation (+1 gold/House/turn), economic victory at 20 gold, and clean match restart.
-- **Status**: **In Progress**
+- **Status**: **Completed** (Formally approved by Product Owner; Windows executable `v0.1.0` delivered; remote CI #49086279378 verified; first playable prototype baseline established).
 
 ### I02 — Tile Connectivity
 - **Target Version**: `v0.2.0`
 - **Objective**: Introduce tactical depth through edge constraints.
 - **Expected Playable Result**: Placement validity governed by independently defined 4-edge compatibility, creating strategic board planning and territorial borders.
-- **Status**: *Provisional / Planned*
+- **Status**: *Provisional / Planned* (Pending functional and technical specifications)
 
 ### I03 — Economy
 - **Target Version**: `v0.3.0`

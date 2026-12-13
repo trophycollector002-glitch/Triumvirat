@@ -1,67 +1,107 @@
 # Triumvirat
 
-**Triumvirat** is an original competitive turn-based medieval tile-placement strategy game. Players expand their territory on a shared square grid, construct buildings, manage resources, and compete along three distinct victory paths: economic, military, and religious.
+[![Version](https://img.shields.io/github/v/tag/trophycollector002-glitch/Triumvirat?label=version&sort=semver)](https://github.com/trophycollector002-glitch/Triumvirat/tags)
+[![CI](https://github.com/trophycollector002-glitch/Triumvirat/actions/workflows/validate.yml/badge.svg?branch=develop)](https://github.com/trophycollector002-glitch/Triumvirat/actions/workflows/validate.yml)
+![Godot Engine](https://img.shields.io/badge/Godot-4.7.2--stable-478cbf?logo=godotengine&logoColor=white)
+![GDScript](https://img.shields.io/badge/GDScript-Typed-478cbf)
+![Platform](https://img.shields.io/badge/Platform-Windows-0078d4?logo=windows&logoColor=white)
+![Status](https://img.shields.io/badge/Status-Prototype-orange)
 
-## Current Status & Build Availability
+**Triumvirat** is a competitive turn-based medieval tile-placement strategy game built with Godot 4. Players expand their territory on a shared grid, manage resources, and compete for territorial and economic dominance.
 
-- **Project Phase**: Prototype Development (`I01 — First Playable Prototype`).
-- **Playable Build**: **Available**. Standalone Windows playtest executable delivered at `build/windows/Triumvirat.exe` (104.22 MB, Full HD 1920x1080, D022). Generated via `tools/build/build_windows.ps1`.
+---
 
-## Technology Baseline
+## Current Playable Prototype (`v0.1.0`)
 
-- **Game Engine**: Godot 4.7.2-stable (GL Compatibility renderer)
-- **Reference Resolution**: 1920 × 1080 (16:9 Full HD, D021)
-- **Language**: Typed GDScript
-- **Target Platform**: Windows Desktop (standalone x86_64 executable)
-- **Version Control & Repository**: Git / GitHub
+Iteration `I01` establishes the first complete, playable prototype baseline:
 
-## Development & Collaboration Workflow
+- **2-Player Local Hot-Seat Match**: Symmetrical starting positions at opposite board edges (`(0, 5)` and `(11, 5)`).
+- **Territorial Expansion**: Contiguous orthogonal House (`Maison`) placement with valid cell highlighting, mouse hover preview, and visual feedback.
+- **Resource Economy**: Start-of-turn gold collection (+1 gold per owned House per turn).
+- **Economic Victory**: Threshold victory triggered at 20 gold, featuring a victory modal and clean match restart.
+- **Camera & Presentation**: 12 × 12 scrollable board authored for Full HD (1920 × 1080), native borderless fullscreen startup, vertical edge scrolling, and nearest-neighbor pixel-art rendering.
+- **Controls & Ergonomics**: Cancellation via Escape or Right-Click, double-click protection, and dedicated « `Quitter le jeu` » actions on both sidebar and victory screens.
 
-The project is developed collaboratively following an agile, gameplay-focused lifecycle:
-- **Project Owner (Franck)**: Product vision, game design arbitration, playtesting, and release approvals.
-- **ChatGPT Project**: System architecture, game design specifications, and implementation prompts.
-- **Codex & Gemini CLI**: Interchangeable AI development agents implementing surgical prompts and executing verification.
-- **Foundational Pillars**:
-  - **Gameplay First**: Prioritize playable increments, observable progress, and simple, extensible design over speculative architecture.
-  - **Artistic Consistency**: Cohesive medieval pixel-art aesthetic utilizing predefined AI-generated illustrations and automated asset validation.
+---
 
-## Essential Documentation
+## Target Game Vision
 
-- **Collaboration & Process**:
-  - [WORKFLOW.md](WORKFLOW.md) — Canonical development workflow, roles, Git rules, and definition of done.
-  - [AGENTS.md](AGENTS.md) — Operational instructions and constraints for AI development agents.
-  - [ROADMAP.md](ROADMAP.md) — Multi-iteration delivery plan from prototype to release.
-  - [STATUS.md](STATUS.md) — Current sprint status, active tasks, and blockers.
-  - [CHANGELOG.md](CHANGELOG.md) — Project modification history.
-- **Vision, Architecture & Tooling**:
-  - [docs/vision.md](docs/vision.md) — Confirmed game vision, core principles, and unresolved design topics.
-  - [docs/decisions.md](docs/decisions.md) — Register of approved architectural and design decisions (D001–D032).
-  - [docs/technical/validation.md](docs/technical/validation.md) — Unified validation suite (`validate.ps1`) and testing guide.
-  - [docs/technical/build-and-export.md](docs/technical/build-and-export.md) — Windows build pipeline (`build_windows.ps1`) & export guide.
-  - [docs/technical/ai-tooling.md](docs/technical/ai-tooling.md) — Progressive context loading & AI tooling integration.
-  - [docs/technical/development-environment.md](docs/technical/development-environment.md) — Setup guide, diagnostic tooling & external skills.
-- **Art Direction & Pipeline**:
-  - [docs/art/art-direction.md](docs/art/art-direction.md) — Visual principles, pixel art standards, and animation strategy.
-  - [docs/art/asset-pipeline.md](docs/art/asset-pipeline.md) — Asset generation, validation pipeline, and iteration budget.
-- **Current Iteration**:
-  - [docs/iterations/I01/scope.md](docs/iterations/I01/scope.md) — First playable prototype scope and objectives.
-  - [docs/iterations/I01/functional-specification.md](docs/iterations/I01/functional-specification.md) — Gameplay rules, lifecycle, and interaction model.
-  - [docs/iterations/I01/technical-specification.md](docs/iterations/I01/technical-specification.md) — Component architecture and decoupling design.
-  - [docs/iterations/I01/backlog.md](docs/iterations/I01/backlog.md) — Active I01 backlog.
-  - [docs/iterations/I01/acceptance.md](docs/iterations/I01/acceptance.md) — Acceptance criteria for I01.
+*The following features represent the long-term game design vision ([docs/vision.md](docs/vision.md)) and are intentionally decoupled from the initial prototype:*
 
-## Repository Organization
+- **4-Edge Tile Connectivity**: Tactical placement governed by matching terrain and road edges (Iteration `I02`).
+- **Tri-Pillar Victory Routes**: Three distinct paths to victory — Economic, Military, and Religious supremacy (Iteration `I04`).
+- **Diverse Building Catalog**: Churches, Castles, Markets, Barracks, and Farms with distinct synergies and bonuses.
+- **Single-Player AI Opponent**: Autonomous computer-controlled opponent for solo matches (Iteration `I06`).
+- **Polished Visual Identity**: High-end medieval pixel art, animated feedback, atmospheric audio, and tactile UI.
+
+---
+
+## Quick Start: Launch & Play
+
+### Playable Executable
+The canonical standalone Windows executable is delivered at:
+
+```text
+build/windows/Triumvirat.exe
+```
+
+- **Default Launch**: Starts in borderless fullscreen occupying the display without taskbar interference.
+- **Windowed Mode (Development)**: Launch with the `--windowed` argument:
+  ```powershell
+  & "build/windows/Triumvirat.exe" --windowed
+  ```
+
+### Controls
+| Input | Action |
+| :--- | :--- |
+| **Left Click** | Select building in sidebar, confirm placement on highlighted cell, activate buttons |
+| **Right Click / Escape** | Cancel active construction mode without penalty |
+| **Mouse Near Screen Edge** | Pan camera vertically across the 12 × 12 board |
+| **Terminer le tour** | Complete active player's turn and trigger production |
+| **Quitter le jeu** | Cleanly terminate the game process |
+
+---
+
+## Validation & Building
+
+### Automated Validation Gate
+Run the unified 7-step automated validation suite (diagnostics, headless import, 40 GDScript tests, 12 Python asset tests, smoke test, and Git hygiene):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\tools\validation\validate.ps1 -GodotPath "<path-to-godot-4.7.2>" -RequireAll
+```
+
+### Building the Windows Executable
+Build and promote the standalone executable with provenance verification:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\tools\build\build_windows.ps1 -GodotPath "<path-to-godot-4.7.2>" -Iteration "I01" -Task "I01-REL01" -AppVersion "0.1.0"
+```
+
+---
+
+## Documentation & Roadmap
+
+- [STATUS.md](STATUS.md) — Operational project state and active tasks.
+- [ROADMAP.md](ROADMAP.md) — Delivery roadmap from prototype to release.
+- [WORKFLOW.md](WORKFLOW.md) — Collaboration framework, Git versioning conventions, and release process.
+- [CHANGELOG.md](CHANGELOG.md) — Project modification history.
+- [docs/decisions.md](docs/decisions.md) — Canonical register of architectural decisions (D001–D032).
+- [docs/iterations/I01/](docs/iterations/I01/) — Complete specifications, acceptance criteria, and prompts for iteration I01.
+
+---
+
+## Repository Structure
 
 ```text
 ├── export_presets.cfg       # Version-controlled Godot export configuration
 ├── project.godot            # Root Godot 4.7 project configuration
-├── src/                     # Source code (core logic, scenes, UI, data)
-├── assets/                  # Artwork, fonts, UI, audio assets
+├── src/                     # Source code (core domain, scenes, UI, data)
+├── assets/                  # Medieval pixel-art tiles (128x128 RGBA), UI, fonts
 ├── tests/                   # Headless GDScript and asset unit test suites
 ├── tools/                   # Automation scripts (build, validation, environment, assets)
-├── docs/                    # Architecture, technical guides, iteration docs
-├── AGENTS.md                # AI agent instructions
-├── README.md                # Repository entry point
-├── STATUS.md                # Operational status
-└── WORKFLOW.md              # Collaboration framework
+├── docs/                    # Architecture, specifications, and technical guides
+├── AGENTS.md                # Shared AI agent development instructions
+├── STATUS.md                # Current operational status
+└── WORKFLOW.md              # Canonical development workflow & Git rules
 ```

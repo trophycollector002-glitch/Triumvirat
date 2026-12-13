@@ -19,9 +19,14 @@ build/windows/Triumvirat.exe
 - **Safe Rollback**: Failed exports, validation errors, or locked file conditions never overwrite the last known functional executable.
 - **Git Exclusion**: Generated binaries in `build/` are excluded from version control.
 
-### Proposed extension to D022
+### Operational Rebuild Convention (D022 Extension)
 
-Owner confirmation is pending. Tasks that change player-visible behavior, gameplay or visuals should deliver an updated canonical Windows playtest executable whenever the current implementation can be launched coherently. Documentation-only and internal non-visible changes do not require a rebuild. Intermediate review scenes remain useful for development, while the canonical executable is the playtest entry point. The I01-P05 prompt requires this specific build.
+As established in [D022](../decisions.md#d022-permanent-windows-playtest-executable) and consolidated during `I01`:
+- Rebuild the canonical executable after any coherent player-visible gameplay or graphical increment.
+- Rebuild after gameplay or usability corrections requiring Product Owner verification.
+- Do not require rebuilds for documentation-only or internal non-visible refactorings.
+- Always rebuild the executable at iteration closure from the clean final release commit.
+- Preserve the permanent canonical path: `build/windows/Triumvirat.exe`. Intermediate review scenes remain useful for isolated development, while the canonical executable is the authoritative playtest entry point.
 
 ---
 

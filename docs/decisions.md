@@ -174,8 +174,9 @@ This document is the canonical register of approved decisions for **Triumvirat**
 ### D022: Permanent Windows Playtest Executable
 - **Topic**: Playtest Delivery & Build Artifacts
 - **Decision**: Every completed iteration, including technical initialization iteration I00, must deliver an updated standalone Windows executable at `build/windows/Triumvirat.exe`. The executable must be directly runnable without editor or developer tools. It must be generated after successful automated validation and before Product Owner playtesting. Failed validations or exports must not overwrite the last known functional build. Executables are excluded from Git.
+  - **Operational Rebuild Convention**: As a consolidated operational convention, the canonical executable is rebuilt: (1) upon completing any coherent player-visible gameplay or graphical increment; (2) after gameplay corrections requiring Product Owner verification; and (3) systematically at iteration closure. Documentation-only and non-visible internal changes do not trigger a rebuild.
 - **Status**: Approved
-- **Rationale**: Empowers the Product Owner to perform immediate hands-on playtesting and continuously validates export readiness on every milestone.
+- **Rationale**: Empowers the Product Owner to perform immediate hands-on playtesting and continuously validates export readiness on every milestone without incurring unnecessary build overhead on non-visual tasks.
 
 ### D023: Board Dimensions and Navigation
 - **Topic**: Board Geometry & Camera Navigation

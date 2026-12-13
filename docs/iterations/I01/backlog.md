@@ -3,23 +3,24 @@
 This backlog tracks the foundational gameplay tasks required to deliver the first playable prototype of **Triumvirat** (`v0.1.0`).
 
 ---
-
 ## Tasks Overview
 
 | Identifier | Description | Status | Reference |
 | :--- | :--- | :--- | :--- |
-| **`I01-P01`** | Functional and technical specifications | **Reviewed** | [prompts/I01-P01.md](prompts/I01-P01.md) |
+| **`I01-P01`** | Functional and technical specifications | **Reviewed & Accepted** | [prompts/I01-P01.md](prompts/I01-P01.md) |
 | **`I01-P02`** | Minimal gameplay engine | **Reviewed & CI Verified** | [prompts/I01-P02.md](prompts/I01-P02.md) |
 | **`I01-P03`** | Initial graphical assets | **Reviewed & CI Verified (Art Accepted by PO)** | [prompts/I01-P03.md](prompts/I01-P03.md) |
 | **`I01-P04`** | Interactive board and camera | **Reviewed & CI Verified (Visuals Accepted by PO)** | [prompts/I01-P04.md](prompts/I01-P04.md) |
 | **`I01-P05`** | Gameplay interface and complete match | **Reviewed & CI Verified (Playtested by PO)** | [prompts/I01-P05.md](prompts/I01-P05.md) |
-| **`I01-VAL01`** | Final playtest corrections and iteration validation | **Implemented (Final PO Sign-off Pending)** | [prompts/I01-VAL01.md](prompts/I01-VAL01.md) |
+| **`I01-VAL01`** | Final playtest corrections and iteration validation | **Reviewed & CI Verified (Approved by PO)** | [prompts/I01-VAL01.md](prompts/I01-VAL01.md) |
+| **`I01-REL01`** | Iteration closure and repository versioning | **Implemented (Release Prepared)** | [prompts/I01-REL01.md](prompts/I01-REL01.md) |
 
 ---
 
 ## Task Details
 
 ### I01-P01: Functional and Technical Specifications
+...
 - **Scope**:
   - Consolidate approved decisions `D023` through `D032` in `docs/decisions.md`.
   - Formally record the approval and closure of Iteration `I00`.
@@ -72,4 +73,18 @@ This backlog tracks the foundational gameplay tasks required to deliver the firs
   - Add regression and unit tests in `tests/test_project_settings.gd` and `tests/test_match_screen.gd`.
   - Run full unified automated validation suite (`tools/validation/validate.ps1 -RequireAll`).
   - Rebuild and verify canonical standalone Windows executable (`build/windows/Triumvirat.exe`) via `tools/build/build_windows.ps1`.
-- **Status**: Implemented; awaiting final Product Owner verification of the two corrections.
+- **Status**: Reviewed and approved; remote CI verified ([Run #49086279378](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49086279378)). Product Owner hands-on playtest approved: fullscreen startup, vertical scrolling, quit actions, and overall gameplay accepted.
+
+### I01-REL01: Iteration Closure and Repository Versioning
+- **Scope**:
+  - Formally close Iteration `I01` and establish release version `0.1.0` as the first playable prototype milestone.
+  - Record Product Owner acceptance across all acceptance criteria and document playtest feedback.
+  - Establish lightweight Git versioning conventions (Semantic Versioning, annotated tags, `develop`/`master` branch flow).
+  - Prepare annotated tags: historical foundation tag `v0.0.1-pre` (`a1cf711827fafe4048a141f5766d773659ac25a4`) and playable prototype tag `v0.1.0` (validated I01 release commit).
+  - Prepare GitHub repository metadata (description, 12 recommended topics).
+  - Enhance `README.md` with dynamic badges, gameplay guide, vision decoupling, and build/run instructions.
+  - Consolidate D022 operational rebuild convention in canonical documentation.
+  - Prepare draft GitHub Release notes for `v0.1.0 — First Playable Prototype` (Pre-release).
+  - Execute clean standalone build and verify build provenance.
+  - Formulate structured release checklist and await Product Owner authorization for remote branch synchronization and tagging.
+- **Status**: Implemented and validated; release operations prepared.
