@@ -6,13 +6,13 @@ This document provides a concise operational status of the **Triumvirat** projec
 
 ## 1. Project Snapshot
 
-- **Current Iteration**: `I03 — Standard Tile Acquisition and Personal Reserve`
-- **Project State**: Milestone finalization (Iteration I03 gameplay validated by PO; v0.3.0 release candidate prepared)
-- **Current Version**: `0.3.0` (Standard Tile Acquisition & Personal Reserve release candidate)
-- **Playable Build**: **Available** (`build/windows/Triumvirat.exe`, standalone `0.3.0` release candidate with verified provenance manifest, passing smoke test and 1920x1080 visual review).
+- **Current Iteration**: `I04 — Economy & Target Turn Lifecycle`
+- **Project State**: Specification phase (Iteration I04 architectural design and task specifications)
+- **Current Version**: `0.3.0` (Tagged milestone `v0.3.0` approved and closed; preparing `0.4.0`)
+- **Playable Build**: **Available** (`build/windows/Triumvirat.exe`, standalone `v0.3.0` clean release build matching tag `v0.3.0`, verified with provenance manifest, passing smoke test and remote CI).
 - **Last Implemented Task**: `[I03-REL01] Final tile information refinement, regression coverage and v0.3.0 release`
-- **Current Review Status**: Product Owner hands-on playtest completed and approved. I03-P04 remote CI run [#49133177440](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49133177440) verified. I03-REL01 implemented optional descriptions ([D068](docs/decisions.md#d068-optional-functional-tile-descriptions)), future rarity design ([D069](docs/decisions.md#d069-tile-rarity)), restored regression coverage (78 GDScript tests, 2,125 assertions, 12 Python asset tests), validated 54/55 acceptance criteria, and prepared release documentation (`docs/releases/v0.3.0.md`).
-- **Next Planned Task**: Product Owner release closure authorization, tag `v0.3.0`, followed by `[I04-P01] Economy & Target Turn Lifecycle specifications`.
+- **Current Review Status**: Iteration I03 formally approved and closed with tag `v0.3.0`. Remote CI run [#49136650100](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49136650100) verified (conclusion: success). Task `I04-P01` in progress to register D070–D101, update roadmap, and specify the economic model and target turn lifecycle.
+- **Next Planned Task**: `[I04-P02] Economy and Turn Lifecycle Domain`
 - **Known Blockers**: None
 
 ---
@@ -143,17 +143,21 @@ This document provides a concise operational status of the **Triumvirat** projec
 - **Reserve Interface & Playable Integration (I03-P04, Reviewed & Approved)**:
   Completed personal reserve integration into `MatchScreen`. Replaced the legacy open catalog and redundant Build toggle button in `ConstructionPanel` with a 2 × 3 personal reserve grid and localized occupancy counter (`Réserve (X/6)`). Clicking an occupied slot immediately activates placement mode (if allowance > 0) with board highlights and preview diagnostics, while selecting another slot immediately switches the candidate (D067). When allowance is exhausted, slots remain selectable for tile inspection in `TileInformation` without board highlights (D066). Right-click and `Escape` cancel placement mode and clear selection. BoardView was migrated to authoritative exact-slot placement (`select_reserve_slot`, `try_place_from_reserve`) with stale selection rejection and compaction safety. Full translations for reserve states, phase labels, actions, and placement feedback provided in French and English. Full HD (1920 × 1080) visual review captures generated across 6 representative states in French and English. All 75 GDScript tests (2,080 assertions) and 12 Python asset tests pass. 53 of 55 acceptance criteria verified. Standalone Windows candidate executable built at `build/windows/Triumvirat.exe`. Remote CI run [#49133177440](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49133177440) verified. Product Owner hands-on playtest completed and approved.
 
-- **Final Tile Information Refinement & v0.3.0 Release Candidate (I03-REL01, Implemented & Verified)**:
-  Implemented optional functional tile descriptions ([D068](docs/decisions.md#d068-optional-functional-tile-descriptions)) in `TileDefinition` (`has_description()`) and `TileInformation`, eliminating visually obvious and redundant topology descriptions from all 4 production tile definitions. Re-rendered compact cards in acquisition modals and sidebar. Registered future 5-tier tile rarity requirement ([D069](docs/decisions.md#d069-tile-rarity)) in decisions and `ROADMAP.md` (I09+). Restored comprehensive behavioral regression coverage in `tests/test_match_screen.gd` (genuine user-driven end-to-end match loop without direct reserve injection, road network construction through UI, double-click protection on end-turn, and optional description fixtures). All 78 GDScript tests (2,125 assertions) and 12 Python asset tests pass. 54 of 55 acceptance criteria verified (AC-PIPE-14 approved). Rebuilt canonical standalone Windows executable candidate v0.3.0 with verified provenance manifest and smoke test. Prepared release documentation (`docs/releases/v0.3.0.md`).
+- **Final Tile Information Refinement & v0.3.0 Release (I03-REL01, Reviewed & Approved)**:
+  Implemented optional functional tile descriptions ([D068](docs/decisions.md#d068-optional-functional-tile-descriptions)) in `TileDefinition` (`has_description()`) and `TileInformation`, eliminating visually obvious and redundant topology descriptions from all 4 production tile definitions. Re-rendered compact cards in acquisition modals and sidebar. Registered future 5-tier tile rarity requirement ([D069](docs/decisions.md#d069-tile-rarity)) in decisions and `ROADMAP.md` (I09+). Restored comprehensive behavioral regression coverage in `tests/test_match_screen.gd` (genuine user-driven end-to-end match loop without direct reserve injection, road network construction through UI, double-click protection on end-turn, and optional description fixtures). All 78 GDScript tests (2,125 assertions) and 12 Python asset tests pass. All 55 of 55 acceptance criteria verified (55/55 complete). Standalone Windows release build verified (`build/windows/Triumvirat.exe`, `working_tree_dirty = false`). Remote CI release run [#49136650100](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49136650100) completed successfully. Annotated tag `v0.3.0` published. Iteration I03 formally approved and closed.
 
-### Active Iteration Backlog (I03)
+  *Deferred regression observation*: `test_genuine_end_to_end_user_driven_match()` in `tests/test_match_screen.gd` verifies accumulation and replacement through UI interactions, but terminates after replacement rather than continuing through victory, restart and quit. Completion of the full user-driven end-to-end match loop is scheduled for I04 implementation, adapted to the new target turn lifecycle.
+
+### Active Iteration Backlog (I04)
 | Task ID | Description | Status |
 | :--- | :--- | :--- |
-| `I03-P01` | Standard tile acquisition & personal reserve specifications | **Reviewed & Approved** |
-| `I03-P02` | Acquisition & reserve domain engine | **Reviewed & Approved** |
-| `I03-P03` | Acquisition & replacement interfaces (with i18n foundation) | **Reviewed & Approved** |
-| `I03-P04` | Reserve interface & playable integration | **Reviewed & Approved** |
-| `I03-REL01` | Final tile info refinement, regression coverage & v0.3.0 release | **Release candidate prepared** |
+| `I04-P01` | Economy, target turn lifecycle & updated roadmap specifications | **In Progress** |
+| `I04-P02` | Economy and turn lifecycle domain | Planned |
+| `I04-P03` | Conditional and periodic production domain | Planned |
+| `I04-P04` | Economic tile assets (Trading Post & Bank) | Planned |
+| `I04-P05` | Economy interface and inspection | Planned |
+| `I04-P06` | Resource feedback and complete playable integration | Planned |
+| `I04-REL01` | Iteration closure and v0.4.0 release versioning | Planned |
 
 ---
 

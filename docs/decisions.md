@@ -77,6 +77,38 @@ This document is the canonical register of approved decisions for **Triumvirat**
 | `D067` | Immediate Placement Activation | Selecting occupied reserve slot activates placement mode directly if allowance remains; remove redundant Build button | Approved |
 | `D068` | Optional Functional Tile Descriptions | Tile descriptions are optional; reserved for non-obvious gameplay rules; visually redundant information omitted | Approved |
 | `D069` | Tile Rarity | Five rarity tiers (Common to Legendary) planned for future drafting; configurable probabilities deferred to I09+ | Approved |
+| `D070` | Free Drawing and Paid Placement | Standard tile drawing is free; gold spent only upon placing paid tiles; player-facing terminology is Pioche/Draw | Approved |
+| `D071` | Passive Artifacts | Passive artifacts modify camp characteristics and rules (reserve capacity, starting gold); target v1.0 MVP | Approved |
+| `D072` | Persistent Experience and Unlocks | Match experience unlocks tile definitions and artifacts persistently; deferred progression mechanics | Approved |
+| `D073` | Progressive Campaign | Structured campaign facing escalating difficulty is a core game mode; progression via unlocks | Approved |
+| `D074` | Complete MVP and Release Strategy | v1.0 is polished complete MVP of target mechanics; post-release minor versions (v1.1+) deliver extra content | Approved |
+| `D075` | Starting Gold | Default starting gold is 0 per player; configurable; no production before first draw | Approved |
+| `D076` | Drawing Independent of Affordability | All accessible definitions remain eligible for standard draw regardless of cost or current gold | Approved |
+| `D077` | Configurable Base Construction Cost | Nonnegative base construction cost per definition; direct placement cost; no separate draw cost | Approved |
+| `D078` | I04 Economic Catalog | Exactly 6 definitions: House (cost 0, +1 gold/turn), 3 Roads (cost 0, none), Trading Post (cost 4, +3 gold conditional), Bank (cost 8, 5% interest every 3 turns) | Approved |
+| `D079` | Individual Periodic Production Cycles | Periodic producers track own progress; placement turn is turn 1; advances only on owner end-of-turn | Approved |
+| `D080` | Interest Calculation Base | Ordinary production resolves before interest; interest calculated from post-ordinary treasury | Approved |
+| `D081` | Multiplicative Interest and Placement Order | Multiple Banks resolve oldest-to-newest placement order; compounding treasury | Approved |
+| `D082` | Integer Resources and Rounding | Resources are integers; interest rounded half-up to nearest integer; deterministic integer arithmetic | Approved |
+| `D083` | Resource Production Feedback | Identifiable visual feedback for source and integer amount of resource gains | Approved |
+| `D084` | Configurable Victory Threshold | Default I04 economic victory threshold is 100 gold; configurable per match | Approved |
+| `D085` | Production Pop and Fade Out | Productive tiles display positive integer gain with short pop and fade-out animation | Approved |
+| `D086` | Animated End-of-Turn Resolution | Visible bounded production sequence; progressive treasury counter; domain determines outcome independently | Approved |
+| `D087` | Unaffordable Reserve Tile Consultation | Unaffordable reserve tiles remain inspectable (red cost text); no placement mode activated; domain enforces cost | Approved |
+| `D088` | Connectivity Independent of Building Category | Connectivity defined per definition; Trading Post: South=Road, others Grass; Bank: all 4 Grass | Approved |
+| `D089` | Definition-Specific Production Conditions | Production conditions belong to definitions; Trading Post generates +3 gold only when South road is connected | Approved |
+| `D090` | Configurable Neighbor Ownership | Production conditions specify neighbor ownership (OWN, OPPONENT, ANY); Trading Post uses ANY | Approved |
+| `D091` | Board State Visualization and Inspection | Inactive tiles visually desaturated; periodic producers display cycle square steps; clicking board tile inspects it | Approved |
+| `D092` | Sidebar Tile Inspection | Placed tiles inspected in sidebar info area below reserve; displays stats, condition and periodic progress | Approved |
+| `D093` | Chronological Resolution by Category | End-of-turn resolution: 1. Ordinary production (oldest first), 2. Interest (oldest first), 3. Victory check | Approved |
+| `D094` | Read-Only Interaction During Resolution | Camera and board inspection available during resolution; mutations blocked; no premature next draw | Approved |
+| `D095` | Conditional Periodic Cycle Suspension | Future effects with unsatisfied conditions pause cycle; progress preserved; deferred implementation | Approved |
+| `D096` | Predicted End-of-Turn Production | HUD displays predicted gold income (e.g. `42 / 100 (+9)`); distinct victory progress bar extension; read-only | Approved |
+| `D097` | Construction Spending Feedback | Paid construction displays negative integer resource pop and fade out; progressive treasury deduction | Approved |
+| `D098` | Construction Cost in Draw Cards | Draw cards display construction cost; red text if unaffordable; choose action remains enabled | Approved |
+| `D099` | Remove Anti-Blocking Guarantee | Supersedes D039; standard drawing is uniform random sampling without replacement; no anti-blocking adjustment | Approved |
+| `D100` | Discard Only Through Full-Reserve Replacement | Discarding only permitted via full-reserve replacement during draw; no standalone discard or resale | Approved |
+| `D101` | Continue When Territorially Blocked | Inability to place tiles is not a defeat condition; players continue drawing, reserving, producing | Approved |
 
 ---
 
@@ -248,13 +280,13 @@ This document is the canonical register of approved decisions for **Triumvirat**
 ### D028: Start-of-Turn Resource Production
 - **Topic**: Economy & Turn Lifecycle
 - **Decision**: All Houses owned by the active player automatically produce gold at the beginning of that player's turn. Production occurs exactly once per turn. Produced gold is immediately added to the player's resource balance. A newly placed House begins producing during its owner's subsequent turn. Inactive players do not collect resources during another player's turn. Passing a turn does not forfeit previously accumulated resources.
-- **Status**: Approved
+- **Status**: Approved (Historical baseline; superseded for I04+ by D046, D047, D079, and D093 end-of-turn resolution)
 - **Rationale**: Establishes an intuitive, predictable economic cycle where territorial growth yields compounding economic returns.
 
 ### D029: Initial Resource Economy and Victory
 - **Topic**: Resources & Victory Conditions
 - **Decision**: Iteration I01 uses exactly one active resource: `gold`. The initial balance is 0 gold per player, initial Houses is 1 per player, production is 1 gold per owned House per turn, placement cost is 0, placement allowance is 1 per turn, and the gold victory threshold is 20 gold. These parameters must be configurable via lightweight data definitions. Victory occurs immediately when a player's gold balance reaches or exceeds 20. Victory is evaluated directly following start-of-turn production. Upon victory, the match transitions to a terminal state and the winning player cannot perform further gameplay actions. No purchasing, spending, military, or religious production exists in I01; the tri-pillar victory model (D007) remains the long-term objective.
-- **Status**: Approved
+- **Status**: Approved (Historical baseline; superseded for I04+ by D075 0 starting gold, D077/D078 paid construction, and D084 100 gold victory threshold)
 - **Rationale**: Provides a clear, finite game length (~6 turns of active placement for the winner) and measurable termination criteria for prototype playtesting.
 
 ### D030: Tile Placement Interaction
@@ -302,7 +334,7 @@ This document is the canonical register of approved decisions for **Triumvirat**
 ### D037: Tile Acquisition and Merchants
 - **Topic**: Acquisition Economy & Merchant System
 - **Decision**: Each player receives three randomly selected standard tile offers per turn and may acquire at most one. Offers may be free or require gold, originating from the player's accessible catalog (with progressive tile unlocking planned across matches). Acquired tiles enter the player's personal reserve. Merchant tiles provide additional purchase opportunities, each offering three random tiles. Multiple merchants increase acquisition opportunities.
-- **Status**: Approved
+- **Status**: Approved (Reconciled by D070: standard tile drawing is always free; paid acquisition applies only to future merchant structures D040)
 - **Rationale**: Replaces infinite free selection with an engaging drafting and deck/reserve-building strategic layer.
 
 ### D038: Provinces
@@ -314,7 +346,7 @@ This document is the canonical register of approved decisions for **Triumvirat**
 ### D039: Conditional Anti-Blocking Guarantee
 - **Topic**: Acquisition Fairness & Flow Protection
 - **Decision**: While standard tile offers are normally random, if a player has no legally placeable tile in their personal reserve, the system guarantees at least one legally placeable and affordable offer whenever an eligible tile exists in the player's accessible catalog. No guarantee is provided if the current board state or available catalog makes legal placement impossible.
-- **Status**: Approved
+- **Status**: Superseded (Explicitly superseded for I04+ by D099; pure uniform random sampling without replacement restored)
 - **Rationale**: Prevents frustrating deadlocks and unplayable turns caused by purely adverse random drafting draws.
 
 ### D040: Merchant Specialization
@@ -356,13 +388,13 @@ This document is the canonical register of approved decisions for **Triumvirat**
 ### D046: Target Turn Lifecycle
 - **Topic**: Core Game Loop Phases
 - **Decision**: The target game lifecycle comprises three sequential phases: (1) Standard acquisition from three offers; (2) Actions phase, including placement and ability activations in any permitted order; (3) End-of-turn resolution, including resource production, ongoing effects, and victory evaluation. This supersedes the I01 start-of-turn production model and is deferred beyond I02.
-- **Status**: Approved
+- **Status**: Approved (Implemented in I04 via D070 Draw -> Actions -> D093 End-of-turn resolution)
 - **Rationale**: Aligns resource generation with newly deployed board state and creates a natural phase structure for actions and abilities.
 
 ### D047: Immediate Production Eligibility
 - **Topic**: Production Timing
 - **Decision**: Newly placed tiles participate in resource production at the end of the same turn in which they are placed under the target turn lifecycle (D046). Production effects evaluate board state at resolution time. Deferred beyond I02 together with D046.
-- **Status**: Approved
+- **Status**: Approved (Implemented in I04 via D079 and D093)
 - **Rationale**: Provides immediate positive feedback and intuitive economic returns upon territorial expansion.
 
 ### D048: Ability Activation Delay
@@ -391,13 +423,13 @@ This document is the canonical register of approved decisions for **Triumvirat**
   3. `Road Curve` (`Virage`): North Grass, East Road, South Road, West Grass.
   4. `Road End` (`Bout de route`): North Grass, East Grass, South Grass, West Road.
   The existing House artwork is reused. Exactly three new production road assets are required.
-- **Status**: Approved
+- **Status**: Approved (Extended for I04 by D078 6-tile catalog)
 - **Rationale**: Provides a complete set of road topological primitives (straight, corner, terminal) alongside the existing building tile.
 
 ### D052: Road Production and Costs
 - **Topic**: Iteration Scope & Tile Economics
 - **Decision**: In iteration I02, House production remains +1 gold per owner turn. All three road definitions produce zero resources. Placement cost is 0 (free) for all four tile definitions.
-- **Status**: Approved
+- **Status**: Approved (Historical I02/I03 baseline; superseded for I04+ by D077/D078 paid construction)
 - **Rationale**: Preserves the validated economic progression and victory threshold of I01 while introducing topological connectivity constraints.
 
 ### D053: Edge Incompatibility Feedback
@@ -427,13 +459,13 @@ This document is the canonical register of approved decisions for **Triumvirat**
 ### D057: Uniform Acquisition Probabilities
 - **Topic**: Drafting Distribution & Randomization
 - **Decision**: Tile proposals are sampled uniformly without replacement from the accessible catalog. Only the conditional anti-blocking guarantee may alter uniform selection. Weighted probabilities, rarity tiers, shared finite tile bags, and persistent cross-match catalog unlocks are not introduced in I03.
-- **Status**: Approved
+- **Status**: Approved (Reconciled by D099: anti-blocking override removed; pure uniform random sampling without replacement)
 - **Rationale**: Preserves predictable, testable, and fair drafting without premature balance complications or card-game tier complexity.
 
 ### D058: Optional Acquisition with Explicit Resolution
 - **Topic**: Turn Phase Transition & Player Agency
 - **Decision**: The player must explicitly resolve the acquisition phase before entering the action phase. The player may: (1) acquire one proposed tile into an open reserve slot; (2) replace an existing reserve tile if the reserve is full; or (3) explicitly skip acquisition. Once resolved, standard acquisition cannot be reopened or redone during the same turn.
-- **Status**: Approved
+- **Status**: Approved (Reconciled by D070: terminology updated to Draw / Pioche, skip draw)
 - **Rationale**: Prevents players from bypassing acquisition by accident while preserving agency to pass if none of the offered tiles fit their strategy.
 
 ### D059: Fixed Reserve Slots
@@ -498,6 +530,205 @@ This document is the canonical register of approved decisions for **Triumvirat**
 
 ### D069: Tile Rarity
 - **Topic**: Future Drafting Mechanics & Catalog Progression
-- **Decision**: Tile definitions will support five rarity tiers: Common, Uncommon, Rare, Epic, and Legendary. Rarity tiers will have different configurable draw probabilities to be tuned as the catalog expands. Future rarity selection must account for distinct proposals within an acquisition, accessible catalog definitions, conditional anti-blocking guarantees, and specialized merchant catalogs. Exact probabilities, color codes, weighting algorithms, and rarity assignments are deferred to future Product Owner decisions. No rarity mechanics, placeholder fields, or weighted RNG are implemented in I03.
-- **Status**: Approved
+- **Decision**: Tile definitions will support five rarity tiers: Common, Uncommon, Rare, Epic, and Legendary. Rarity tiers will have different configurable draw probabilities to be tuned as the catalog expands. Future rarity selection must account for distinct proposals within an acquisition, accessible catalog definitions, and specialized merchant catalogs. Exact probabilities, color codes, weighting algorithms, and rarity assignments are deferred to future Product Owner decisions. No rarity mechanics, placeholder fields, or weighted RNG are implemented in I03.
+- **Status**: Approved (Reconciled by D099; future rarity selection excludes the superseded anti-blocking guarantee)
 - **Rationale**: Establishes the long-term design foundation for drafting diversity and progressive tile power without prematurely adding complex weighting systems before the catalog has sufficient definition variety.
+
+### D070: Free Drawing and Paid Placement
+- **Topic**: Economic Model & Drafting Terminology
+- **Decision**: Standard tile drawing is always free. Gold is spent only when successfully placing a tile that has a nonzero construction cost. Acquired tiles may be retained indefinitely in the personal reserve without recurring holding cost. Replacing a reserve tile grants no financial compensation. Player-facing terminology in French is updated to « Pioche », « Choisir », and « Passer la pioche » (English: « Draw », « Choose », « Skip Draw »). Specialized merchant purchases remain subject to future I05 decisions.
+- **Status**: Approved
+- **Rationale**: Decouples drafting agency from immediate purchasing power, allowing players to plan and stockpile strategic buildings in reserve even when currently low on funds.
+
+### D071: Passive Artifacts
+- **Topic**: Camp Enhancements & Long-Term Progression
+- **Decision**: Passive artifacts provide persistent camp-wide enhancements modifying characteristics or rules (e.g. additional reserve capacity, additional starting gold, future economic or military modifiers). Artifacts form part of the target v1.0 MVP release. Selection, equipment slots, stacking, rarity, and concrete artifact effects are deferred to future iterations and are not implemented in I04.
+- **Status**: Approved
+- **Rationale**: Establishes the strategic concept of camp-level passive bonuses without introducing speculative modifier frameworks before core game loops mature.
+
+### D072: Persistent Experience and Unlocks
+- **Topic**: Meta-Progression Architecture
+- **Decision**: Players accumulate experience points across completed matches. Accumulated experience unlocks additional tile definitions and artifacts persistently. Unlocked definitions expand the accessible catalog according to future drafting rules. Unlocking a tile definition persistently is strictly distinct from drawing a tile instance during an active match. Formulas, thresholds, and persistence schemas are deferred.
+- **Status**: Approved
+- **Rationale**: Outlines long-term player retention and meta-progression while keeping match-level drafting decoupled from out-of-game unlocks.
+
+### D073: Progressive Campaign
+- **Topic**: Core Game Modes
+- **Decision**: A structured single-player campaign facing progressively stronger opposing camps and escalating difficulty is a central target game mode. Progression relies on persistent tile and artifact unlocks. Specific campaign stages, map scenarios, AI configurations, and difficulty scaling are deferred.
+- **Status**: Approved
+- **Rationale**: Anchors solo gameplay around a narrative and tactical progression arc beyond standalone skirmishes.
+
+### D074: Complete MVP and Release Strategy
+- **Topic**: Product Release Cadence
+- **Decision**: Version 1.0 represents a complete, polished, balanced Minimum Viable Product (MVP) of all core gameplay mechanics. It does not require exhaustive implementation of every conceivable tile, artifact, or campaign chapter. Additional content will be delivered through post-release minor versions (`v1.1.0+`). The pre-release roadmap is not constrained to nine minor iterations; version numbers such as `v0.10.0`, `v0.11.0`, etc., are valid.
+- **Status**: Approved
+- **Rationale**: Establishes that v1.0 is a milestone of functional completeness and quality, avoiding artificial version compression or premature feature truncation.
+
+### D075: Starting Gold
+- **Topic**: Initial Match State
+- **Decision**: Default starting gold is 0 for each player. Starting gold is configurable per match to support future campaign scenarios and artifact effects. No resource production occurs prior to the first draw phase.
+- **Status**: Approved (Supersedes D029 starting gold for I04+)
+- **Rationale**: Ensures players begin with zero unearned wealth, requiring them to place productive structures or draft strategically before purchasing paid buildings.
+
+### D076: Drawing Independent of Affordability
+- **Topic**: Draw Phase Eligibility
+- **Decision**: All accessible tile definitions in the catalog remain eligible for standard drawing regardless of their construction cost or the player's current gold balance. An unaffordable tile can always be chosen during drawing.
+- **Status**: Approved
+- **Rationale**: Preserves long-term planning by allowing players to bank expensive or situational tiles in reserve until they accumulate the necessary gold.
+
+### D077: Configurable Base Construction Cost
+- **Topic**: Building Economics & Data Model
+- **Decision**: Every tile definition defines a configurable, non-negative base construction cost (`placement_cost`). In I04, this base cost is applied directly upon placement. Future modifiers may alter placement costs, but no modifier engine is introduced in I04. There is no separate acquisition cost for standard drawing.
+- **Status**: Approved
+- **Rationale**: Couples building investment directly to board commitment, using a straightforward data-driven property on tile definitions.
+
+### D078: I04 Economic Catalog
+- **Topic**: Production Catalog Definitions
+- **Decision**: Iteration I04 features exactly six playable tile definitions:
+  1. `House` (`house`): Placement cost 0; produces +1 gold per owner turn; 4 Grass edges.
+  2. `Straight Road` (`straight_road`): Placement cost 0; produces 0; East/West Road, North/South Grass.
+  3. `Road Curve` (`road_curve`): Placement cost 0; produces 0; East/South Road, North/West Grass.
+  4. `Road End` (`road_end`): Placement cost 0; produces 0; West Road, North/East/South Grass.
+  5. `Trading Post` (`trading_post`): Placement cost 4; produces +3 gold per owner turn conditionally; South Road, North/East/West Grass.
+  6. `Bank` (`bank`): Placement cost 8; produces 5% compounding interest every 3 owner turns; 4 Grass edges.
+  All economic values remain configurable data parameters.
+- **Status**: Approved (Extends D051 for I04)
+- **Rationale**: Establishes a diverse economic spectrum: free baseline generation, zero-cost connectivity, paid conditional acceleration, and long-term periodic compounding investment.
+
+### D079: Individual Periodic Production Cycles
+- **Topic**: Periodic Production Mechanics
+- **Decision**: Every periodic-producing tile instance tracks its own individual cycle progress. The turn on which the tile is constructed counts as its first production turn (progress = 1). Cycle progress advances exclusively during the end-of-turn resolution of its owner. A Bank pays interest every three owner turns and resets its cycle counter to 0 immediately upon payment. Cycle duration is configurable per definition.
+- **Status**: Approved
+- **Rationale**: Ensures intuitive turn counting where constructing a periodic building on turn T contributes toward its first payment on turn T, paying after 3 owner resolution phases.
+
+### D080: Interest Calculation Base
+- **Topic**: Resolution Ordering & Compounding
+- **Decision**: During end-of-turn resolution, ordinary fixed and conditional production is resolved before calculating interest. Interest is calculated using the treasury balance resulting from ordinary production plus any previously resolved interest effects within the same phase.
+- **Status**: Approved
+- **Rationale**: Rewards current-turn production by incorporating freshly earned revenue into the interest calculation base on due turns.
+
+### D081: Multiplicative Interest and Placement Order
+- **Topic**: Multi-Bank Resolution & Compounding
+- **Decision**: When multiple Banks are due for interest payment on the same turn, they resolve strictly in chronological order from oldest placement to newest placement. Each subsequent Bank calculates interest on the running treasury updated by preceding Banks. Placement order is tracked deterministically in tile instance state.
+- **Status**: Approved
+- **Rationale**: Delivers compounding investment returns while guaranteeing deterministic, reproducible resolution order independent of data structure traversal.
+
+### D082: Integer Resources and Rounding
+- **Topic**: Resource Integrity & Arithmetic
+- **Decision**: Resource balances and transactions remain strictly integer values. Interest calculations round to the nearest integer using the half-up rule (values $\ge 0.5$ round upward). Rounded interest is added immediately to the treasury before evaluating subsequent calculations. Integer arithmetic (`(treasury * rate + 50) / 100`) is preferred for deterministic percentage evaluation.
+- **Status**: Approved
+- **Rationale**: Preserves clean board-game discrete arithmetic without floating-point drift or fractional balance confusion.
+
+### D083: Resource Production Feedback
+- **Topic**: Visual Feedback & Clarity
+- **Decision**: Resource gains must feature distinct, identifiable visual feedback communicating the source tile and the exact integer amount gained.
+- **Status**: Approved
+- **Rationale**: Keeps economic resolution transparent, allowing players to immediately connect spatial layout to financial income.
+
+### D084: Configurable Victory Threshold
+- **Topic**: Match Termination
+- **Decision**: The default economic victory threshold in I04 is 100 gold. The threshold is configurable per match to accommodate diverse scenario scales and campaign objectives.
+- **Status**: Approved (Supersedes D029 victory threshold for I04+)
+- **Rationale**: Scales victory to match the higher earning power of Trading Posts and Banks, providing an engaging mid-game economic race (~10–15 turns).
+
+### D085: Production Pop and Fade Out
+- **Topic**: Visual Animation & Juice
+- **Decision**: Tiles generating positive resources display a floating text pop (e.g. `+1`, `+3`, `+5`) that rises and fades out above the tile. Inactive tiles or tiles with 0 production generate no misleading animation.
+- **Status**: Approved
+- **Rationale**: Direct, punchy visual feedback celebrating productive investments without cluttering inactive board cells.
+
+### D086: Animated End-of-Turn Resolution
+- **Topic**: Turn Transition Presentation
+- **Decision**: End-of-turn resolution includes a bounded, visible presentation sequence during which the displayed treasury interpolates progressively toward the authoritative final balance. Counting accelerates automatically for larger sums. Domain state updates authoritatively and independently of presentation timing. The victory modal or next player's draw opens only after presentation concludes.
+- **Status**: Approved
+- **Rationale**: Creates rewarding tactical satisfaction during resolution while preserving strict domain-presentation decoupling.
+
+### D087: Unaffordable Reserve Tile Consultation
+- **Topic**: Reserve Ergonomics & Affordability
+- **Decision**: A reserve tile whose construction cost exceeds the player's current gold balance remains selectable in the sidebar for information inspection. Its construction cost is displayed in red, accompanied by localized insufficient-gold feedback. Placement mode, legal-cell highlights, and ghost preview are not activated. The domain strictly rejects placement if funds are insufficient.
+- **Status**: Approved
+- **Rationale**: Preserves player agency to inspect owned tiles while preventing confusing board highlights when construction cannot be afforded.
+
+### D088: Connectivity Independent of Building Category
+- **Topic**: Edge Configuration Architecture
+- **Decision**: Physical edge connectivity is defined independently for every tile definition. The I04 Trading Post defines South = Road, North/East/West = Grass. The I04 Bank defines all four edges = Grass. Future building definitions within the same functional category may have different edge topologies. Cardinal edge matching (D034, D036) and fixed orientation (D035) remain strictly enforced.
+- **Status**: Approved
+- **Rationale**: Decouples building functionality from spatial shape, enabling diverse architectural layouts for commercial buildings.
+
+### D089: Definition-Specific Production Conditions
+- **Topic**: Conditional Mechanics
+- **Decision**: Production conditions belong to tile definitions rather than hardcoded building classes. The I04 Trading Post generates +3 gold if and only if its South road edge is directly connected to an adjacent occupied tile having a matching Road edge. An unconnected Trading Post may be placed legally but produces 0 gold until connected. The Bank has no connectivity condition. Full network pathfinding is not implemented.
+- **Status**: Approved
+- **Rationale**: Introduces spatial road-connection gameplay with minimal localized neighbor checks, avoiding premature global pathfinding complexity.
+
+### D090: Configurable Neighbor Ownership
+- **Topic**: Production Condition Parameters
+- **Decision**: Connection-based production conditions specify required neighbor ownership: `OWN` (friendly tiles), `OPPONENT` (enemy tiles), or `ANY` (either player). The I04 Trading Post specifies `ANY`, producing gold whether connected to a friendly or opposing road.
+- **Status**: Approved
+- **Rationale**: Creates emergent interaction where connecting to an opponent's road network creates mutual tactical viability.
+
+### D091: Board State Visualization and Inspection
+- **Topic**: Board Feedback & Inspection
+- **Decision**: Tiles with unsatisfied production conditions are visually desaturated while preserving ownership badges. Normal saturation restores when the condition is met. Periodic producers display discrete square indicators for each step in their cycle; completed steps appear green, resetting upon payment. Clicking any placed tile on the board enables inspection.
+- **Status**: Approved
+- **Rationale**: Makes operational status legible at a glance across the board and allows detailed inspection of friendly and opposing buildings.
+
+### D092: Sidebar Tile Inspection
+- **Topic**: Inspection Interface
+- **Decision**: Board tile inspection displays tile characteristics, owner, production condition status, and periodic cycle progress in the right sidebar area below the reserve. Selecting a reserve tile replaces board inspection with reserve placement/consultation.
+- **Status**: Approved
+- **Rationale**: Reuses the established information sidebar layout without adding intrusive popups or screen-covering panels.
+
+### D093: Chronological Resolution by Category
+- **Topic**: End-of-Turn Phase Sequencing
+- **Decision**: End-of-turn resolution executes strictly in this sequence: (1) Ordinary fixed and conditional production, ordered by oldest to newest placement; (2) Interest production from due periodic tiles, ordered by oldest to newest placement; (3) Victory evaluation. Each stage receives the updated treasury produced by preceding stages.
+- **Status**: Approved (Refines D046 for I04)
+- **Rationale**: Establishes unambiguous, deterministic resolution sequencing across distinct economic categories.
+
+### D094: Read-Only Interaction During Resolution
+- **Topic**: Input Gating During Resolution
+- **Decision**: During the animated end-of-turn presentation sequence, camera panning and tile inspection remain available. All gameplay mutations, placement commands, and end-turn actions are blocked. The subsequent draw phase does not open until resolution animation completes.
+- **Status**: Approved
+- **Rationale**: Preserves player observation freedom while preventing re-entrant actions or command race conditions during presentation.
+
+### D095: Conditional Periodic Cycle Suspension
+- **Topic**: Advanced Periodic Mechanics
+- **Decision**: If a periodic producer also has an unsatisfied production condition, its cycle progress pauses while preserving previously accumulated progress. The cycle resumes when the condition is satisfied. Implementation is deferred until a tile combining both mechanics is introduced.
+- **Status**: Approved
+- **Rationale**: Establishes consistent interaction rules between periodic timing and conditional activation.
+
+### D096: Predicted End-of-Turn Production
+- **Topic**: HUD & Income Forecasting
+- **Decision**: The top HUD displays predicted end-of-turn gold income alongside current treasury (e.g. `42 / 100 (+9)`). A distinct visual extension on the victory progress bar represents predicted progress. The calculation includes ordinary production, satisfied conditional production, and due interest. Forecasting is strictly read-only and reuses the authoritative production calculation without mutating match state.
+- **Status**: Approved
+- **Rationale**: Empowers players to make informed investment and placement decisions with transparent projection of their turn-end income.
+
+### D097: Construction Spending Feedback
+- **Topic**: Placement Feedback
+- **Decision**: Successfully placing a tile with a nonzero construction cost displays a floating negative resource pop (e.g. `-4`, `-8`) above the constructed cell, and the HUD treasury balance counts down progressively. Free construction displays no spending animation.
+- **Status**: Approved
+- **Rationale**: Provides clear audiovisual acknowledgment of gold expenditure, matching the positive production feedback system.
+
+### D098: Construction Cost in Draw Cards
+- **Topic**: Draw Card Information
+- **Decision**: Proposal cards in the draw modal display the tile's construction cost. If the player cannot currently afford the cost, the cost text appears in red with localized insufficient-funds notice. The « Choisir » action button remains enabled, as drawing is always free.
+- **Status**: Approved
+- **Rationale**: Informs players of the placement cost up front during drafting while strictly respecting free drafting rules.
+
+### D099: Remove Anti-Blocking Guarantee
+- **Topic**: Drafting Randomness & Fair Play
+- **Decision**: Decision D039 is explicitly superseded. Standard tile drawing uses pure uniform random sampling without replacement from accessible catalog definitions, regardless of board geometry, reserve contents, or affordability. Players can bank tiles or skip draws when territorial placement is constrained.
+- **Status**: Approved (Explicitly supersedes D039; reconciles D057 and D069)
+- **Rationale**: Eliminates hidden algorithmic intervention, restoring true board-game randomness and strategic inventory planning.
+
+### D100: Discard Only Through Full-Reserve Replacement
+- **Topic**: Inventory Discipline
+- **Decision**: Discarding a reserve tile is permitted exclusively through full-reserve replacement during the draw phase. No standalone discard action, voluntary trashing, or tile resale exists.
+- **Status**: Approved (Reaffirms D045)
+- **Rationale**: Prevents trivial inventory churn and forces players to manage their limited 6-slot reserve strategically.
+
+### D101: Continue When Territorially Blocked
+- **Topic**: Flow Continuity
+- **Decision**: An inability to place tiles on the board is not a defeat condition. Blocked players continue taking turns, drawing, managing reserves, and earning production from existing structures. No emergency demolition or territorial recovery mechanisms are introduced in I04.
+- **Status**: Approved
+- **Rationale**: Prevents sudden artificial match terminations while allowing players to contest the match through accumulated economic production or wait for new drafting opportunities.

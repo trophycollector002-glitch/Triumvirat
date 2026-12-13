@@ -12,7 +12,7 @@ This backlog tracks the foundational gameplay tasks required to deliver the thir
 | **`I03-P02`** | Acquisition & reserve domain engine | **Reviewed and approved** | [prompts/I03-P02.md](prompts/I03-P02.md) |
 | **`I03-P03`** | Acquisition & replacement interfaces (with i18n foundation) | **Reviewed and approved** | [prompts/I03-P03.md](prompts/I03-P03.md) |
 | **`I03-P04`** | Reserve interface & playable integration | **Reviewed and approved** | [prompts/I03-P04.md](prompts/I03-P04.md) |
-| **`I03-REL01`** | Final tile info refinement, regression coverage & v0.3.0 release | **Release candidate prepared** | [prompts/I03-REL01.md](prompts/I03-REL01.md) |
+| **`I03-REL01`** | Final tile info refinement, regression coverage & v0.3.0 release | **Reviewed and approved** | [prompts/I03-REL01.md](prompts/I03-REL01.md) |
 
 ---
 
@@ -75,4 +75,4 @@ This backlog tracks the foundational gameplay tasks required to deliver the thir
   - Prepare release candidate Windows executable (`build/windows/Triumvirat.exe`) with verified provenance manifest.
   - Prepare release notes (`docs/releases/v0.3.0.md`).
 - **Deliverables**: Refined presentation, comprehensive regression suite, release candidate executable, and release documentation.
-- **Status**: Release candidate prepared; awaiting Product Owner release closure authorization.
+- **Status**: Reviewed and approved. Milestone v0.3.0 released, remote CI run [#49136650100](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49136650100) successful, tag `v0.3.0` created, clean standalone Windows executable delivered.

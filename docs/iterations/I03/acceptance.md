@@ -2,7 +2,7 @@
 
 This document establishes the authoritative, measurable acceptance criteria for Iteration `I03` (`v0.3.0`). All criteria must be verified through automated tests, visual inspection, or playtesting before milestone completion.
 
-I03-REL01 verification recorded **54 complete criteria and 1 pending criterion** (AC-PIPE-11 Remote CI Workflow remains pending remote repository push and workflow run). Product Owner playtest sign-off (AC-PIPE-14) is approved following hands-on validation of the Windows executable. Optional tile descriptions ([D068](../../decisions.md#d068-optional-functional-tile-descriptions)) remove visually redundant topology text while preserving complete gameplay details.
+I03-REL01 verification recorded **55 complete criteria of 55 (100 % verified)**. Product Owner playtest sign-off (AC-PIPE-14) is approved following hands-on validation of the Windows executable. Remote CI workflow (AC-PIPE-11) is verified on release run [#49136650100](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49136650100). Optional tile descriptions ([D068](../../decisions.md#d068-optional-functional-tile-descriptions)) remove visually redundant topology text while preserving complete gameplay details.
 
 ---
 
@@ -96,7 +96,7 @@ I03-REL01 verification recorded **54 complete criteria and 1 pending criterion**
 ## 6. Pipeline & Iteration Delivery Criteria
 
 - [x] **AC-PIPE-10 (Unified Automated Validation)**: `tools/validation/validate.ps1 -RequireAll` passes completely with exit code 0.
-- [ ] **AC-PIPE-11 (Remote CI Workflow)**: GitHub Actions validation workflow passes on the resulting release revision.
+- [x] **AC-PIPE-11 (Remote CI Workflow)**: GitHub Actions validation workflow passes on the resulting release revision ([Run #49136650100](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49136650100)).
 - [x] **AC-PIPE-12 (Standalone Windows Executable v0.3.0)**: `tools/build/build_windows.ps1` produces a standalone executable at `build/windows/Triumvirat.exe` with verified provenance manifest recording version `0.3.0`.
 - [x] **AC-PIPE-13 (End-to-End Playable Match)**: A complete two-player match is playable from acquisition through victory and restart via the standalone executable.
 - [x] **AC-PIPE-14 (Product Owner Sign-Off)**: Product Owner performs hands-on playtest on the standalone executable and approves milestone closure.
