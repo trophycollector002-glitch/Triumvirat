@@ -80,12 +80,18 @@ GitHub serves as the single persistent, authoritative source of truth for:
 ## 4. Foundational Principles
 
 ### 4.1 Gameplay First
-- Prioritize playable functionality and observable improvements above all else.
-- Avoid excessive technical preparation, premature optimization, and speculative architecture.
-- Keep early implementations simple, modular, and extensible.
-- Decouple gameplay logic from visual rendering so assets can be swapped without touching rules.
-- Record nonessential enhancements and minor ideas in the backlog.
-- Never block gameplay progress for minor aesthetic flaws.
+- **Playable Gameplay Increments**: Prioritize playable functionality, observable improvements, and playable gameplay slices above all else. Every gameplay iteration produces a complete, playable release.
+- **Strategic Depth Before Visual Polish**: Establish meaningful strategic depth, core mechanics, and robust interactions before embarking on major visual or ergonomic refinement cycles.
+- **Coherent Prototype Assets**: Maintain coherent, sufficiently polished prototype assets throughout development (e.g. validated medieval pixel art tiles) without excessive artistic rework.
+- **Immediate Usability Corrections**: Correct usability and ergonomic issues immediately when they hinder or prevent effective gameplay testing (e.g. fullscreen viewport obstruction, edge scrolling access, quit actions).
+- **Defer Nonessential Polish**: Defer nonessential aesthetic, micro-animation, and ergonomic refinements to keep momentum on core gameplay mechanics.
+- **Avoid Premature Interface Polish**: Avoid repeatedly redesigning and polishing interfaces that are likely to evolve significantly with upcoming gameplay systems.
+- **Dedicated High-End Polish Phase**: Plan a dedicated high-end polish phase once core gameplay systems, content variety, and major interaction paradigms are sufficiently mature and stabilized.
+- **Long-Term AAA Ambition**: Preserve the long-term ambition of AAA-level visual and experiential polish while sequencing development pragmatically.
+- **Uncompromised Engineering Quality**: Gameplay First does not justify reducing engineering quality, automated test coverage, deterministic logic, or gameplay readability.
+- **Decoupled Architecture**: Decouple gameplay logic from visual rendering so assets and UI can evolve without impacting underlying domain rules.
+- **Pragmatic Simplicity**: Avoid excessive technical preparation, premature optimization, and speculative architecture. Keep early implementations simple, modular, and extensible.
+- **Backlog Traceability**: Record nonessential enhancements, secondary ideas, and aesthetic polish in the backlog rather than blocking current gameplay progress.
 
 ### 4.2 Artistic Consistency
 - Maintain a recognizable, coherent, and polished medieval pixel-art style from early prototypes.

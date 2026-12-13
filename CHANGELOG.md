@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Final Playtest Corrections & Validation (I01-VAL01)**:
+  - Configured default borderless fullscreen startup (`display/window/size/mode=3` / `Window.MODE_FULLSCREEN`), eliminating Windows taskbar obstruction and restoring bottom-edge camera scrolling access while preserving seamless OS focus switching.
+  - Added French `Quitter le jeu` button in ConstructionPanel secondary action area and VictoryModal overlay, cleanly terminating the application via `get_tree().quit()` with testable `quit_handler` injection.
+  - Enriched Gameplay First principles in `WORKFLOW.md` and `docs/decisions.md` (D015), prioritizing playable increments and deferring nonessential polish to a dedicated phase while preserving engineering quality and AAA ambition.
+  - Added focused unit test coverage in `tests/test_project_settings.gd` and `tests/test_match_screen.gd` (40 GDScript tests, 1,088 assertions).
+  - Rebuilt and verified canonical standalone Windows executable (`build/windows/Triumvirat.exe`).
+  - Recorded I01-P05 code review and CI verification (run #49083118784), and Product Owner acceptance of the initial art direction and full gameplay loop.
 - **Complete Playable Match (I01-P05)**:
   - The production startup opens a two-player match with a French HUD, House construction panel, and restartable victory overlay.
   - Added production-scene integration tests covering GUI dispatch, both winners, and successive matches.

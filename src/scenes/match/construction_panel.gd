@@ -3,6 +3,7 @@ extends PanelContainer
 
 signal selection_requested(building_id: StringName)
 signal end_turn_requested
+signal quit_requested
 
 var _building_id: StringName
 
@@ -12,12 +13,14 @@ var _building_id: StringName
 @onready var _cost: Label = %Cost
 @onready var _selection: Button = %Selection
 @onready var _end_turn: Button = %EndTurn
+@onready var _quit_button: Button = %QuitButton
 @onready var _feedback: Label = %Feedback
 
 
 func _ready() -> void:
 	_selection.pressed.connect(func() -> void: selection_requested.emit(_building_id))
 	_end_turn.pressed.connect(func() -> void: end_turn_requested.emit())
+	_quit_button.pressed.connect(func() -> void: quit_requested.emit())
 
 
 func show_building(definition: TileDefinition) -> void:

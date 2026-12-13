@@ -1,10 +1,13 @@
 class_name MatchScreen
 extends Control
 
+signal quit_requested
+
 var _match := MatchController.new()
 var _board: BoardView
 var _refresh_pending: bool = false
 var _displayed_turn_id: int = 0
+var quit_handler: Callable = Callable()
 
 @onready var _viewport: BoardViewport = %BoardViewport
 @onready var _hud: MatchHud = %MatchHud
@@ -20,7 +23,9 @@ func _ready() -> void:
 	_board.placement_result.connect(_construction.show_placement_result)
 	_construction.selection_requested.connect(_on_selection_requested)
 	_construction.end_turn_requested.connect(_on_end_turn_requested)
+	_construction.quit_requested.connect(_on_quit_requested)
 	_victory.restart_requested.connect(_match.restart_match)
+	_victory.quit_requested.connect(_on_quit_requested)
 	_construction.show_building(_match.get_tile_definition(TileCatalog.HOUSE_ID))
 	_match.initialize_match(MatchConfig.new())
 
@@ -48,6 +53,20 @@ func _on_selection_requested(building_id: StringName) -> void:
 
 func _on_end_turn_requested() -> void:
 	_match.end_turn(_displayed_turn_id)
+
+
+func quit_game() -> void:
+	_on_quit_requested()
+
+
+func _on_quit_requested() -> void:
+	quit_requested.emit()
+	if quit_handler.is_valid():
+		quit_handler.call()
+	else:
+		var tree := get_tree()
+		if tree != null:
+			tree.quit()
 
 
 func _queue_refresh() -> void:

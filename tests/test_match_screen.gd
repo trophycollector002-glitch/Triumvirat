@@ -13,6 +13,8 @@ var _modal: VictoryModal
 var _selection: Button
 var _end_turn: Button
 var _restart: Button
+var _panel_quit: Button
+var _modal_quit: Button
 
 
 func before_each() -> void:
@@ -28,6 +30,8 @@ func before_each() -> void:
 	_selection = _panel.get_node("%Selection")
 	_end_turn = _panel.get_node("%EndTurn")
 	_restart = _modal.get_node("%Restart")
+	_panel_quit = _panel.get_node("%QuitButton")
+	_modal_quit = _modal.get_node("%QuitButton")
 
 
 func after_each() -> void:
@@ -51,6 +55,9 @@ func test_hud_and_card_use_authoritative_initial_state() -> void:
 		_hud.get_node("%PlayerTwo").get_theme_stylebox(&"panel").border_color)
 	assert_false(_selection.disabled)
 	assert_false(_end_turn.disabled)
+	assert_false(_panel_quit.disabled)
+	assert_eq(_panel_quit.text, "Quitter le jeu")
+	assert_eq(_modal_quit.text, "Quitter le jeu")
 	assert_false(_modal.visible)
 	assert_ne(_board.get_viewport(), _hud.get_viewport())
 	assert_eq(_hud.get_viewport(), _panel.get_viewport())
@@ -139,6 +146,46 @@ func test_complete_matches_and_restart_through_production_controls() -> void:
 	_click_control(_restart)
 	await _tree.process_frame
 	_assert_restart(terminal_token)
+
+
+func test_quit_game_controls_and_input_isolation() -> void:
+	await _tree.process_frame
+	var quit_count: Array[int] = [0]
+	_screen.quit_handler = func() -> void: quit_count[0] += 1
+
+	var initial_turn: int = _engine.get_turn_id()
+	_click_control(_panel_quit)
+	await _tree.process_frame
+	assert_eq(quit_count[0], 1, "Clicking panel quit button must invoke quit handler")
+	assert_eq(_engine.get_turn_id(), initial_turn, "Quitting must not advance or alter turn")
+	assert_eq(_engine.get_player_tiles(1).size(), 1, "Quitting must not place tiles")
+
+	# Escape must cancel construction selection, NOT invoke quit
+	_click_control(_selection)
+	await _tree.process_frame
+	assert_true(_board.is_constructing())
+	var cancel_event := InputEventAction.new()
+	cancel_event.action = &"ui_cancel"
+	cancel_event.pressed = true
+	_tree.root.push_input(cancel_event, true)
+	await _tree.process_frame
+	assert_false(_board.is_constructing())
+	assert_eq(quit_count[0], 1, "Escape must not invoke quit handler")
+
+	# Pressing Escape when not constructing also does not invoke quit
+	_tree.root.push_input(cancel_event, true)
+	await _tree.process_frame
+	assert_eq(quit_count[0], 1, "Escape outside construction must not invoke quit handler")
+
+	# Victory modal quit button
+	await _advance_five_rounds(true)
+	_assert_victory(1, 21, 15, 6, 6)
+	assert_true(_modal.visible)
+	_click_control(_modal_quit)
+	await _tree.process_frame
+	assert_eq(quit_count[0], 2, "Clicking modal quit button must invoke quit handler")
+	assert_true(_modal.visible, "Quitting must not close or restart modal")
+	assert_eq(_engine.get_winner_id(), 1, "Quitting must not reset winner")
 
 
 func _advance_five_rounds(both_build: bool) -> void:

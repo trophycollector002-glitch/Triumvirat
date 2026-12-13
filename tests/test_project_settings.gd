@@ -30,6 +30,11 @@ func test_texture_filter_is_nearest() -> void:
 	assert_eq(filter, 0, "Default texture filter must be 0 (Nearest) for pixel art")
 
 
+func test_fullscreen_mode() -> void:
+	var mode: int = int(ProjectSettings.get_setting("display/window/size/mode", 0))
+	assert_eq(mode, 3, "Window mode must be fullscreen (Window.MODE_FULLSCREEN = 3)")
+
+
 func test_application_metadata() -> void:
 	var app_name: String = String(ProjectSettings.get_setting("application/config/name", ""))
 	var app_version: String = String(ProjectSettings.get_setting("application/config/version", ""))

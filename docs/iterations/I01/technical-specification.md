@@ -160,11 +160,13 @@ The viewport scrolls only during an active turn when the window is focused and t
 
 ### 3.4 Production Match Interface
 
-`src/scenes/main/main.tscn` embeds `src/scenes/match/match.tscn` at startup. `MatchScreen` owns one `MatchController` and binds it to the existing board viewport. `state_changed` and construction-selection signals queue a coalesced deferred refresh. End Turn submits the turn ID displayed by the last refresh. Escape is handled by the containing match scene.
+`src/scenes/main/main.tscn` embeds `src/scenes/match/match.tscn` at startup. The application is configured in `project.godot` to launch in borderless fullscreen (`display/window/size/mode=3` / `Window.MODE_FULLSCREEN`) at 1920 × 1080 logical resolution with `canvas_items` stretch and `keep` aspect ratio, ensuring the Windows taskbar does not obstruct the gameplay viewport or interfere with bottom-edge camera scrolling while preserving OS focus switching. Windowed mode remains available via the `--windowed` command-line switch for development and testing.
+
+`MatchScreen` owns one `MatchController` and binds it to the existing board viewport. `state_changed` and construction-selection signals queue a coalesced deferred refresh. End Turn submits the turn ID displayed by the last refresh. Escape is handled by the containing match scene to cancel construction without quitting.
 
 - `MatchHud` reads the round, active player, ownership colors and balances from the controller. Gold labels show the actual amounts while the bars cap at the configured target.
-- `ConstructionPanel` displays the catalog entry's portrait, name, production and cost, and emits requests for selection and end turn. It reflects the board's construction selection and engine allowance.
-- `VictoryModal` captures pointer input with a full-screen overlay, gives focus to `Recommencer`, and displays the winner's color, actual gold and final round. The orchestrator delegates restart to the controller.
+- `ConstructionPanel` displays the catalog entry's portrait, name, production and cost, and emits requests for selection and end turn. It reflects the board's construction selection and engine allowance. A secondary action area below `Terminer le tour` contains `Quitter le jeu`, which emits `quit_requested` to cleanly exit via the engine lifecycle without affecting turn or board state.
+- `VictoryModal` captures pointer input with a full-screen overlay, gives focus to `Recommencer`, and displays the winner's color, actual gold and final round. It provides both `Recommencer` (restarting the match) and `Quitter le jeu` (emitting `quit_requested` for clean exit). The orchestrator delegates restart to the controller and handles quit requests via `get_tree().quit()` (with an injectable `quit_handler` for headless test isolation).
 - `match_theme.tres` supplies shared colors, typography and button states. The development review scenes and the I00 technical demo are separate from the production entry point.
 
 ---

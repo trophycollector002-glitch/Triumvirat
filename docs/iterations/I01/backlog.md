@@ -10,10 +10,10 @@ This backlog tracks the foundational gameplay tasks required to deliver the firs
 | :--- | :--- | :--- | :--- |
 | **`I01-P01`** | Functional and technical specifications | **Reviewed** | [prompts/I01-P01.md](prompts/I01-P01.md) |
 | **`I01-P02`** | Minimal gameplay engine | **Reviewed & CI Verified** | [prompts/I01-P02.md](prompts/I01-P02.md) |
-| **`I01-P03`** | Initial graphical assets | **Technically Reviewed (Artistic Approval Pending)** | [prompts/I01-P03.md](prompts/I01-P03.md) |
-| **`I01-P04`** | Interactive board and camera | **Technically Reviewed & CI Verified** | [prompts/I01-P04.md](prompts/I01-P04.md) |
-| **`I01-P05`** | Gameplay interface and complete match | **Implemented** | [prompts/I01-P05.md](prompts/I01-P05.md) |
-| **`I01-VAL01`** | End-to-end validation and playtest delivery | Planned | — |
+| **`I01-P03`** | Initial graphical assets | **Reviewed & CI Verified (Art Accepted by PO)** | [prompts/I01-P03.md](prompts/I01-P03.md) |
+| **`I01-P04`** | Interactive board and camera | **Reviewed & CI Verified (Visuals Accepted by PO)** | [prompts/I01-P04.md](prompts/I01-P04.md) |
+| **`I01-P05`** | Gameplay interface and complete match | **Reviewed & CI Verified (Playtested by PO)** | [prompts/I01-P05.md](prompts/I01-P05.md) |
+| **`I01-VAL01`** | Final playtest corrections and iteration validation | **Implemented (Final PO Sign-off Pending)** | [prompts/I01-VAL01.md](prompts/I01-VAL01.md) |
 
 ---
 
@@ -44,7 +44,7 @@ This backlog tracks the foundational gameplay tasks required to deliver the firs
   - Create representative board composition previews at 100% and 50% display scales using `tools/assets/create_board_preview.py`.
   - Create standalone visual review scene in Godot (`src/scenes/review/asset_review.tscn`).
   - Add unit test coverage in `tests/test_production.gd` confirming texture loading and 128 × 128 dimensions in Godot.
-- **Status**: Technical repository review and [remote CI #49029219140](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49029219140) passed. Product Owner artistic approval is pending. Future asset tasks should assess pixel-grid consistency separately from size/mode normalization.
+- **Status**: Reviewed and approved. Remote CI verified ([Run #49029219140](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49029219140)). Product Owner accepted initial artistic direction and tile illustrations during I01 playtesting.
 
 ### I01-P04: Interactive Board and Camera
 - **Scope**:
@@ -52,7 +52,7 @@ This backlog tracks the foundational gameplay tasks required to deliver the firs
   - Render independent player ownership visual indicators (Blue vs. Red).
   - Implement bounded camera edge-scrolling in `src/scenes/match/camera_controller.gd` with boundary clamping and edge margin triggers.
   - Implement mouse coordinate picking, valid placement cell highlighting, semi-transparent preview, and valid/invalid visual feedback.
-- **Status**: Technically reviewed. [Remote CI #49030734437](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49030734437) passed. Product Owner visual acceptance is pending.
+- **Status**: Reviewed and approved. Remote CI verified ([Run #49030734437](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49030734437)). Product Owner accepted board readability, interactions, and camera navigation during I01 playtesting.
 
 ### I01-P05: Gameplay Interface and Complete Match
 - **Scope**:
@@ -62,14 +62,14 @@ This backlog tracks the foundational gameplay tasks required to deliver the firs
   - Wire match scene orchestrator `src/scenes/match/match.gd` to match controller domain events.
   - Enable complete two-player local hot-seat match playable from start to victory and restart.
   - Delivered the canonical `0.1.0` Windows playtest candidate and resolved the three I00 build observations.
-- **Status**: Implemented and verified locally, including play to victory and restart from the executable. Owner playtest pending.
+- **Status**: Reviewed and approved; remote CI verified ([Run #49083118784](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49083118784)). Product Owner successfully playtested the standalone executable and accepted initial art, illustrations, board readability, construction, turns, production, victory/restart, and the full gameplay loop. Two functional issues identified: fullscreen startup and quit controls.
 
-### I01-VAL01: End-to-End Validation and Playtest Delivery
+### I01-VAL01: Final Playtest Corrections and Iteration Validation
 - **Scope**:
+  - Configure production application to start in fullscreen mode by default (`display/window/size/mode=3`), eliminating taskbar obstruction and restoring bottom-edge camera scrolling.
+  - Implement French `Quitter le jeu` button in ConstructionPanel secondary action area and VictoryModal overlay, cleanly terminating the application via `get_tree().quit()` with testable `quit_handler` injection.
+  - Enrich Gameplay First development principles in `WORKFLOW.md` and `docs/decisions.md` (D015).
+  - Add regression and unit tests in `tests/test_project_settings.gd` and `tests/test_match_screen.gd`.
   - Run full unified automated validation suite (`tools/validation/validate.ps1 -RequireAll`).
-  - Recheck the provenance, rollback and export filtering implemented in I01-P05.
-  - Run the final end-to-end playtest on the standalone candidate and rebuild if fixes require it.
-  - Verify build provenance manifest (`build/windows/build-info.json`).
-  - Verify export excludes raw source artwork and review-only scenes where appropriate.
-  - Deliver candidate `v0.1.0` executable for Product Owner playtest and milestone review.
-- **Status**: Planned.
+  - Rebuild and verify canonical standalone Windows executable (`build/windows/Triumvirat.exe`) via `tools/build/build_windows.ps1`.
+- **Status**: Implemented; awaiting final Product Owner verification of the two corrections.

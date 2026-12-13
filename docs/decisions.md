@@ -131,9 +131,9 @@ This document is the canonical register of approved decisions for **Triumvirat**
 
 ### D015: Gameplay First Principle
 - **Topic**: Development Methodology
-- **Decision**: Playable mechanics and observable progress take absolute precedence over speculative architecture and premature polish.
+- **Decision**: Playable mechanics, observable gameplay increments, and strategic depth take absolute precedence over premature graphical or ergonomic polish. Usability defects impeding gameplay testing are fixed immediately; nonessential polish is deferred to a dedicated high-end polish phase once core systems stabilize, preserving long-term AAA ambition without compromising engineering quality. See [WORKFLOW.md#41-gameplay-first](../WORKFLOW.md#41-gameplay-first).
 - **Status**: Approved
-- **Rationale**: Ensures continuous playable validation and avoids wasted engineering on unproven design assumptions.
+- **Rationale**: Avoids premature, lengthy aesthetic iteration loops on volatile early mechanics while ensuring empirical playability and rock-solid architectural foundations.
 
 ### D016: Artistic Consistency Principle
 - **Topic**: Visual Production Philosophy

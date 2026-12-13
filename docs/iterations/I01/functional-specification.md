@@ -117,6 +117,7 @@ The active player may perform actions in arbitrary order before manually ending 
    - Exit construction mode.
    - Disable the House button when the allowance reaches zero.
 5. **End Turn**: Click `Terminer le tour`. A player may end their turn even if they have not placed a House.
+6. **Quit Game**: Click `Quitter le jeu` in the secondary action area of the right-hand panel at any time during an active match to cleanly terminate the application through Godot's native lifecycle. Quitting does not advance the turn or trigger tile placement.
 
 ### 5.4 End of Turn
 1. Accept the command only during an active turn and when its expected turn identifier matches. Reject stale or reentrant submissions without changing the match. Two explicit commands for distinct successive turns are valid.
@@ -135,7 +136,9 @@ The active player may perform actions in arbitrary order before manually ending 
      - Winning player name and emblem.
      - Final round count and gold balance.
      - `Recommencer` (Restart) button.
+     - `Quitter le jeu` (Quit Game) secondary button allowing immediate clean exit.
 2. Clicking `Recommencer` runs the same initialization with the captured settings. With defaults, both balances reset to zero before first-turn production. The resulting match has the two initial Houses, Player 1 active in Round 1 with 1 gold, Player 2 with 0 gold, and no winner. The new turn receives a fresh identifier so queued commands from the previous match are rejected.
+3. Clicking `Quitter le jeu` cleanly terminates the game process via the native Godot application lifecycle.
 
 ---
 
@@ -198,6 +201,9 @@ Because placement is free (0 cost) and each placed House yields 1 gold per turn 
 |                                                           | ----------- |
 |                                                           | [Terminer   |
 |                                                           |  le tour]   |
+|                                                           | ----------- |
+|                                                           | [Quitter    |
+|                                                           |  le jeu]    |
 +-----------------------------------------------------------+-------------+
 ```
 
@@ -213,6 +219,7 @@ Because placement is free (0 cost) and each placed House yields 1 gold per turn 
    - Selected building card: House portrait, title (`Maison`), description (`Bâtiment de base produisant de l'or.`), stats (`Production : +1 Or / tour`, `Coût : Gratuit`).
    - Action Button `Construire` (or direct tile button): Activates placement mode; disabled if allowance is 0.
    - Primary Action Button `Terminer le tour`: Confirms end of active turn.
+   - Secondary Action Button `Quitter le jeu`: Visually separated quit action providing clean application termination at any time during an active match.
 
 ### Camera Navigation ([D023](../../decisions.md#d023-board-dimensions-and-navigation))
 - Edge scrolling triggers when the mouse is within $30$ pixels of viewport edges.
@@ -229,6 +236,7 @@ Because placement is free (0 cost) and each placed House yields 1 gold per turn 
 - `Joueur 2` (Player 2)
 - `Construire` (Construct)
 - `Terminer le tour` (End turn)
+- `Quitter le jeu` (Quit game)
 - `Production : +{0} Or / tour` (Production: +{0} Gold / turn)
 - `Objectif : 20 Or` (Objective: 20 Gold)
 - `Victoire du Joueur {0} !` (Player {0} Victory!)
