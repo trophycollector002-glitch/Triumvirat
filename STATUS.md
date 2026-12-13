@@ -6,13 +6,13 @@ This document provides a concise operational status of the **Triumvirat** projec
 
 ## 1. Project Snapshot
 
-- **Current Iteration**: `I02 — Four-Edge Tile Connectivity`
-- **Project State**: Active prototype development (I02 internal playtest candidate)
-- **Current Version**: `0.2.0` (internal I02 playtest candidate)
-- **Playable Build**: **Available** (`build/windows/Triumvirat.exe`, standalone `0.2.0` internal candidate with embedded project data).
-- **Last Implemented Task**: `[I02-P04] Playable tile connectivity integration`
-- **Current Review Status**: `I02-P03 technically reviewed and accepted for integration. I02-P04 implemented. Product Owner playtest approval pending.`
-- **Next Planned Task**: `[I02-VAL01] End-to-end regression validation and owner playtest`
+- **Current Iteration**: `I02 — Four-Edge Tile Connectivity (Completed & Closed)` / `I03 — Standard Acquisition and Personal Reserve (Planned)`
+- **Project State**: Active prototype development (milestone release prepared)
+- **Current Version**: `0.2.0` (Four-Edge Tile Connectivity milestone)
+- **Playable Build**: **Available** (`build/windows/Triumvirat.exe`, standalone `0.2.0` release build with embedded project data).
+- **Last Implemented Task**: `[I02-REL01] Iteration validation, closure and v0.2.0 release versioning`
+- **Current Review Status**: `Iteration I02 completed and closed. Tasks I02-P01 through I02-P04 reviewed and approved. Remote CI verified (#49110866541, #49112539053, #49114558256, #49115703033). Product Owner playtest approved ("J'ai également vérifié en lançant l'exécutable que le fonctionnement est validé."). Release candidate 0.2.0 prepared with clean provenance and annotated tag v0.2.0.`
+- **Next Planned Task**: `[I03-P01] Functional and technical specifications for standard tile acquisition and personal reserve`
 - **Known Blockers**: None
 
 ---
@@ -78,7 +78,7 @@ This document provides a concise operational status of the **Triumvirat** projec
   - Rebuilt clean standalone Windows executable (`build/windows/Triumvirat.exe`, `working_tree_dirty = false`).
   - Prepared draft GitHub Release notes for `v0.1.0 — First Playable Prototype` (Pre-release).
 
-### Active Iteration (Iteration I02 — Four-Edge Tile Connectivity)
+### Completed Four-Edge Tile Connectivity (Iteration I02 — Approved & Closed)
 - **Tile Connectivity Specifications & Target Design Consolidation (I02-P01, Reviewed & Approved)**:
   - Registered approved target game design decisions `D033` through `D053` in `docs/decisions.md`.
   - Defined I02 scope: two physical edge types (`Grass`, `Road`), four immutable cardinal edges per tile, strict edge matching against all occupied neighbors (friendly and opponent), four selectable tile definitions, three production road assets, multiple building selection in construction panel, incompatible contacting edge red feedback, automated regression tests, and updated Windows executable.
@@ -86,7 +86,7 @@ This document provides a concise operational status of the **Triumvirat** projec
   - Formulated shared road-edge artwork contract for cross-tile visual continuity (32px road width centered at pixel 64, spanning pixels 48..79 at contacting edges).
   - Updated `ROADMAP.md` indicative sequence; remote CI run [#49110866541](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49110866541) verified.
 
-- **Core Tile Connectivity & 4-Tile Catalog (I02-P02, Technically Reviewed & CI Verified)**:
+- **Core Tile Connectivity & 4-Tile Catalog (I02-P02, Reviewed & Approved)**:
   - Implemented typed cardinal edge model (`grass`, `road`, `NORTH=0, EAST=1, SOUTH=2, WEST=3`, direction offsets, and opposite mapping) in `TileDefinition`.
   - Authored declarative `.tres` resources for all 4 catalog tiles under `src/data/tiles/` (`house.tres`, `straight_road.tres`, `road_curve.tres`, `road_end.tres`).
   - Expanded `TileCatalog` to load, validate, and expose the 4 definitions with deterministic ordering, duplicate/invalid rejection, and instance isolation.
@@ -94,29 +94,42 @@ This document provides a concise operational status of the **Triumvirat** projec
   - Updated `PlacementValidator` with multi-neighbor edge matching across all occupied orthogonal neighbors (friendly and opponent).
   - Updated `MatchController` with `get_placement_diagnostics`, single authoritative validation path, and presentation snapshot protection (`get_all_tile_definitions`).
   - Added comprehensive automated domain tests (49 GDScript tests, 1,269 assertions); preserved `v0.1.0` standalone executable per D022.
+  - Remote CI run [#49112539053](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49112539053) verified.
 
-- I02-P02 remote CI [#49112539053](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49112539053) passed. I02-P04 removed the obsolete adjacency-only fallback.
+- **Production Road Assets (I02-P03, Reviewed & Approved)**:
+  - Integrated the three Product Owner road images as opaque 128 × 128 RGBA tiles adhering to the shared 32-pixel footprint.
+  - Inspected native and half-scale compositions, enlarged joins, and the Godot review scene.
+  - Unified validation passed all seven steps (50 GDScript tests, 1,299 assertions, 12 Python tests).
+  - Remote CI run [#49114558256](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49114558256) verified.
 
-- **Production Road Assets (I02-P03, Technically Reviewed & Accepted for Integration)**:
-  - Integrated the three Product Owner road images as opaque 128 × 128 RGBA tiles. All active contacts match the shared 32-pixel footprint.
-  - Inspected native and half-scale compositions, enlarged joins, and the Godot review scene. See the [asset pipeline](docs/art/asset-pipeline.md#i02-road-tile-preparation).
-  - Unified validation passed all seven steps (50 GDScript tests, 1,299 assertions and 12 Python tests).
-  - Technical review passed and [remote CI #49114558256](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49114558256) succeeded. The road tiles are accepted for integration. Formal Product Owner playtest approval remains pending.
+- **Playable Tile Connectivity & Edge Incompatibility Feedback (I02-P04, Reviewed & Approved)**:
+  - The production catalog exposes all four definitions with thumbnail portraits and real-time active construction switching.
+  - The hovered cell draws distinct 4-pixel red indicator segments on all incompatible contacting edges from authoritative diagnostics, while global valid-cell green highlights are preserved.
+  - Removed legacy adjacency-only placement fallback.
+  - Unified validation passed all seven steps (55 GDScript tests, 1,499 assertions, 12 Python tests).
+  - Remote CI run [#49115703033](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49115703033) verified.
+  - Product Owner playtest approval confirmed on December 13, 2026: *"J'ai également vérifié en lançant l'exécutable que le fonctionnement est validé."*
 
-- **Playable Tile Connectivity (I02-P04, Implemented)**:
-  - The production catalog exposes all four definitions. An active selection changes tile directly, and the hovered cell draws all incompatible contacting edges from authoritative diagnostics.
-  - Removed the unused legacy placement fallback. The road-end campsite is decorative and has zero production.
-  - Unified validation passed all seven steps (55 GDScript tests, 1,499 assertions, 12 Python tests). The playable executable and manifest were promoted and verified. The embedded package loads all four production textures.
+- **Iteration Closure & Repository Versioning (I02-REL01, Implemented — Release Prepared)**:
+  - Formally closed Iteration `I02` as the second playable milestone (`v0.2.0`).
+  - Recorded Product Owner hands-on playtest approval of the standalone Windows executable.
+  - Prepared annotated tag `v0.2.0` and clean release build.
+  - Prepared draft GitHub Release notes for `v0.2.0 — Four-Edge Tile Connectivity` (Pre-release).
 
-### Active Iteration Backlog (I02)
+### Upcoming Iteration (Iteration I03 — Standard Tile Acquisition & Personal Reserve)
+- **Target**: `v0.3.0`
+- **Focus**: Turn-by-turn acquisition from 3 random tile offers, personal tile reserve (capacity 6), voluntary discard replacement, and conditional anti-blocking guarantee ([D037](docs/decisions.md#d037-tile-acquisition-and-merchants), [D039](docs/decisions.md#d039-conditional-anti-blocking-guarantee), [D044](docs/decisions.md#d044-extensible-reserve-capacity), [D045](docs/decisions.md#d045-full-reserve-replacement)).
+- **Status**: *Planned* (Pending functional design decisions and prompt authoring; do not implement yet).
+
+### Iteration I02 Final Backlog Summary
 | Task ID | Description | Status |
 | :--- | :--- | :--- |
 | `I02-P01` | Tile connectivity specifications and target design consolidation | **Reviewed & Approved** |
-| `I02-P02` | Core edge compatibility model and 4-tile catalog | **Technically Reviewed & CI Verified** |
-| `I02-P03` | Three production road pixel-art assets | **Technically Reviewed & CI Verified** |
-| `I02-P04` | Playable interface integration & incompatible edge feedback | **Implemented** |
-| `I02-VAL01` | End-to-end regression validation and playtest delivery | Planned |
-| `I02-REL01` | Milestone closure and repository versioning (`v0.2.0`) | Planned |
+| `I02-P02` | Core edge compatibility model and 4-tile catalog | **Reviewed & Approved** |
+| `I02-P03` | Three production road pixel-art assets | **Reviewed & Approved** |
+| `I02-P04` | Playable interface integration & incompatible edge feedback | **Reviewed & Approved** |
+| `I02-VAL01` | End-to-end regression validation and playtest delivery | **Reviewed & Approved** |
+| `I02-REL01` | Milestone closure and repository versioning (`v0.2.0`) | **Implemented (Release Prepared)** |
 
 ---
 

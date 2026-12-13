@@ -11,13 +11,16 @@
 
 ---
 
-## Current Playable Prototype (`v0.1.0`)
+## Current Playable Prototype (`v0.2.0`)
 
-Iteration `I01` establishes the first complete, playable prototype baseline:
+Iteration `I02` establishes four-edge tile connectivity on top of the initial playable baseline:
 
-- **2-Player Local Hot-Seat Match**: Symmetrical starting positions at opposite board edges (`(0, 5)` and `(11, 5)`).
-- **Territorial Expansion**: Contiguous orthogonal House (`Maison`) placement with valid cell highlighting, mouse hover preview, and visual feedback.
-- **Resource Economy**: Start-of-turn gold collection (+1 gold per owned House per turn).
+- **Four-Edge Cardinal Connectivity**: Placement validity is governed by strict edge matching (Grass and Road) against every orthogonally adjacent occupied tile, friendly or opponent ([D034](docs/decisions.md#d034-strict-edge-matching), [D036](docs/decisions.md#d036-compatibility-with-all-neighbors)).
+- **Four Playable Tile Definitions**: Select freely between `Maison` (House), `Route droite` (Straight Road), `Virage` (Road Curve), and `Bout de route` (Road End) from the construction catalog ([D051](docs/decisions.md#d051-i02-minimal-catalog)).
+- **Authoritative Edge Mismatch Feedback**: Hovering an invalid cell highlights the specific contacting boundary edges that fail compatibility with distinct 4-pixel red indicators ([D053](docs/decisions.md#d053-edge-incompatibility-feedback)), while global valid placement cells remain highlighted in green.
+- **Dynamic Construction Selection**: Switch between building definitions in real time during placement mode without losing turn allowance or state.
+- **2-Player Local Hot-Seat Match**: Symmetrical starting Houses at opposite board edges (`(0, 5)` and `(11, 5)`).
+- **Resource Economy**: Start-of-turn gold collection (+1 gold per owned House; Roads produce 0 gold).
 - **Economic Victory**: Threshold victory triggered at 20 gold, featuring a victory modal and clean match restart.
 - **Camera & Presentation**: 12 × 12 scrollable board authored for Full HD (1920 × 1080), native borderless fullscreen startup, vertical edge scrolling, and nearest-neighbor pixel-art rendering.
 - **Controls & Ergonomics**: Cancellation via Escape or Right-Click, double-click protection, and dedicated « `Quitter le jeu` » actions on both sidebar and victory screens.
@@ -28,11 +31,13 @@ Iteration `I01` establishes the first complete, playable prototype baseline:
 
 *The following features represent the long-term game design vision ([docs/vision.md](docs/vision.md)) and are intentionally decoupled from the initial prototype:*
 
-- **4-Edge Tile Connectivity**: Tactical placement governed by matching terrain and road edges (Iteration `I02`).
-- **Tri-Pillar Victory Routes**: Three distinct paths to victory — Economic, Military, and Religious supremacy (Iteration `I04`).
-- **Diverse Building Catalog**: Churches, Castles, Markets, Barracks, and Farms with distinct synergies and bonuses.
-- **Single-Player AI Opponent**: Autonomous computer-controlled opponent for solo matches (Iteration `I06`).
-- **Polished Visual Identity**: High-end medieval pixel art, animated feedback, atmospheric audio, and tactile UI.
+- **Standard Tile Acquisition & Personal Reserve**: Turn-by-turn acquisition from 3 random tile offers, personal reserve (6 tiles), and anti-blocking guarantee (Iteration `I03`).
+- **Target Turn Lifecycle**: Three-phase turn (Acquisition -> Actions -> End-of-turn production & victory) and dynamic building costs (Iteration `I04`).
+- **Tile Abilities & Specialized Merchants**: Activatable tactical abilities and thematic merchant markets (Iteration `I05`).
+- **Tri-Pillar Victory Routes**: Three distinct paths to victory — Economic, Military, and Religious supremacy (Iteration `I06`).
+- **Provinces & Territorial Contestation**: Regional province control, rewards, and opponent tile replacement (Iterations `I07`–`I08`).
+- **Single-Player AI Opponent**: Autonomous computer-controlled opponent for solo matches (Iteration `I09+`).
+- **Dedicated High-End Polish**: Fluid animations, rich soundscapes, complete game shell, and distribution packaging (Iteration `I10`).
 
 ---
 
@@ -54,8 +59,9 @@ build/windows/Triumvirat.exe
 ### Controls
 | Input | Action |
 | :--- | :--- |
-| **Left Click** | Select building in sidebar, confirm placement on highlighted cell, activate buttons |
+| **Left Click** | Select tile in sidebar, switch active selection, confirm placement on highlighted cell, activate buttons |
 | **Right Click / Escape** | Cancel active construction mode without penalty |
+| **Mouse Hover** | Preview tile on board; red edge lines indicate incompatible contacting boundaries |
 | **Mouse Near Screen Edge** | Pan camera vertically across the 12 × 12 board |
 | **Terminer le tour** | Complete active player's turn and trigger production |
 | **Quitter le jeu** | Cleanly terminate the game process |
@@ -65,7 +71,7 @@ build/windows/Triumvirat.exe
 ## Validation & Building
 
 ### Automated Validation Gate
-Run the unified 7-step automated validation suite (diagnostics, headless import, 40 GDScript tests, 12 Python asset tests, smoke test, and Git hygiene):
+Run the unified 7-step automated validation suite (diagnostics, headless import, 55 GDScript tests, 12 Python asset tests, smoke test, and Git hygiene):
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\tools\validation\validate.ps1 -GodotPath "<path-to-godot-4.7.2>" -RequireAll
@@ -75,7 +81,7 @@ powershell -ExecutionPolicy Bypass -File .\tools\validation\validate.ps1 -GodotP
 Build and promote the standalone executable with provenance verification:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\tools\build\build_windows.ps1 -GodotPath "<path-to-godot-4.7.2>" -Iteration "I01" -Task "I01-REL01" -AppVersion "0.1.0"
+powershell -ExecutionPolicy Bypass -File .\tools\build\build_windows.ps1 -GodotPath "<path-to-godot-4.7.2>" -Iteration "I02" -Task "I02-REL01" -AppVersion "0.2.0"
 ```
 
 ---
@@ -86,8 +92,8 @@ powershell -ExecutionPolicy Bypass -File .\tools\build\build_windows.ps1 -GodotP
 - [ROADMAP.md](ROADMAP.md) — Delivery roadmap from prototype to release.
 - [WORKFLOW.md](WORKFLOW.md) — Collaboration framework, Git versioning conventions, and release process.
 - [CHANGELOG.md](CHANGELOG.md) — Project modification history.
-- [docs/decisions.md](docs/decisions.md) — Canonical register of architectural decisions (D001–D032).
-- [docs/iterations/I01/](docs/iterations/I01/) — Complete specifications, acceptance criteria, and prompts for iteration I01.
+- [docs/decisions.md](docs/decisions.md) — Canonical register of architectural decisions (D001–D053).
+- [docs/iterations/I02/](docs/iterations/I02/) — Complete specifications, acceptance criteria, and prompts for iteration I02.
 
 ---
 
@@ -95,7 +101,7 @@ powershell -ExecutionPolicy Bypass -File .\tools\build\build_windows.ps1 -GodotP
 
 ```text
 ├── export_presets.cfg       # Version-controlled Godot export configuration
-├── project.godot            # Root Godot 4.7 project configuration
+├── project.godot            # Root Godot 4.7 project configuration (v0.2.0)
 ├── src/                     # Source code (core domain, scenes, UI, data)
 ├── assets/                  # Medieval pixel-art tiles (128x128 RGBA), UI, fonts
 ├── tests/                   # Headless GDScript and asset unit test suites

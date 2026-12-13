@@ -73,11 +73,11 @@ I02-P04 checks combine production-scene input tests and Windows desktop inspecti
 
 ## 4. Pipeline & Executable Delivery Criteria
 
-I02-P04 passed all seven validation stages with 55 GDScript tests (1,499 assertions) and 12 Python tests. The embedded pack was independently opened to verify all four production textures and the declared version. The canonical manifest identifies the `develop` baseline `863eb9c6ba800405aa9f8989ea9b92a106e24b78` and the dirty working tree for this internal candidate.
+I02 passed all seven validation stages with 55 GDScript tests (1,499 assertions) and 12 Python tests. Remote CI succeeded on all tasks (I02-P01 run #49110866541, I02-P02 run #49112539053, I02-P03 run #49114558256, I02-P04 run #49115703033). The embedded pack contains all four production textures. Product Owner hands-on playtest approval received on December 13, 2026: *"J'ai également vérifié en lançant l'exécutable que le fonctionnement est validé."* Every acceptance criterion is supported by recorded evidence.
 
 - [x] **AC-PIPE-07 (Unified Automated Validation)**: `tools/validation/validate.ps1 -RequireAll` passes cleanly with exit code 0.
 - [x] **AC-PIPE-08 (Windows Playtest Executable v0.2.0)**: `tools/build/build_windows.ps1` produces a functional standalone executable at `build/windows/Triumvirat.exe` with verified provenance manifest recording version `0.2.0`.
-- [ ] **AC-PIPE-09 (Product Owner Playtest Approval)**: The Product Owner tests four-edge connectivity, road placement, edge mismatch feedback, and victory in the standalone executable.
+- [x] **AC-PIPE-09 (Product Owner Playtest Approval)**: The Product Owner tests four-edge connectivity, road placement, edge mismatch feedback, and victory in the standalone executable. *Approved by Product Owner on December 13, 2026.*
 
 ---
 

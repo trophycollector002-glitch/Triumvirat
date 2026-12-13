@@ -12,8 +12,8 @@ This document outlines the delivery roadmap for **Triumvirat**. In accordance wi
 | :--- | :--- | :--- | :--- | :--- |
 | **I00** | — | Project Foundation | Technical foundation, tooling, CI, and validation (Technical exception) | **Completed** |
 | **I01** | `v0.1.0` | First Playable Prototype | Complete simplified 2-player local match with single-tile placement, gold economy, and victory | **Completed** |
-| **I02** | `v0.2.0` | Tile Connectivity | Strategic placement governed by 4-edge compatibility, minimal road catalog, and edge mismatch feedback | **Active / In Progress** |
-| **I03** | `v0.3.0` | Acquisition & Reserve | Turn-by-turn acquisition from 3 offers, personal reserve (6 tiles), and anti-blocking guarantee | *Provisional* |
+| **I02** | `v0.2.0` | Tile Connectivity | Strategic placement governed by 4-edge compatibility, minimal road catalog, and edge mismatch feedback | **Completed** |
+| **I03** | `v0.3.0` | Acquisition & Reserve | Turn-by-turn acquisition from 3 offers, personal reserve (6 tiles), and anti-blocking guarantee | *Planned* |
 | **I04** | `v0.4.0` | Economy & Turn Lifecycle | Target 3-phase turn lifecycle (Acquisition -> Actions -> End-of-turn production & victory evaluation) | *Provisional* |
 | **I05** | `v0.5.0` | Abilities & Merchants | Activatable tile abilities, merchant structures, and specialized drafting catalogs | *Provisional* |
 | **I06** | `v0.6.0` | Tri-Pillar Victory Paths | Three distinct strategic victory routes: Economic, Military, and Religious | *Provisional* |
@@ -42,13 +42,13 @@ This document outlines the delivery roadmap for **Triumvirat**. In accordance wi
 - **Target Version**: `v0.2.0`
 - **Objective**: Introduce tactical depth through four-edge compatibility rules ([D006](docs/decisions.md#d006-four-edge-tile-connectivity-model), [D033](docs/decisions.md#d033-physical-tile-edges-and-tile-composition)–[D036](docs/decisions.md#d036-compatibility-with-all-neighbors), [D050](docs/decisions.md#d050-i02-edge-types)–[D053](docs/decisions.md#d053-edge-incompatibility-feedback)).
 - **Expected Playable Result**: Placement validity governed by strict cardinal edge matching (Grass and Road) across all occupied neighbors, with four selectable tile definitions (House and three roads), visible contacting edge mismatch highlights, and zero-resource road economics.
-- **Status**: **Active / In Progress** (Specifications and target design consolidated in I02-P01).
+- **Status**: **Completed** (Formally approved by Product Owner; Windows executable `v0.2.0` delivered; remote CI verified; four-edge connectivity and four-tile catalog baseline established).
 
 ### I03 — Standard Acquisition & Personal Reserve
 - **Target Version**: `v0.3.0`
 - **Objective**: Introduce tile drafting and inventory management ([D037](docs/decisions.md#d037-tile-acquisition-and-merchants), [D039](docs/decisions.md#d039-conditional-anti-blocking-guarantee), [D044](docs/decisions.md#d044-extensible-reserve-capacity), [D045](docs/decisions.md#d045-full-reserve-replacement)).
 - **Expected Playable Result**: Three random tile offers per turn, personal tile reserve (capacity 6), voluntary discard replacement, and conditional anti-blocking guarantee.
-- **Status**: *Provisional / Planned*
+- **Status**: *Planned* (Next planned iteration, pending functional and technical specifications)
 
 ### I04 — Economy & Target Turn Lifecycle
 - **Target Version**: `v0.4.0`

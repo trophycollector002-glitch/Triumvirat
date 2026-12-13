@@ -9,11 +9,11 @@ This backlog tracks the foundational gameplay tasks required to deliver the seco
 | Identifier | Description | Status | Reference |
 | :--- | :--- | :--- | :--- |
 | **`I02-P01`** | Tile connectivity specifications and target design consolidation | **Reviewed & Approved** | [prompts/I02-P01.md](prompts/I02-P01.md) |
-| **`I02-P02`** | Core edge compatibility model and 4-tile catalog | **Technically Reviewed & CI Verified** | [prompts/I02-P02.md](prompts/I02-P02.md) |
-| **`I02-P03`** | Three production road pixel-art assets | **Technically Reviewed & CI Verified** | [prompts/I02-P03.md](prompts/I02-P03.md) |
-| **`I02-P04`** | Playable interface integration & incompatible edge feedback | **Implemented** | [prompts/I02-P04.md](prompts/I02-P04.md) |
-| **`I02-VAL01`** | End-to-end regression validation and playtest delivery | Planned | — |
-| **`I02-REL01`** | Milestone closure and repository versioning (`v0.2.0`) | Planned | — |
+| **`I02-P02`** | Core edge compatibility model and 4-tile catalog | **Reviewed & Approved** | [prompts/I02-P02.md](prompts/I02-P02.md) |
+| **`I02-P03`** | Three production road pixel-art assets | **Reviewed & Approved** | [prompts/I02-P03.md](prompts/I02-P03.md) |
+| **`I02-P04`** | Playable interface integration & incompatible edge feedback | **Reviewed & Approved** | [prompts/I02-P04.md](prompts/I02-P04.md) |
+| **`I02-VAL01`** | End-to-end regression validation and playtest delivery | **Reviewed & Approved** | [prompts/I02-REL01.md](prompts/I02-REL01.md) |
+| **`I02-REL01`** | Milestone closure and repository versioning (`v0.2.0`) | **Implemented (Release Prepared)** | [prompts/I02-REL01.md](prompts/I02-REL01.md) |
 
 ---
 
@@ -49,7 +49,7 @@ This backlog tracks the foundational gameplay tasks required to deliver the seco
   - Create visual board preview compositions demonstrating road network continuity across multiple cells via `tools/assets/create_board_preview.py`.
   - Create/update asset review scene (`src/scenes/review/asset_review.tscn`).
 - **Deliverables**: Three validated production road assets, previews in `build/previews/i02-p03/`, and asset tests.
-- **Status**: Technically reviewed and [remote CI verified (#49114558256)](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49114558256). All three tiles are accepted for integration. The Road End campsite is decorative. Formal owner playtest approval is pending.
+- **Status**: Technically reviewed and [remote CI verified (#49114558256)](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49114558256). All three tiles accepted for integration.
 
 ### I02-P04: Playable Interface Integration & Incompatible Edge Feedback
 - **Scope**:
@@ -61,7 +61,7 @@ This backlog tracks the foundational gameplay tasks required to deliver the seco
   - Verify complete match flow in production scene (`src/scenes/main/main.tscn`).
   - Deliver updated canonical standalone Windows executable at `build/windows/Triumvirat.exe` (per D022 operational convention for player-visible increments).
 - **Deliverables**: Updated GUI, visual feedback, integration tests, and Windows `0.2.0` playtest candidate.
-- **Status**: Implemented. Product Owner playtest pending.
+- **Status**: Technically reviewed and [remote CI verified (#49115703033)](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49115703033). Hands-on playtest validated and approved by Product Owner.
 
 ### I02-VAL01: End-to-End Regression Validation and Playtest Delivery
 - **Scope**:
@@ -70,8 +70,8 @@ This backlog tracks the foundational gameplay tasks required to deliver the seco
   - Perform hands-on playtest on standalone Windows executable.
   - Verify road visual alignment, edge mismatch feedback, territorial expansion, and match lifecycle.
   - Deliver candidate `v0.2.0` executable for Product Owner playtest and sign-off.
-- **Deliverables**: Full validation report, updated executable, and owner playtest candidate.
-- **Status**: Planned.
+- **Deliverables**: Full validation report, updated executable, and owner playtest approval.
+- **Status**: Reviewed and approved. Product Owner approval confirmed: *"J'ai également vérifié en lançant l'exécutable que le fonctionnement est validé."*
 
 ### I02-REL01: Milestone Closure and Repository Versioning (`v0.2.0`)
 - **Scope**:
@@ -82,4 +82,4 @@ This backlog tracks the foundational gameplay tasks required to deliver the seco
   - Rebuild clean standalone Windows executable (`working_tree_dirty = false`).
   - Prepare GitHub Release notes for `v0.2.0`.
 - **Deliverables**: Tagged release milestone, clean binary, and release documentation.
-- **Status**: Planned.
+- **Status**: Implemented (Release Prepared).

@@ -7,7 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-13
+
 ### Added
+- **Iteration Closure & Repository Versioning (I02-REL01)**:
+  - Formally completed `I02-VAL01` and closed Iteration `I02` as the `v0.2.0` milestone.
+  - Recorded Product Owner hands-on playtest approval of the standalone Windows executable.
+  - Updated documentation, acceptance criteria, backlog, roadmap, and release notes for `v0.2.0`.
+  - Prepared annotated tag `v0.2.0` and clean standalone release build.
 - **Playable Four-Tile Connectivity (I02-P04)**:
   - The production construction panel shows all four catalog entries. Switching entries updates the active preview and eligibility without consuming placement allowance.
   - The hovered candidate shows a four-pixel red segment on each incompatible contacting edge reported by the engine.
