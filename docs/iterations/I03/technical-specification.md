@@ -1,0 +1,191 @@
+# Iteration I03 — Technical Specification: Standard Tile Acquisition & Personal Reserve
+
+## 1. Architectural Principles & Domain Authority
+
+In accordance with [D008](../../decisions.md#d008-engine-and-language-baseline), [D009](../../decisions.md#d009-pure-2d-engine-architecture), and [D041](../../decisions.md#d041-tile-abilities):
+- **Domain Authority**: All turn phases, proposal generation, personal reserve state, replacement eligibility, and placement rules are authoritatively managed within core `RefCounted` domain objects (`MatchController`, `PlayerState`, `PlacementValidator`).
+- **Presentation Decoupling**: The presentation layer (`MatchScreen`, `AcquisitionModal`, `ConstructionPanel`) renders UI strictly from authoritative domain snapshots and submits explicit commands. The UI never mutates inventory or board state directly.
+- **Deterministic Validation & RNG Injection**: The proposal generation algorithm uses an injectable `RandomNumberGenerator` instance on `MatchController`, enabling 100% deterministic unit and integration tests.
+- **Single Path Validation**: The real-time acquisition compatibility indicator, anti-blocking checks, and action-phase placement all consume the same underlying `PlacementValidator` logic.
+
+---
+
+## 2. Domain Model Extensions
+
+### 2.1 Turn Phases & Controller State (`src/core/match_controller.gd`)
+`MatchController` extends its state machine with explicit turn phases:
+
+```gdscript
+enum TurnPhase {
+    ACQUISITION,
+    ACTIONS,
+}
+
+var _turn_phase: TurnPhase = TurnPhase.ACQUISITION
+var _current_proposals: Array[StringName] = []
+var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+```
+
+### 2.2 Player State & Personal Reserve (`src/core/player_state.gd`)
+`PlayerState` is extended with a slot-based personal reserve:
+```gdscript
+var reserve: Array[StringName] = [] # Ordered list of definition IDs (size <= reserve_capacity)
+
+func get_reserve_count() -> int:
+    return reserve.size()
+
+func is_reserve_full(capacity: int) -> bool:
+    return reserve.size() >= capacity
+```
+- A slot is considered **empty** if its index $\ge \text{reserve.size()}$.
+- An occupied slot stores the `StringName` definition ID.
+- Multiple slots can hold identical definition IDs independently.
+
+### 2.3 Match Configuration (`src/core/match_config.gd`)
+`MatchConfig` adds the configurable reserve capacity:
+```gdscript
+var reserve_capacity: int = 6
+var proposal_count: int = 3
+```
+
+---
+
+## 3. Proposal Generation & Anti-Blocking Algorithm
+
+### 3.1 Random Sampling Without Replacement
+When a player's turn enters the `ACQUISITION` phase:
+1. Query available definitions from `TileCatalog.get_all_definitions()`.
+2. Evaluate the **Anti-Blocking Condition**:
+   ```gdscript
+   func has_placeable_tile_in_reserve(player_id: int) -> bool:
+       var player: PlayerState = _players[player_id]
+       var checked_definitions: Dictionary = {}
+       for def_id: StringName in player.reserve:
+           if checked_definitions.has(def_id):
+               continue
+           checked_definitions[def_id] = true
+           if is_definition_placeable_on_board(player_id, def_id):
+               return true
+       return false
+   ```
+3. **Execution Logic**:
+   - If `has_placeable_tile_in_reserve(player_id)` is `false`:
+     - Collect all catalog definitions where `is_definition_placeable_on_board(player_id, def_id)` is `true` into `placeable_defs`.
+     - If `placeable_defs.size() > 0`:
+       - Uniformly select one guaranteed placeable definition from `placeable_defs`: $G \in \text{placeable\_defs}$.
+       - Add $G$ as the first proposal.
+       - Select the remaining $N-1$ proposals uniformly without replacement from `all_catalog_defs \ {G}`.
+     - Else (no definition in catalog is placeable on board):
+       - Sample $N$ proposals uniformly without replacement from `all_catalog_defs`.
+   - If `has_placeable_tile_in_reserve(player_id)` is `true`:
+     - Sample $N$ proposals uniformly without replacement from `all_catalog_defs`.
+4. Store the resulting proposals in `_current_proposals`. Proposals remain stable and are never regenerated during UI redraws or modal cancellations.
+
+### 3.2 Real-Time Compatibility Query
+```gdscript
+func is_definition_placeable_on_board(player_id: int, definition_id: StringName) -> bool:
+    var def: TileDefinition = _catalog.get_definition(definition_id)
+    if def == null:
+        return false
+    # Temporary test player with allowance = 1 to evaluate topological legality
+    var player_snapshot := _players[player_id].duplicate()
+    player_snapshot.placement_allowance = 1
+    for y: int in range(_board.get_height()):
+        for x: int in range(_board.get_width()):
+            var cell := Vector2i(x, y)
+            if not _board.is_cell_occupied(cell):
+                if PlacementValidator.can_place(_board, player_snapshot, cell, def, _catalog):
+                    return true
+    return false
+```
+
+---
+
+## 4. Public Controller Commands & Lifecycle Safety
+
+### 4.1 Acquisition Commands
+1. **`resolve_acquisition_pick(player_id: int, expected_turn_id: int, proposal_index: int) -> bool`**:
+   - Rejects if: `_notifying`, `_state != State.PLAYER_TURN`, `_turn_phase != TurnPhase.ACQUISITION`, `expected_turn_id != _turn_id`, `player_id != _active_player_id`, invalid `proposal_index`, or reserve is full (`reserve.size() >= _config.reserve_capacity`).
+   - Appends `_current_proposals[proposal_index]` to `player.reserve`.
+   - Clears `_current_proposals`.
+   - Transitions `_turn_phase = TurnPhase.ACTIONS`.
+   - Emits `state_changed`.
+2. **`resolve_acquisition_replace(player_id: int, expected_turn_id: int, proposal_index: int, discard_slot_index: int) -> bool`**:
+   - Rejects if: preconditions above fail, reserve is **not** full (`reserve.size() < _config.reserve_capacity`), or `discard_slot_index` is out of bounds (`discard_slot_index < 0` or `>= reserve.size()`).
+   - Replaces `player.reserve[discard_slot_index] = _current_proposals[proposal_index]`.
+   - Clears `_current_proposals`.
+   - Transitions `_turn_phase = TurnPhase.ACTIONS`.
+   - Emits `state_changed`.
+3. **`resolve_acquisition_skip(player_id: int, expected_turn_id: int) -> bool`**:
+   - Rejects if: `_notifying`, `_state != State.PLAYER_TURN`, `_turn_phase != TurnPhase.ACQUISITION`, `expected_turn_id != _turn_id`, `player_id != _active_player_id`.
+   - Clears `_current_proposals`.
+   - Transitions `_turn_phase = TurnPhase.ACTIONS`.
+   - Emits `state_changed`.
+
+### 4.2 Placement Commands from Reserve
+```gdscript
+func can_place_from_reserve(player_id: int, expected_turn_id: int, coords: Vector2i, slot_index: int) -> bool
+func get_placement_diagnostics_from_reserve(player_id: int, expected_turn_id: int, coords: Vector2i, slot_index: int) -> PlacementDiagnostics
+func try_place_from_reserve(player_id: int, expected_turn_id: int, coords: Vector2i, slot_index: int) -> bool
+```
+- Rejects if: `_turn_phase != TurnPhase.ACTIONS` (no placement before acquisition resolution).
+- Rejects if: `slot_index < 0` or `slot_index >= player.reserve.size()` (empty slot).
+- Executes placement:
+  - Spawns `TileInstance` with `definition_id = player.reserve[slot_index]`.
+  - Removes entry at `slot_index` via `player.reserve.remove_at(slot_index)`.
+  - Decrements `player.placement_allowance -= 1`.
+  - Emits `state_changed`.
+
+---
+
+## 5. Presentation Layer & UI Components
+
+### 5.1 Central Acquisition Modal (`src/scenes/match/acquisition_modal.tscn`)
+- Root node: `ColorRect` overlay (full screen 1920 × 1080) with dark semi-transparent backdrop (`Color(0.06, 0.05, 0.04, 0.8)`).
+- `mouse_filter = MOUSE_FILTER_STOP` to block board clicks.
+- Child `PanelContainer` centered on screen:
+  - Header: Title `Choisissez une tuile`.
+  - `HBoxContainer`: Three `ProposalCard` instances side-by-side.
+  - Action bar: `Passer l'acquisition` button.
+- `ProposalCard`:
+  - 128 × 128 `TextureRect` portrait.
+  - `Label` name (e.g. `Route droite`).
+  - `Label` production (`0 Or / tour` / `+1 Or / tour`).
+  - `Label` cost (`Coût : Gratuit`).
+  - Compatibility badge (`Placement possible` / `Placement actuellement impossible`).
+  - `Button` action (`Acquérir` if reserve open; `Remplacer` if reserve full).
+
+### 5.2 Dedicated Replacement Modal (`src/scenes/match/replacement_modal.tscn`)
+- Opened when clicking `Remplacer` on a proposal while reserve is full.
+- Shows the candidate proposal card on the left.
+- Shows the 6 existing reserve slots in a grid on the right.
+- Clicking a slot marks it as the discard target.
+- Action buttons: « `Confirmer le remplacement` » (disabled until a slot is selected) and « `Annuler` ».
+- Clicking « `Annuler` » closes the replacement modal and restores the `AcquisitionModal` with original proposals.
+
+### 5.3 Construction Panel & Reserve Grid (`src/scenes/match/construction_panel.tscn`)
+- The panel is refactored from the open catalog into the player's personal reserve:
+  - Header: « `Réserve (X/6)` ».
+  - `GridContainer` (2 rows × 3 columns): 6 `ReserveSlot` buttons.
+    - Empty slot: dashed border, muted style.
+    - Occupied slot: 48 × 48 thumbnail portrait, selection border.
+  - Detail card below reserve: displays enlarged illustration, title, production, cost, and edge icons of selected slot.
+  - Dedicated Build button is removed.
+  - Action buttons: `Terminer le tour` and `Quitter le jeu`.
+
+---
+
+## 6. Native Godot Localization Architecture
+
+### 6.1 Localization Implementation
+- Format: RFC 4180 CSV translation file at `res://src/i18n/translations.csv`.
+- Columns: `id,fr,en`.
+- Compiled by Godot into `translations.fr.translation` and `translations.en.translation`.
+- Configured in `project.godot`:
+  ```ini
+  [internationalization]
+  locale/translations=PackedStringArray("res://src/i18n/translations.fr.translation", "res://src/i18n/translations.en.translation")
+  locale/fallback="en"
+  ```
+- Runtime usage: GDScript calls `tr("KEY")` or `tr("KEY").format({"param": value})`. Controls with text set in `.tscn` automatically translate via `tr()`.
+- Active locale defaults to French (`TranslationServer.set_locale("fr")`).

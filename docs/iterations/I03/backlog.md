@@ -1,0 +1,78 @@
+# Iteration I03 — Backlog: Standard Tile Acquisition & Personal Reserve
+
+This backlog tracks the foundational gameplay tasks required to deliver the third playable milestone of **Triumvirat** (`v0.3.0`).
+
+---
+
+## Tasks Overview
+
+| Identifier | Description | Status | Reference |
+| :--- | :--- | :--- | :--- |
+| **`I03-P01`** | Standard tile acquisition & personal reserve specifications | **Implemented** | [prompts/I03-P01.md](prompts/I03-P01.md) |
+| **`I03-P02`** | Acquisition & reserve domain engine | Planned | — |
+| **`I03-P03`** | Acquisition & replacement interfaces (with i18n foundation) | Planned | — |
+| **`I03-P04`** | Reserve interface & playable integration | Planned | — |
+| **`I03-REL01`** | Iteration validation, closure and v0.3.0 release versioning | Planned | — |
+
+---
+
+## Task Details
+
+### I03-P01: Standard Tile Acquisition & Personal Reserve Specifications
+- **Scope**:
+  - Consolidate approved decisions `D054` through `D067` in `docs/decisions.md`.
+  - Author iteration scope (`docs/iterations/I03/scope.md`), functional specification (`docs/iterations/I03/functional-specification.md`), and technical specification (`docs/iterations/I03/technical-specification.md`).
+  - Establish measurable acceptance criteria (`docs/iterations/I03/acceptance.md`) and task backlog (`docs/iterations/I03/backlog.md`).
+  - Specify proposal sampling, conditional anti-blocking algorithm, slot-based reserve, and native Godot internationalization architecture.
+  - Update `ROADMAP.md` and `STATUS.md`.
+  - Absorb small `I02` documentation corrections (record CI run `49117056163`, remove obsolete I07 roadmap note, fix relative decision links in `docs/releases/v0.2.0.md`).
+- **Deliverables**: Complete documentation suite for iteration `I03`. (Documentation-only task; no code changes or executable rebuild).
+- **Status**: Implemented.
+
+### I03-P02: Acquisition & Reserve Domain Engine
+- **Scope**:
+  - Extend `MatchController` with turn phase tracking (`ACQUISITION`, `ACTIONS`) and proposal generation.
+  - Implement uniform sampling without replacement for 3 distinct proposals.
+  - Implement the conditional anti-blocking guarantee algorithm with seedable `RandomNumberGenerator` for deterministic testing.
+  - Extend `PlayerState` with slot-based personal reserve (capacity 6, empty/occupied slots, independent selection).
+  - Implement acquisition resolution commands: `resolve_acquisition_pick`, `resolve_acquisition_replace`, and `resolve_acquisition_skip`.
+  - Integrate reserve placement into `MatchController`: `can_place_from_reserve`, `get_placement_diagnostics_from_reserve`, and `try_place_from_reserve` (atomic board placement, reserve removal, and allowance decrement).
+  - Add comprehensive headless GDScript unit test suite covering proposal sampling, anti-blocking scenarios, reserve capacity, replacement, placement, and stale-turn protections.
+- **Deliverables**: Core domain implementation and headless tests.
+- **Status**: Planned.
+
+### I03-P03: Acquisition & Replacement Interfaces (with i18n Foundation)
+- **Scope**:
+  - Establish Godot native CSV internationalization foundation (`res://src/i18n/translations.csv`) with French (`fr`) and English (`en`) support.
+  - Implement central `AcquisitionModal` (`src/scenes/match/acquisition_modal.tscn`) displaying three proposal cards with complete information (image, title, stats, cost, real-time compatibility badge).
+  - Implement individual acquisition buttons and explicit `Passer l'acquisition` button.
+  - Implement dedicated `ReplacementModal` (`src/scenes/match/replacement_modal.tscn`) for full-reserve replacement with discard slot selection, confirmation, and cancel return without reroll.
+  - Implement modal input isolation blocking underlying board and HUD clicks.
+  - Add component-level integration tests verifying modal flows, compatibility badges, replacement, and localization.
+- **Deliverables**: Acquisition and replacement UI scenes, translation files, and UI tests.
+- **Status**: Planned.
+
+### I03-P04: Reserve Interface & Playable Integration
+- **Scope**:
+  - Refactor `ConstructionPanel` to display the personal reserve grid (2 × 3 slots) with occupancy counter.
+  - Display selected reserve slot details (enlarged illustration, stats, edge layout).
+  - Implement direct placement activation upon clicking an occupied reserve slot (when allowance > 0).
+  - Remove the redundant `Construire` toggle button.
+  - Wire acquisition and replacement modals into `MatchScreen`.
+  - Ensure remaining reserve slots remain selectable for consultation when allowance is 0.
+  - Verify complete match flow from initial acquisition through victory, restart, and quit in the production scene.
+  - Rebuild and promote the canonical standalone Windows executable (`build/windows/Triumvirat.exe`) with version `0.3.0`.
+- **Deliverables**: Integrated sidebar, updated production scene, regression tests, and playable Windows executable.
+- **Status**: Planned.
+
+### I03-REL01: Iteration Validation, Closure and v0.3.0 Release Versioning
+- **Scope**:
+  - Execute full unified automated validation suite (`tools/validation/validate.ps1 -RequireAll`).
+  - Verify all acceptance criteria in `docs/iterations/I03/acceptance.md`.
+  - Record Product Owner hands-on playtest validation.
+  - Synchronize `develop` and `master` branches (fast-forward merge).
+  - Create annotated Git tag `v0.3.0`.
+  - Rebuild clean standalone Windows executable (`working_tree_dirty = false`).
+  - Prepare GitHub Release notes for `v0.3.0`.
+- **Deliverables**: Tagged release milestone, clean binary, and release documentation.
+- **Status**: Planned.

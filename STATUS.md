@@ -6,13 +6,13 @@ This document provides a concise operational status of the **Triumvirat** projec
 
 ## 1. Project Snapshot
 
-- **Current Iteration**: `I02 — Four-Edge Tile Connectivity (Completed & Closed)` / `I03 — Standard Acquisition and Personal Reserve (Planned)`
-- **Project State**: Active prototype development (milestone release prepared)
-- **Current Version**: `0.2.0` (Four-Edge Tile Connectivity milestone)
-- **Playable Build**: **Available** (`build/windows/Triumvirat.exe`, standalone `0.2.0` release build with embedded project data).
-- **Last Implemented Task**: `[I02-REL01] Iteration validation, closure and v0.2.0 release versioning`
-- **Current Review Status**: `Iteration I02 completed and closed. Tasks I02-P01 through I02-P04 reviewed and approved. Remote CI verified (#49110866541, #49112539053, #49114558256, #49115703033). Product Owner playtest approved ("J'ai également vérifié en lançant l'exécutable que le fonctionnement est validé."). Release candidate 0.2.0 prepared with clean provenance and annotated tag v0.2.0.`
-- **Next Planned Task**: `[I03-P01] Functional and technical specifications for standard tile acquisition and personal reserve`
+- **Current Iteration**: `I03 — Standard Tile Acquisition and Personal Reserve`
+- **Project State**: Active prototype development (Iteration I03 specification phase)
+- **Current Version**: `0.2.0` (Four-Edge Tile Connectivity milestone; preserved until I03 implementation)
+- **Playable Build**: **Available** (`build/windows/Triumvirat.exe`, standalone `0.2.0` clean release build matching tag `v0.2.0`).
+- **Last Implemented Task**: `[I03-P01] Standard tile acquisition and personal reserve specifications`
+- **Current Review Status**: `Iteration I02 completed, closed, and tagged (v0.2.0). Release CI run #49117056163 verified. Iteration I03 specifications, decisions D054–D067, and implementation backlog consolidated (I03-P01).`
+- **Next Planned Task**: `[I03-P02] Acquisition and reserve domain engine`
 - **Known Blockers**: None
 
 ---
@@ -110,26 +110,30 @@ This document provides a concise operational status of the **Triumvirat** projec
   - Remote CI run [#49115703033](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49115703033) verified.
   - Product Owner playtest approval confirmed on December 13, 2026: *"J'ai également vérifié en lançant l'exécutable que le fonctionnement est validé."*
 
-- **Iteration Closure & Repository Versioning (I02-REL01, Implemented — Release Prepared)**:
-  - Formally closed Iteration `I02` as the second playable milestone (`v0.2.0`).
-  - Recorded Product Owner hands-on playtest approval of the standalone Windows executable.
-  - Prepared annotated tag `v0.2.0` and clean release build.
-  - Prepared draft GitHub Release notes for `v0.2.0 — Four-Edge Tile Connectivity` (Pre-release).
+- **Iteration Closure & Repository Versioning (I02-REL01, Reviewed & Approved)**:
+  - Formally completed `I02-VAL01` and closed Iteration `I02` as the second playable milestone (`v0.2.0`).
+  - Recorded Product Owner hands-on playtest approval of the standalone Windows executable: *"J'ai également vérifié en lançant l'exécutable que le fonctionnement est validé."*
+  - Synchronized `develop` and `master` at commit `b4bdac267032d04f4e6c2c0acd0b5252b38e2d58`.
+  - Created and pushed annotated tag `v0.2.0`.
+  - Rebuilt and verified clean canonical standalone Windows executable (`build/windows/Triumvirat.exe`, `working_tree_dirty = false`).
+  - Remote release CI run [#49117056163](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49117056163) verified.
+  - Published release notes for `v0.2.0 — Four-Edge Tile Connectivity` in `docs/releases/v0.2.0.md`.
 
-### Upcoming Iteration (Iteration I03 — Standard Tile Acquisition & Personal Reserve)
-- **Target**: `v0.3.0`
-- **Focus**: Turn-by-turn acquisition from 3 random tile offers, personal tile reserve (capacity 6), voluntary discard replacement, and conditional anti-blocking guarantee ([D037](docs/decisions.md#d037-tile-acquisition-and-merchants), [D039](docs/decisions.md#d039-conditional-anti-blocking-guarantee), [D044](docs/decisions.md#d044-extensible-reserve-capacity), [D045](docs/decisions.md#d045-full-reserve-replacement)).
-- **Status**: *Planned* (Pending functional design decisions and prompt authoring; do not implement yet).
+### Active Iteration (Iteration I03 — Standard Tile Acquisition & Personal Reserve)
+- **Standard Tile Acquisition & Personal Reserve Specifications (I03-P01, Implemented)**:
+  - Registered approved target game design decisions `D054` through `D067` in `docs/decisions.md`.
+  - Defined I03 scope: turn-by-turn acquisition from 3 distinct tile proposals, uniform sampling, conditional anti-blocking guarantee, personal reserve (capacity 6, 2 × 3 slots), dedicated replacement modal, direct placement activation from reserve, real-time compatibility indicator, complete card information, modal input isolation, and native Godot internationalization foundation (`fr`/`en`).
+  - Authored iteration scope (`docs/iterations/I03/scope.md`), functional specification (`docs/iterations/I03/functional-specification.md`), technical specification (`docs/iterations/I03/technical-specification.md`), task backlog (`docs/iterations/I03/backlog.md`), and acceptance criteria (`docs/iterations/I03/acceptance.md`).
+  - Absorbed I02 documentation corrections: recorded release CI run #49117056163, removed obsolete I07 roadmap note, and corrected relative decision links in `docs/releases/v0.2.0.md`.
 
-### Iteration I02 Final Backlog Summary
+### Active Iteration Backlog (I03)
 | Task ID | Description | Status |
 | :--- | :--- | :--- |
-| `I02-P01` | Tile connectivity specifications and target design consolidation | **Reviewed & Approved** |
-| `I02-P02` | Core edge compatibility model and 4-tile catalog | **Reviewed & Approved** |
-| `I02-P03` | Three production road pixel-art assets | **Reviewed & Approved** |
-| `I02-P04` | Playable interface integration & incompatible edge feedback | **Reviewed & Approved** |
-| `I02-VAL01` | End-to-end regression validation and playtest delivery | **Reviewed & Approved** |
-| `I02-REL01` | Milestone closure and repository versioning (`v0.2.0`) | **Implemented (Release Prepared)** |
+| `I03-P01` | Standard tile acquisition & personal reserve specifications | **Implemented** |
+| `I03-P02` | Acquisition & reserve domain engine | Planned |
+| `I03-P03` | Acquisition & replacement interfaces (with i18n foundation) | Planned |
+| `I03-P04` | Reserve interface & playable integration | Planned |
+| `I03-REL01` | Iteration validation, closure and v0.3.0 release versioning | Planned |
 
 ---
 
@@ -137,12 +141,12 @@ This document provides a concise operational status of the **Triumvirat** projec
 
 - [WORKFLOW.md](WORKFLOW.md) — Collaboration rules, lifecycle, and definition of done.
 - [AGENTS.md](AGENTS.md) — Mandatory development and validation constraints for AI agents.
-- [docs/decisions.md](docs/decisions.md) — Canonical architectural and design decisions (D001–D053).
+- [docs/decisions.md](docs/decisions.md) — Canonical architectural and design decisions (D001–D067).
 - [docs/art/art-direction.md](docs/art/art-direction.md) — Artistic identity, pixel art standards, and rendering baseline.
 - [docs/art/asset-pipeline.md](docs/art/asset-pipeline.md) — Asset production workflow, technical validation, and budgets.
-- [docs/iterations/I02/scope.md](docs/iterations/I02/scope.md) — Scope and goals for iteration I02.
-- [docs/iterations/I02/functional-specification.md](docs/iterations/I02/functional-specification.md) — Authoritative gameplay rules and match lifecycle for I02.
-- [docs/iterations/I02/technical-specification.md](docs/iterations/I02/technical-specification.md) — Component architecture, edge model, and artwork contract.
-- [docs/iterations/I02/acceptance.md](docs/iterations/I02/acceptance.md) — Acceptance criteria and verification scenarios for I02.
+- [docs/iterations/I03/scope.md](docs/iterations/I03/scope.md) — Scope and goals for iteration I03.
+- [docs/iterations/I03/functional-specification.md](docs/iterations/I03/functional-specification.md) — Authoritative gameplay rules and match lifecycle for I03.
+- [docs/iterations/I03/technical-specification.md](docs/iterations/I03/technical-specification.md) — Component architecture, reserve model, and i18n architecture.
+- [docs/iterations/I03/acceptance.md](docs/iterations/I03/acceptance.md) — Acceptance criteria and verification scenarios for I03.
 - [docs/technical/validation.md](docs/technical/validation.md) — Unified validation command and test framework guide.
 - [docs/technical/build-and-export.md](docs/technical/build-and-export.md) — Windows build pipeline & export guide.

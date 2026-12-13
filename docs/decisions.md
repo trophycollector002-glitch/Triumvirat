@@ -61,6 +61,20 @@ This document is the canonical register of approved decisions for **Triumvirat**
 | `D051` | I02 Minimal Catalog | Exactly 4 selectable tile definitions in I02: House, Straight Road, Road Curve, Road End; fixed orientation; 3 new road assets | Approved |
 | `D052` | Road Production and Costs | House produces +1 gold; all 3 roads produce 0 resources; placement cost is 0 (free) for all 4 tiles in I02 | Approved |
 | `D053` | Edge Incompatibility Feedback | Hovering displays red highlights on contacting mismatched edges; empty neighbors not highlighted; consumes authoritative domain diagnostics | Approved |
+| `D054` | Empty Initial Reserve | Each player starts with an empty personal reserve; starting House remains on board; first acquisition in turn 1 | Approved |
+| `D055` | Distinct Acquisition Proposals | The 3 proposals must represent distinct tile definitions whenever catalog has >= 3 eligible definitions | Approved |
+| `D056` | Full Proposal Renewal | New proposal set generated each acquisition phase; unselected proposals discarded; no locking or carryover | Approved |
+| `D057` | Uniform Acquisition Probabilities | Uniform random sampling without replacement within proposal set; anti-blocking may alter selection; no rarities | Approved |
+| `D058` | Optional Acquisition with Explicit Resolution | Player resolves acquisition phase before action phase: acquire 1, replace 1 if full, or explicit skip | Approved |
+| `D059` | Fixed Reserve Slots | Default reserve capacity is 6 slots (2 rows of 3); independent selection; configurable capacity; no drag & drop | Approved |
+| `D060` | Modal Acquisition Interface | Central modal presents 3 proposals and blocks board/turn actions until resolved; right panel remains for reserve and actions | Approved |
+| `D061` | Complete and Concise Tile Information | Cards display complete gameplay info directly: localized name, illustration, production, cost, compatibility; no tooltips | Approved |
+| `D062` | Individual Acquisition Buttons | Each proposal has its own acquisition button; immediate acquisition if space permits; enters replacement if full | Approved |
+| `D063` | Game Internationalization | Multi-language support (French and English); native Godot TranslationServer; translatable text/keys; English fallback | Approved |
+| `D064` | Dedicated Reserve Replacement Modal | Dedicated modal for full reserve replacement: proposed tile, 6 reserve tiles, confirm, cancel; atomic and voluntary | Approved |
+| `D065` | Current Placement Compatibility Indicator | Proposals display whether >= 1 legal placement exists; reuses authoritative domain placement rules; read-only | Approved |
+| `D066` | Reserve Consultation After Placement | Remaining reserve tiles remain selectable for info consultation after allowance is consumed; no illegal placement | Approved |
+| `D067` | Immediate Placement Activation | Selecting occupied reserve slot activates placement mode directly if allowance remains; remove redundant Build button | Approved |
 
 ---
 
@@ -389,3 +403,87 @@ This document is the canonical register of approved decisions for **Triumvirat**
 - **Decision**: Preserves existing valid placement highlights, cursor preview, and rejection indicators. When hovering an eligible cell in placement mode, the system additionally highlights every contacting edge that violates compatibility in red. Empty neighbors and non-contacting edges are not highlighted as mismatches. Visual feedback must consume authoritative domain validation diagnostics rather than duplicating matching logic in the presentation layer.
 - **Status**: Approved
 - **Rationale**: Provides unambiguous, immediate ergonomic feedback showing players exactly why a tile cannot be placed at a candidate location.
+
+### D054: Empty Initial Reserve
+- **Topic**: Player Inventory & Initial State
+- **Decision**: Each player starts the match with an empty personal reserve. The starting House placed during board initialization remains on the board and is not part of the reserve. The player's first standard acquisition occurs at the start of their first turn.
+- **Status**: Approved
+- **Rationale**: Ensures both players begin on an equal, predictable footing, establishing an identical initial progression baseline without starting inventory disparities.
+
+### D055: Distinct Acquisition Proposals
+- **Topic**: Acquisition Drafting & Variety
+- **Decision**: The three proposals offered during an acquisition phase must represent distinct tile definitions whenever the accessible catalog contains at least three eligible definitions. The same definition may appear in subsequent turns, be acquired multiple times, and exist simultaneously in multiple reserve slots. The conditional anti-blocking guarantee must preserve proposal uniqueness.
+- **Status**: Approved
+- **Rationale**: Maximizes tactical decision-making and variety in each drafting round by avoiding duplicate choices in the same offer set.
+
+### D056: Full Proposal Renewal
+- **Topic**: Proposal Lifecycle & Renewal
+- **Decision**: A fresh proposal set is generated at the beginning of each player's acquisition phase. Unselected proposals are discarded upon phase resolution and are never carried over, locked, or banked across turns. A newly generated set may coincidentally contain definitions offered during previous turns.
+- **Status**: Approved
+- **Rationale**: Keeps turns dynamic, avoids complex proposal-banking states, and ensures players regularly encounter new opportunities.
+
+### D057: Uniform Acquisition Probabilities
+- **Topic**: Drafting Distribution & Randomization
+- **Decision**: Tile proposals are sampled uniformly without replacement from the accessible catalog. Only the conditional anti-blocking guarantee may alter uniform selection. Weighted probabilities, rarity tiers, shared finite tile bags, and persistent cross-match catalog unlocks are not introduced in I03.
+- **Status**: Approved
+- **Rationale**: Preserves predictable, testable, and fair drafting without premature balance complications or card-game tier complexity.
+
+### D058: Optional Acquisition with Explicit Resolution
+- **Topic**: Turn Phase Transition & Player Agency
+- **Decision**: The player must explicitly resolve the acquisition phase before entering the action phase. The player may: (1) acquire one proposed tile into an open reserve slot; (2) replace an existing reserve tile if the reserve is full; or (3) explicitly skip acquisition. Once resolved, standard acquisition cannot be reopened or redone during the same turn.
+- **Status**: Approved
+- **Rationale**: Prevents players from bypassing acquisition by accident while preserving agency to pass if none of the offered tiles fit their strategy.
+
+### D059: Fixed Reserve Slots
+- **Topic**: Reserve Representation & UI Layout
+- **Decision**: The personal reserve has a default capacity of six tiles, visually structured as two rows of three slots. The interface displays occupied and empty slots along with current capacity usage. Slots support independent selection, including when multiple slots hold instances of the same tile definition. Reserve capacity remains configurable in data. Drag-and-drop and manual slot reordering are not implemented.
+- **Status**: Approved
+- **Rationale**: Provides clear spatial inventory management, prevents unbounded tile hoarding, and keeps slot interactions direct and click-driven.
+
+### D060: Modal Acquisition Interface
+- **Topic**: Presentation Architecture & Input Isolation
+- **Decision**: Standard acquisition is presented through a central modal containing the three tile proposals. The modal blocks underlying board interactions and turn actions until acquisition is resolved. The right-hand panel remains dedicated to the personal reserve, selected tile details, available turn actions, and end-turn controls. Screen layout and art direction remain consistent with established standards.
+- **Status**: Approved
+- **Rationale**: Focuses player attention on drafting at the start of the turn, prevents accidental misclicks on the board, and keeps the sidebar clean for in-match action execution.
+
+### D061: Complete and Concise Tile Information
+- **Topic**: Information Design & UI Ergonomics
+- **Decision**: Each acquisition card displays its complete currently applicable gameplay information directly: localized name, illustration, production stats, acquisition cost, and current placement compatibility. Secondary detail windows and hover tooltips are not required to understand a proposed tile. The same underlying presentation data is reused for acquisition cards and reserve tile details.
+- **Status**: Approved
+- **Rationale**: Eliminates hidden information and awkward tooltips, enabling fast and confident tactical evaluation.
+
+### D062: Individual Acquisition Buttons
+- **Topic**: Interaction Ergonomics & Accidental Input Protection
+- **Decision**: Each proposal card has its own dedicated acquisition button. Activating that button immediately acquires the tile if reserve capacity permits. Clicking the illustration or description text does not trigger acquisition. No secondary confirmation dialog is required for a normal acquisition. If the reserve is full, activating the button enters the dedicated replacement workflow instead.
+- **Status**: Approved
+- **Rationale**: Protects against accidental misclicks while keeping the acquisition workflow fast and fluid.
+
+### D063: Game Internationalization
+- **Topic**: Localization & Language Architecture
+- **Decision**: Triumvirat must support multiple languages, initially French (`fr`) and English (`en`), using native Godot localization facilities (`TranslationServer`). Domain code and identifiers remain in English and language-independent. Player-facing text, tile names, descriptions, and dynamic messages are translatable, with English as fallback. In I03, the minimum necessary localization foundation is introduced for newly added interfaces and reused tile strings. Runtime language switching menus and complete legacy migration are deferred.
+- **Status**: Approved
+- **Rationale**: Establishes standard internationalization from early prototypes without disrupting gameplay development or creating custom translation frameworks.
+
+### D064: Dedicated Reserve Replacement Modal
+- **Topic**: Full Reserve Management & Replacement Workflow
+- **Decision**: When acquisition is requested while the personal reserve is at maximum capacity, the interface temporarily transitions to a dedicated replacement modal. It displays the new proposed tile, the six existing reserve tiles, selection/confirmation controls, and an explicit cancellation action. Replacement is voluntary and atomic: cancellation restores the original acquisition proposals without rerolling them, and discarded tiles grant no compensation.
+- **Status**: Approved
+- **Rationale**: Makes discarding deliberate, visible, and safely cancelable, preventing accidental loss of valuable reserved tiles.
+
+### D065: Current Placement Compatibility Indicator
+- **Topic**: Real-Time Drafting Feedback
+- **Decision**: Each acquisition proposal displays a real-time indicator of whether at least one legally valid placement currently exists on the board (`Placement possible` vs. `Placement actuellement impossible`). The indicator consumes authoritative domain placement rules. Incompatible proposals remain fully acquirable. Quantitative placement counts and automatic placement suggestions are not implemented.
+- **Status**: Approved
+- **Rationale**: Helps players assess whether a proposed tile can be played immediately or must be banked in reserve, without automating spatial evaluation.
+
+### D066: Reserve Consultation After Placement
+- **Topic**: Action Phase Ergonomics
+- **Decision**: After the placement allowance has been consumed, remaining reserve tiles remain selectable in the sidebar for consultation of their details. Consultation must never enable an unauthorized placement attempt. Ending the turn remains explicit and manual via `Terminer le tour`.
+- **Status**: Approved
+- **Rationale**: Allows players to inspect their inventory and plan future turns without risking accidental placement attempts when allowance is exhausted.
+
+### D067: Immediate Placement Activation
+- **Topic**: Placement Initiation & Action Controls
+- **Decision**: Selecting an occupied reserve slot immediately activates placement mode if placement allowance remains available, updating the ghost preview and legal board highlights. Selecting a different slot immediately switches the active placement candidate. Successful placement removes exactly the selected reserve slot instance and consumes one placement allowance. Right-click and Escape cancel placement mode. When no allowance remains, selecting reserve tiles only displays their details. The former dedicated `Construire` toggle button is removed as redundant.
+- **Status**: Approved
+- **Rationale**: Streamlines the interaction loop by reducing clicks and directly coupling reserve inventory to board interaction.

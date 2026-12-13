@@ -2,7 +2,7 @@
 
 This document outlines the delivery roadmap for **Triumvirat**. In accordance with the [Gameplay First](WORKFLOW.md#41-gameplay-first) principle, every gameplay iteration produces a complete, playable release.
 
-> **Note on Maturity**: Iterations beyond the active scope remain **provisional** and are subject to adjustment based on owner playtests. Graphical quality is maintained from early prototypes; iteration `I07` represents artistic enrichment and harmonization rather than an initial visual baseline. Iteration `I01` establishes the authoritative playable gameplay baseline (`v0.1.0`).
+> **Note on Maturity**: Iterations beyond the active scope remain **provisional** and are subject to adjustment based on owner playtests. Graphical quality is maintained throughout development, with a dedicated high-end polish phase planned once core gameplay systems stabilize. Iterations `I01` and `I02` establish the authoritative playable gameplay baseline (`v0.1.0`, `v0.2.0`).
 
 ---
 
