@@ -75,6 +75,8 @@ This document is the canonical register of approved decisions for **Triumvirat**
 | `D065` | Current Placement Compatibility Indicator | Proposals display whether >= 1 legal placement exists; reuses authoritative domain placement rules; read-only | Approved |
 | `D066` | Reserve Consultation After Placement | Remaining reserve tiles remain selectable for info consultation after allowance is consumed; no illegal placement | Approved |
 | `D067` | Immediate Placement Activation | Selecting occupied reserve slot activates placement mode directly if allowance remains; remove redundant Build button | Approved |
+| `D068` | Optional Functional Tile Descriptions | Tile descriptions are optional; reserved for non-obvious gameplay rules; visually redundant information omitted | Approved |
+| `D069` | Tile Rarity | Five rarity tiers (Common to Legendary) planned for future drafting; configurable probabilities deferred to I09+ | Approved |
 
 ---
 
@@ -487,3 +489,15 @@ This document is the canonical register of approved decisions for **Triumvirat**
 - **Decision**: Selecting an occupied reserve slot immediately activates placement mode if placement allowance remains available, updating the ghost preview and legal board highlights. Selecting a different slot immediately switches the active placement candidate. Successful placement removes exactly the selected reserve slot instance and consumes one placement allowance. Right-click and Escape cancel placement mode. When no allowance remains, selecting reserve tiles only displays their details. The former dedicated `Construire` toggle button is removed as redundant.
 - **Status**: Approved
 - **Rationale**: Streamlines the interaction loop by reducing clicks and directly coupling reserve inventory to board interaction.
+
+### D068: Optional Functional Tile Descriptions
+- **Topic**: Tile Information & Descriptions
+- **Decision**: Tile descriptions are optional. A description must provide meaningful gameplay information that cannot be communicated sufficiently clearly through the tile illustration or displayed statistics. Descriptions should primarily explain: conditional production, special placement conditions, activatable abilities, activation restrictions, special gameplay effects, or other non-obvious functional rules. Descriptions must not unnecessarily repeat visually obvious terrain or edge topology, basic building appearance, production statistics already displayed explicitly, or acquisition costs already displayed explicitly. Individual tile rules remain concise and understandable. D068 refines D061 without removing the requirement to display complete gameplay information. When a tile definition has no description key, the description label is hidden and consumes no layout space.
+- **Status**: Approved
+- **Rationale**: Eliminates redundant, cluttering text on simple tiles (houses, roads) where illustrations and statistics are already self-explanatory, while reserving descriptive text for future complex functional rules.
+
+### D069: Tile Rarity
+- **Topic**: Future Drafting Mechanics & Catalog Progression
+- **Decision**: Tile definitions will support five rarity tiers: Common, Uncommon, Rare, Epic, and Legendary. Rarity tiers will have different configurable draw probabilities to be tuned as the catalog expands. Future rarity selection must account for distinct proposals within an acquisition, accessible catalog definitions, conditional anti-blocking guarantees, and specialized merchant catalogs. Exact probabilities, color codes, weighting algorithms, and rarity assignments are deferred to future Product Owner decisions. No rarity mechanics, placeholder fields, or weighted RNG are implemented in I03.
+- **Status**: Approved
+- **Rationale**: Establishes the long-term design foundation for drafting diversity and progressive tile power without prematurely adding complex weighting systems before the catalog has sufficient definition variety.

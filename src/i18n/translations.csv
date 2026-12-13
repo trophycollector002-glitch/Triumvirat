@@ -27,13 +27,10 @@ STATUS_INCOMPATIBLE,Placement actuellement impossible,Placement currently imposs
 STATUS_NO_PROPOSALS,Aucune tuile proposée.,No tiles available.
 STATUS_ACQUISITION_REJECTED,Cette action n’a pas pu être effectuée.,This action could not be completed.
 TILE_HOUSE_NAME,Maison,House
-TILE_HOUSE_DESC,Bâtiment qui produit de l’or au début de votre tour. Ses quatre bords sont en herbe.,Produces gold at the start of your turn. All four edges are grass.
 TILE_STRAIGHT_ROAD_NAME,Route droite,Straight Road
-TILE_STRAIGHT_ROAD_DESC,Voie reliant les bords est et ouest.,Connects the east and west edges.
 TILE_ROAD_CURVE_NAME,Virage,Road Curve
-TILE_ROAD_CURVE_DESC,Voie reliant les bords est et sud.,Connects the east and south edges.
 TILE_ROAD_END_NAME,Bout de route,Road End
-TILE_ROAD_END_DESC,Voie se terminant dans la tuile. Son accès est au bord ouest.,The road ends inside the tile. Its entrance is on the west edge.
+TEST_FIXTURE_DESC,Effet spécial : produit de l’or supplémentaire si adjacent à une route.,Special effect: produces additional gold if adjacent to a road.
 PROD_GOLD_PER_TURN,Production : +{amount} or / tour,Production: +{amount} gold / turn
 PROD_NONE,Aucune production,No production
 ACQUISITION_COST_FREE,Acquisition : gratuite,Acquisition: free

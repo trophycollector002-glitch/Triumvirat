@@ -29,6 +29,11 @@ func _notification(what: int) -> void:
 
 func _update_text() -> void:
 	_tile_name.text = _definition.name_key
-	_description.text = _definition.description_key
+	if _definition.has_description():
+		_description.text = _definition.description_key
+		_description.show()
+	else:
+		_description.text = ""
+		_description.hide()
 	_production.text = "PROD_NONE" if _definition.base_gold_production == 0 else (
 		tr(&"PROD_GOLD_PER_TURN").format({"amount": _definition.base_gold_production}))

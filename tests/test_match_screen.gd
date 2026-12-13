@@ -97,7 +97,46 @@ func test_reserve_presentation_and_configurable_capacity() -> void:
 	assert_false(_panel.get_node("%EmptySelection").visible)
 	assert_true(_panel.get_node("%SelectedTileInfo").visible)
 	assert_eq(_panel.get_node("%SelectedTileInfo/%TileName").text, "TILE_HOUSE_NAME")
+	# House has no description: description label must be hidden (D068)
+	assert_false(_panel.get_node("%SelectedTileInfo/%Description").visible)
 	assert_true(_board.is_constructing())
+
+
+func test_optional_tile_descriptions_behavior() -> void:
+	await _tree.process_frame
+	# Verify all current tile definitions are valid and have no description (D068)
+	for def: TileDefinition in _engine.get_all_tile_definitions():
+		assert_true(def.is_valid_definition())
+		assert_false(def.has_description())
+		assert_eq(def.description_key, &"")
+
+	var info: TileInformation = _panel.get_node("%SelectedTileInfo")
+	var desc_label: Label = info.get_node("%Description")
+
+	# 1. Tile without description: hidden, empty text
+	var house_def: TileDefinition = _engine.get_tile_definition(&"house")
+	info.show_tile(house_def)
+	assert_false(desc_label.visible, "Description label must be hidden when definition has no description")
+	assert_eq(desc_label.text, "")
+
+	# 2. Test fixture tile with localized description: visible, displays text
+	var fixture_def := TileDefinition.new()
+	fixture_def.id = &"test_shrine"
+	fixture_def.display_name = "Sanctuaire"
+	fixture_def.name_key = &"TILE_HOUSE_NAME"
+	fixture_def.description_key = &"TEST_FIXTURE_DESC"
+	fixture_def.texture_path = "res://assets/tiles/house.png"
+	fixture_def.base_gold_production = 2
+	assert_true(fixture_def.has_description())
+
+	info.show_tile(fixture_def)
+	assert_true(desc_label.visible, "Description label must be visible when definition has a description")
+	assert_eq(desc_label.text, "TEST_FIXTURE_DESC")
+
+	# 3. Switching back to tile without description does NOT retain previous description
+	info.show_tile(house_def)
+	assert_false(desc_label.visible, "Switching back to tile without description must hide description label")
+	assert_eq(desc_label.text, "", "Switching back must clear description text without retaining stale content")
 
 
 func test_direct_placement_activation_slot_switching_and_cancellation() -> void:
@@ -180,6 +219,38 @@ func test_exact_slot_identity_and_duplicate_definitions() -> void:
 	assert_eq(_panel.get_node("%Feedback").text, "Tuile placée.")
 
 
+func test_road_network_construction_and_strict_connectivity_through_ui() -> void:
+	await _prepare_construction_fixture()
+	var player: PlayerState = _engine._players[1]
+	player.clear_reserve()
+	player.add_to_reserve(&"straight_road", 6) # East=road, West=road, North=grass, South=grass
+	player.add_to_reserve(&"house", 6)         # All four edges grass
+	player.add_to_reserve(&"road_curve", 6)    # East=road, South=road, North=grass, West=grass
+	_screen._refresh()
+	await _tree.process_frame
+
+	# House at (0, 5) has Grass on East.
+	# Straight road has Road on West. Placing straight_road at (1, 5) contacts Grass with Road -> INVALID!
+	_click_control(_panel.get_slot_button(0)) # select straight_road
+	await _tree.process_frame
+	assert_true(_board.is_constructing())
+
+	_click_board(Vector2i(1, 5))
+	await _tree.process_frame
+	assert_null(_engine.get_tile(Vector2i(1, 5)), "Incompatible road edge must not be placed")
+	assert_eq(_panel.get_node("%Feedback").text, "Placement impossible sur cette case.")
+	assert_eq(player.placement_allowance, 1, "Failed placement must preserve allowance")
+
+	# Select house at slot 1 (all edges grass): compatible with House at (0, 5)!
+	_click_control(_panel.get_slot_button(1))
+	await _tree.process_frame
+	_click_board(Vector2i(1, 5))
+	await _tree.process_frame
+	assert_not_null(_engine.get_tile(Vector2i(1, 5)), "Grass-to-grass house placement must succeed")
+	assert_eq(player.placement_allowance, 0)
+	assert_eq(_panel.get_node("%Feedback").text, "Tuile placée.")
+
+
 func test_failed_placement_and_consultation_after_allowance_exhaustion() -> void:
 	await _prepare_construction_fixture()
 	# Slot 1 is straight_road. Cell (1, 5) is incompatible with straight_road (needs curve).
@@ -224,6 +295,21 @@ func test_failed_placement_and_consultation_after_allowance_exhaustion() -> void
 	await _tree.process_frame
 	assert_null(_engine.get_tile(Vector2i(2, 5)))
 	assert_eq(_engine.get_player(1).placement_allowance, 0)
+
+
+func test_double_click_protection_on_end_turn_button() -> void:
+	await _prepare_construction_fixture()
+	assert_eq(_engine.get_active_player_id(), 1)
+
+	# First press ends turn for Player 1
+	_click_control(_end_turn, false)
+	await _tree.process_frame
+	assert_eq(_engine.get_active_player_id(), 2, "First click must transition to Player 2")
+
+	# Second rapid press with double_click flag is suppressed and must NOT end Player 2's turn
+	_click_control(_end_turn, true)
+	await _tree.process_frame
+	assert_eq(_engine.get_active_player_id(), 2, "Double click must not advance Player 2's turn")
 
 
 func test_complete_matches_and_restart_through_production_controls() -> void:
@@ -355,77 +441,176 @@ func test_fresh_selection_required_for_multiple_allowances_and_stale_rejection()
 	assert_eq(_panel.get_selected_slot(), -1)
 
 
-func test_end_to_end_playable_match_loop() -> void:
+func test_genuine_end_to_end_user_driven_match() -> void:
 	await _tree.process_frame
-	# Turn 1: Player 1 in Acquisition phase
+	# Turn 1: Player 1 in Acquisition phase via visible modal
 	assert_true(_screen._acquisition.visible)
 	assert_eq(_engine.get_active_player_id(), 1)
 	assert_eq(_engine.get_player_reserve(1).size(), 0)
 
-	# Click the first offer button in Acquisition modal
-	var offer_button_0: Button = _screen._acquisition._offers.get_child(0).get_child(0).get_child(1)
-	_click_control(offer_button_0)
+	# P1 clicks first offer button (genuine UI button click)
+	var p1_offer_0: Button = _screen._acquisition._offers.get_child(0).get_child(0).get_child(1)
+	_click_control(p1_offer_0)
 	await _tree.process_frame
 
-	# Acquisition resolved, phase transitioned to ACTIONS!
+	# P1 in ACTIONS phase, tile in slot 0
 	assert_false(_screen._acquisition.visible)
 	assert_eq(_engine.get_turn_phase(), MatchController.TurnPhase.ACTIONS)
 	assert_eq(_engine.get_player_reserve(1).size(), 1)
 	assert_eq(_panel.get_node("%Title").text, "Réserve (1/6)")
 
-	# Click the newly acquired tile in reserve (slot 0)
-	var acquired_slot: Button = _panel.get_slot_button(0)
-	_click_control(acquired_slot)
+	# P1 clicks slot 0 directly -> placement mode activates
+	_click_control(_panel.get_slot_button(0))
 	await _tree.process_frame
 	assert_eq(_panel.get_selected_slot(), 0)
 	assert_true(_board.is_constructing())
 
-	# End turn explicitly without placing (keeping tile in reserve)
+	# P1 places tile at (1, 5) if legal, or cancels if road
+	if _board._eligible.has(Vector2i(1, 5)):
+		_click_board(Vector2i(1, 5))
+		await _tree.process_frame
+		assert_false(_board.is_constructing())
+	else:
+		_click_board(Vector2i(1, 5), MOUSE_BUTTON_RIGHT)
+		await _tree.process_frame
+
+	# P1 ends turn
 	_click_control(_end_turn)
 	await _tree.process_frame
 
-	# Turn 2: Player 2 now active in Acquisition phase!
+	# Turn 2: Player 2 active in Acquisition phase
 	assert_eq(_engine.get_active_player_id(), 2)
 	assert_true(_screen._acquisition.visible)
-	# Player 2's reserve is empty
-	assert_eq(_panel.get_node("%Title").text, "Réserve (0/6)")
-	assert_true(_panel.get_slot_button(0).disabled)
+	assert_eq(_engine.get_player_reserve(2).size(), 0)
 
-	# Fill Player 2's reserve to capacity (6 tiles) to test replacement modal in UI
-	var p2: PlayerState = _engine._players[2]
-	for def: StringName in [&"house", &"house", &"house", &"house", &"house", &"house"]:
-		p2.add_to_reserve(def, 6)
-	_screen._refresh()
+	# Player 2 acquires first tile and banks it (accumulation without placing)
+	var p2_offer_0: Button = _screen._acquisition._offers.get_child(0).get_child(0).get_child(1)
+	_click_control(p2_offer_0)
 	await _tree.process_frame
-
-	# Now Player 2 clicks an offer with a full reserve -> ReplacementModal opens!
-	var offer_btn_p2: Button = _screen._acquisition._offers.get_child(0).get_child(0).get_child(1)
-	_click_control(offer_btn_p2)
-	await _tree.process_frame
-	assert_true(_screen._replacement.visible)
 	assert_false(_screen._acquisition.visible)
-
-	# Cancel replacement modal -> returns to AcquisitionModal with same proposals
-	_click_control(_screen._replacement._cancel)
+	assert_eq(_engine.get_player_reserve(2).size(), 1)
+	_click_control(_end_turn)
 	await _tree.process_frame
+
+	# Player 1 turn again (Round 2)
+	assert_eq(_engine.get_active_player_id(), 1)
+	assert_eq(_engine.get_round_number(), 2)
 	assert_true(_screen._acquisition.visible)
-	assert_false(_screen._replacement.visible)
 
-	# Now Player 2 skips acquisition
-	var skip_btn: Button = _screen._acquisition.get_node("%Skip")
-	_click_control(skip_btn)
+	# P1 skips acquisition this turn via %Skip button
+	_click_control(_screen._acquisition.get_node("%Skip"))
 	await _tree.process_frame
-
-	# Player 2 in ACTIONS phase, ends turn
+	assert_false(_screen._acquisition.visible)
 	assert_eq(_engine.get_turn_phase(), MatchController.TurnPhase.ACTIONS)
 	_click_control(_end_turn)
 	await _tree.process_frame
 
-	# Round 2, Player 1 turn again!
-	assert_eq(_engine.get_active_player_id(), 1)
-	assert_eq(_engine.get_round_number(), 2)
-	# Player 1's banked tile is still there (1/6)
-	assert_eq(_engine.get_player_reserve(1).size(), 1)
+	# Player 2 turn: acquire second tile (accumulation)
+	assert_eq(_engine.get_active_player_id(), 2)
+	var p2_offer_1: Button = _screen._acquisition._offers.get_child(0).get_child(0).get_child(1)
+	_click_control(p2_offer_1)
+	await _tree.process_frame
+	assert_eq(_engine.get_player_reserve(2).size(), 2)
+	_click_control(_end_turn)
+	await _tree.process_frame
+
+	# Player 1 skips and ends turn
+	_click_control(_screen._acquisition.get_node("%Skip"))
+	await _tree.process_frame
+	_click_control(_end_turn)
+	await _tree.process_frame
+
+	# Player 2 acquires 3rd tile
+	var p2_offer_2: Button = _screen._acquisition._offers.get_child(0).get_child(0).get_child(1)
+	_click_control(p2_offer_2)
+	await _tree.process_frame
+	assert_eq(_engine.get_player_reserve(2).size(), 3)
+	_click_control(_end_turn)
+	await _tree.process_frame
+
+	# Player 1 skips and ends turn
+	_click_control(_screen._acquisition.get_node("%Skip"))
+	await _tree.process_frame
+	_click_control(_end_turn)
+	await _tree.process_frame
+
+	# Player 2 acquires 4th tile
+	var p2_offer_3: Button = _screen._acquisition._offers.get_child(0).get_child(0).get_child(1)
+	_click_control(p2_offer_3)
+	await _tree.process_frame
+	assert_eq(_engine.get_player_reserve(2).size(), 4)
+	_click_control(_end_turn)
+	await _tree.process_frame
+
+	# Player 1 skips and ends turn
+	_click_control(_screen._acquisition.get_node("%Skip"))
+	await _tree.process_frame
+	_click_control(_end_turn)
+	await _tree.process_frame
+
+	# Player 2 acquires 5th tile
+	var p2_offer_4: Button = _screen._acquisition._offers.get_child(0).get_child(0).get_child(1)
+	_click_control(p2_offer_4)
+	await _tree.process_frame
+	assert_eq(_engine.get_player_reserve(2).size(), 5)
+	_click_control(_end_turn)
+	await _tree.process_frame
+
+	# Player 1 skips and ends turn
+	_click_control(_screen._acquisition.get_node("%Skip"))
+	await _tree.process_frame
+	_click_control(_end_turn)
+	await _tree.process_frame
+
+	# Player 2 acquires 6th tile -> reserve reaches FULL capacity (6/6)!
+	var p2_offer_5: Button = _screen._acquisition._offers.get_child(0).get_child(0).get_child(1)
+	_click_control(p2_offer_5)
+	await _tree.process_frame
+	assert_eq(_engine.get_player_reserve(2).size(), 6)
+	assert_true(_engine.is_reserve_full(2))
+	_click_control(_end_turn)
+	await _tree.process_frame
+
+	# Player 1 skips and ends turn
+	_click_control(_screen._acquisition.get_node("%Skip"))
+	await _tree.process_frame
+	_click_control(_end_turn)
+	await _tree.process_frame
+
+	# Now Player 2 starts turn with a FULL reserve (6/6)!
+	assert_eq(_engine.get_active_player_id(), 2)
+	assert_true(_screen._acquisition.visible)
+	assert_true(_engine.is_reserve_full(2))
+
+	# Player 2 clicks an offer button with full reserve -> opens ReplacementModal!
+	var p2_full_offer: Button = _screen._acquisition._offers.get_child(0).get_child(0).get_child(1)
+	_click_control(p2_full_offer)
+	await _tree.process_frame
+	assert_true(_screen._replacement.visible, "ReplacementModal must open when reserve is full")
+	assert_false(_screen._acquisition.visible)
+
+	# Click cancel in ReplacementModal -> returns to AcquisitionModal with same offers!
+	_click_control(_screen._replacement._cancel)
+	await _tree.process_frame
+	assert_true(_screen._acquisition.visible)
+	assert_false(_screen._replacement.visible)
+	assert_eq(_engine.get_player_reserve(2).size(), 6)
+
+	# Re-open ReplacementModal and confirm replacement of slot 0!
+	p2_full_offer = _screen._acquisition._offers.get_child(0).get_child(0).get_child(1)
+	_click_control(p2_full_offer)
+	await _tree.process_frame
+	assert_true(_screen._replacement.visible)
+	_click_control(_screen._replacement._slots.get_child(0))
+	await _tree.process_frame
+	assert_false(_screen._replacement._confirm.disabled)
+	_click_control(_screen._replacement._confirm)
+	await _tree.process_frame
+
+	# Replacement complete! Transition to ACTIONS phase
+	assert_false(_screen._replacement.visible)
+	assert_eq(_engine.get_turn_phase(), MatchController.TurnPhase.ACTIONS)
+	assert_eq(_engine.get_player_reserve(2).size(), 6)
 
 
 func _advance_five_rounds(both_build: bool) -> void:

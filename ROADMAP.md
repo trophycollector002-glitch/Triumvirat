@@ -46,15 +46,15 @@ This document outlines the delivery roadmap for **Triumvirat**. In accordance wi
 
 ### I03 — Standard Acquisition & Personal Reserve
 - **Target Version**: `v0.3.0`
-- **Objective**: Introduce tile drafting and inventory management ([D037](docs/decisions.md#d037-tile-acquisition-and-merchants), [D039](docs/decisions.md#d039-conditional-anti-blocking-guarantee), [D044](docs/decisions.md#d044-extensible-reserve-capacity), [D045](docs/decisions.md#d045-full-reserve-replacement)).
-- **Expected Playable Result**: Three random tile offers per turn, personal tile reserve (capacity 6), voluntary discard replacement, and conditional anti-blocking guarantee.
-- **Status**: *Planned* (Next planned iteration, pending functional and technical specifications)
+- **Objective**: Introduce tile drafting and inventory management ([D037](docs/decisions.md#d037-tile-acquisition-and-merchants), [D039](docs/decisions.md#d039-conditional-anti-blocking-guarantee), [D044](docs/decisions.md#d044-extensible-reserve-capacity), [D045](docs/decisions.md#d045-full-reserve-replacement), [D054](docs/decisions.md#d054-empty-initial-reserve)–[D068](docs/decisions.md#d068-optional-functional-tile-descriptions)).
+- **Expected Playable Result**: Three distinct tile offers per turn with real-time compatibility badges, personal tile reserve (capacity 6, 2 × 3 grid), voluntary discard replacement modal, direct slot-based placement activation, optional functional descriptions, and native FR/EN localization.
+- **Status**: **Completed** (Formally approved by Product Owner; Windows executable `v0.3.0` delivered; 54/55 acceptance criteria verified; standalone playtest approved).
 
 ### I04 — Economy & Target Turn Lifecycle
 - **Target Version**: `v0.4.0`
 - **Objective**: Transition to the target 3-phase turn lifecycle and dynamic building costs ([D046](docs/decisions.md#d046-target-turn-lifecycle), [D047](docs/decisions.md#d047-immediate-production-eligibility)).
 - **Expected Playable Result**: Acquisition phase -> Actions phase -> End-of-turn production & victory check; newly placed tiles produce immediately on the same turn.
-- **Status**: *Provisional / Planned*
+- **Status**: *Planned* (Next planned iteration)
 
 ### I05 — Tile Abilities & Merchants
 - **Target Version**: `v0.5.0`
@@ -82,8 +82,8 @@ This document outlines the delivery roadmap for **Triumvirat**. In accordance wi
 
 ### I09+ — Synergies, AI Opponent & Expanded Systems
 - **Target Version**: `v0.9.0`
-- **Objective**: Deepen gameplay through building synergies and single-player capability.
-- **Expected Playable Result**: Adjacency bonuses between complementary buildings, single-player match against autonomous AI competitor, expanded catalog, and persistent progression.
+- **Objective**: Deepen gameplay through building synergies, progressive drafting rarity, and single-player capability.
+- **Expected Playable Result**: Five-tier tile rarity model (Common to Legendary) with configurable draw probabilities ([D069](docs/decisions.md#d069-tile-rarity)), adjacency bonuses between complementary buildings, single-player match against autonomous AI competitor, expanded catalog, and persistent progression.
 - **Status**: *Provisional / Planned*
 
 ### I10 — Dedicated High-End Polish & Release

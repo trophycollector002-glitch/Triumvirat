@@ -304,7 +304,8 @@ func test_imported_translations_switch_visible_text_and_fall_back_to_english() -
 		assert_eq(_acquisition.get_node("%Capacity").text, "Réserve (0/6)" if locale == "fr" else "Reserve (0/6)")
 		for definition: TileDefinition in _engine.get_all_tile_definitions():
 			assert_ne(TranslationServer.translate(definition.name_key), definition.name_key)
-			assert_ne(TranslationServer.translate(definition.description_key), definition.description_key)
+			if definition.has_description():
+				assert_ne(TranslationServer.translate(definition.description_key), definition.description_key)
 		for index: int in range(original.size()):
 			_assert_offer(index, original[index])
 	assert_eq(_engine.get_acquisition_proposals(), original)
@@ -317,7 +318,12 @@ func _assert_offer(index: int, id: StringName) -> void:
 	var definition: TileDefinition = _engine.get_tile_definition(id)
 	assert_eq(offer._definition.id, id)
 	assert_eq(offer._tile_name.text, definition.name_key)
-	assert_eq(offer._description.text, definition.description_key)
+	if definition.has_description():
+		assert_eq(offer._description.text, definition.description_key)
+		assert_true(offer._description.visible)
+	else:
+		assert_eq(offer._description.text, "")
+		assert_false(offer._description.visible)
 	assert_eq(offer._illustration.texture.resource_path, definition.texture_path)
 	assert_eq(offer._illustration.texture.get_size(), Vector2(128, 128))
 	assert_eq(offer._illustration.texture_filter, CanvasItem.TEXTURE_FILTER_NEAREST)

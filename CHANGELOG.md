@@ -8,6 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Final Tile Information Refinement, Regression Coverage & v0.3.0 Release (I03-REL01)**:
+  - Implemented optional functional tile descriptions ([D068](docs/decisions.md#d068-optional-functional-tile-descriptions)) in `TileDefinition` (`has_description()`) and `TileInformation`.
+  - Removed visually obvious and redundant descriptions from all four current tile definitions (`house`, `straight_road`, `road_curve`, `road_end`), keeping illustrations and explicit statistics as primary visual communicators.
+  - Updated `TileInformation` to completely hide description labels and eliminate reserved layout space when definitions have no description, keeping cards compact and visually aligned across acquisition and replacement modals.
+  - Registered future 5-tier tile rarity requirement ([D069](docs/decisions.md#d069-tile-rarity)) in architectural decisions and `ROADMAP.md` (I09+).
+  - Restored comprehensive behavioral regression coverage in `tests/test_match_screen.gd`: added genuine user-driven end-to-end match loop without direct reserve injection, road network construction and strict edge connectivity through UI, double-click protection on end-turn, and optional description fixtures.
+  - Prepared release documentation for `v0.3.0` milestone (`docs/releases/v0.3.0.md`).
+  - Rebuilt standalone Windows playable candidate `v0.3.0` at `build/windows/Triumvirat.exe` with verified provenance manifest, passing smoke test, and Full HD visual review captures.
 - **Personal Reserve Interface & Playable Integration (I03-P04)**:
   - Replaced legacy unlimited construction catalog and redundant `Construire` toggle button with a 2 × 3 personal reserve grid and occupancy counter (`Réserve (X/6)`) in `ConstructionPanel`.
   - Implemented direct placement activation upon clicking an occupied reserve slot when placement allowance remains available (D067).

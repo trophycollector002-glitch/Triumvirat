@@ -85,3 +85,7 @@ func is_valid_definition() -> bool:
 	if not is_valid_edge(edge_south) or not is_valid_edge(edge_west):
 		return false
 	return true
+
+
+func has_description() -> bool:
+	return description_key != &""

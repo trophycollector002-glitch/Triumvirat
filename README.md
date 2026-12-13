@@ -11,19 +11,21 @@
 
 ---
 
-## Current Playable Prototype (`v0.2.0`)
+## Current Playable Milestone (`v0.3.0`)
 
-Iteration `I02` establishes four-edge tile connectivity on top of the initial playable baseline:
+Iteration `I03` delivers standard tile acquisition, personal reserve management, and direct slot placement on top of four-edge connectivity:
 
-- **Four-Edge Cardinal Connectivity**: Placement validity is governed by strict edge matching (Grass and Road) against every orthogonally adjacent occupied tile, friendly or opponent ([D034](docs/decisions.md#d034-strict-edge-matching), [D036](docs/decisions.md#d036-compatibility-with-all-neighbors)).
-- **Four Playable Tile Definitions**: Select freely between `Maison` (House), `Route droite` (Straight Road), `Virage` (Road Curve), and `Bout de route` (Road End) from the construction catalog ([D051](docs/decisions.md#d051-i02-minimal-catalog)).
-- **Authoritative Edge Mismatch Feedback**: Hovering an invalid cell highlights the specific contacting boundary edges that fail compatibility with distinct 4-pixel red indicators ([D053](docs/decisions.md#d053-edge-incompatibility-feedback)), while global valid placement cells remain highlighted in green.
-- **Dynamic Construction Selection**: Switch between building definitions in real time during placement mode without losing turn allowance or state.
-- **2-Player Local Hot-Seat Match**: Symmetrical starting Houses at opposite board edges (`(0, 5)` and `(11, 5)`).
-- **Resource Economy**: Start-of-turn gold collection (+1 gold per owned House; Roads produce 0 gold).
-- **Economic Victory**: Threshold victory triggered at 20 gold, featuring a victory modal and clean match restart.
-- **Camera & Presentation**: 12 × 12 scrollable board authored for Full HD (1920 × 1080), native borderless fullscreen startup, vertical edge scrolling, and nearest-neighbor pixel-art rendering.
-- **Controls & Ergonomics**: Cancellation via Escape or Right-Click, double-click protection, and dedicated « `Quitter le jeu` » actions on both sidebar and victory screens.
+- **Central Tile Acquisition Modal**: Every turn begins with the acquisition phase, presenting three distinct random tile proposals drawn without replacement ([D060](docs/decisions.md#d060-modal-acquisition-interface), [D055](docs/decisions.md#d055-distinct-acquisition-proposals)).
+- **Conditional Anti-Blocking Guarantee**: When the active player has zero legally placeable tiles in reserve, the draft guarantees at least one placeable offer ([D039](docs/decisions.md#d039-conditional-anti-blocking-guarantee)).
+- **Real-Time Compatibility Badges**: Acquisition proposals display immediate placement compatibility feedback (`Placement possible` / `Placement actuellement impossible`) ([D065](docs/decisions.md#d065-current-placement-compatibility-indicator)).
+- **Personal Tile Reserve (2 × 3 Grid)**: Six visible reserve slots in the right sidebar with localized occupancy counter (e.g. `Réserve (3/6)`) and distinct occupied/empty styles ([D059](docs/decisions.md#d059-fixed-reserve-slots)).
+- **Direct Slot Placement Activation**: Clicking an occupied reserve slot immediately activates placement mode if allowance remains, with legal board highlights and ghost preview ([D067](docs/decisions.md#d067-immediate-placement-activation)). Immediate slot switching; redundant `Construire` toggle button removed.
+- **Dedicated Full-Reserve Replacement Modal**: When acquiring with a full reserve (6/6), players voluntarily choose a slot to discard and replace, with safe cancellation preserving proposals ([D064](docs/decisions.md#d064-dedicated-reserve-replacement-modal)).
+- **Allowance Exhaustion Consultation**: Once placement allowance is consumed, reserve tiles remain selectable to inspect details in the sidebar without board highlights ([D066](docs/decisions.md#d066-reserve-consultation-after-placement)).
+- **Optional Functional Tile Descriptions**: Tile descriptions are optional and reserved for non-obvious gameplay effects ([D068](docs/decisions.md#d068-optional-functional-tile-descriptions)); redundant visual edge descriptions are omitted.
+- **Native Internationalization**: Full French (`fr`) default and English (`en`) fallback localization managed via Godot's native `TranslationServer` ([D063](docs/decisions.md#d063-game-internationalization)).
+- **Four-Edge Cardinal Connectivity**: Preserves strict cardinal edge matching (Grass and Road) across all occupied neighbors ([D034](docs/decisions.md#d034-strict-edge-matching), [D036](docs/decisions.md#d036-compatibility-with-all-neighbors)), four production tiles, and contacting edge mismatch indicators.
+- **Resource Economy & Victory**: Start-of-turn gold collection (+1 gold per owned House; Roads produce 0), economic victory at 20 gold, and full match restart.
 
 ---
 
@@ -81,7 +83,7 @@ powershell -ExecutionPolicy Bypass -File .\tools\validation\validate.ps1 -GodotP
 Build and promote the standalone executable with provenance verification:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\tools\build\build_windows.ps1 -GodotPath "<path-to-godot-4.7.2>" -Iteration "I02" -Task "I02-REL01" -AppVersion "0.2.0"
+powershell -ExecutionPolicy Bypass -File .\tools\build\build_windows.ps1 -GodotPath "<path-to-godot-4.7.2>" -Iteration "I03" -Task "I03-REL01" -AppVersion "0.3.0"
 ```
 
 ---
@@ -92,8 +94,9 @@ powershell -ExecutionPolicy Bypass -File .\tools\build\build_windows.ps1 -GodotP
 - [ROADMAP.md](ROADMAP.md) — Delivery roadmap from prototype to release.
 - [WORKFLOW.md](WORKFLOW.md) — Collaboration framework, Git versioning conventions, and release process.
 - [CHANGELOG.md](CHANGELOG.md) — Project modification history.
-- [docs/decisions.md](docs/decisions.md) — Canonical register of architectural decisions (D001–D053).
-- [docs/iterations/I02/](docs/iterations/I02/) — Complete specifications, acceptance criteria, and prompts for iteration I02.
+- [docs/decisions.md](docs/decisions.md) — Canonical register of architectural decisions (D001–D069).
+- [docs/iterations/I03/](docs/iterations/I03/) — Complete specifications, acceptance criteria, and prompts for iteration I03.
+- [docs/releases/v0.3.0.md](docs/releases/v0.3.0.md) — Release notes for version v0.3.0.
 
 ---
 

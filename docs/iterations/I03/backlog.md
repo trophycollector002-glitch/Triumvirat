@@ -8,11 +8,11 @@ This backlog tracks the foundational gameplay tasks required to deliver the thir
 
 | Identifier | Description | Status | Reference |
 | :--- | :--- | :--- | :--- |
-| **`I03-P01`** | Standard tile acquisition & personal reserve specifications | **Implemented** | [prompts/I03-P01.md](prompts/I03-P01.md) |
+| **`I03-P01`** | Standard tile acquisition & personal reserve specifications | **Reviewed and approved** | [prompts/I03-P01.md](prompts/I03-P01.md) |
 | **`I03-P02`** | Acquisition & reserve domain engine | **Reviewed and approved** | [prompts/I03-P02.md](prompts/I03-P02.md) |
 | **`I03-P03`** | Acquisition & replacement interfaces (with i18n foundation) | **Reviewed and approved** | [prompts/I03-P03.md](prompts/I03-P03.md) |
-| **`I03-P04`** | Reserve interface & playable integration | **Implemented** | [prompts/I03-P04.md](prompts/I03-P04.md) |
-| **`I03-REL01`** | Iteration validation, closure and v0.3.0 release versioning | Planned | — |
+| **`I03-P04`** | Reserve interface & playable integration | **Reviewed and approved** | [prompts/I03-P04.md](prompts/I03-P04.md) |
+| **`I03-REL01`** | Final tile info refinement, regression coverage & v0.3.0 release | **Release candidate prepared** | [prompts/I03-REL01.md](prompts/I03-REL01.md) |
 
 ---
 
@@ -62,16 +62,17 @@ This backlog tracks the foundational gameplay tasks required to deliver the thir
   - Verify complete match flow from initial acquisition through victory, restart, and quit in the production scene.
   - Rebuild and promote the canonical standalone Windows executable (`build/windows/Triumvirat.exe`) with version `0.3.0`.
 - **Deliverables**: Integrated sidebar, updated production scene, regression tests, and playable Windows executable.
-- **Status**: Implemented and locally verified. Canonical playable executable updated to v0.3.0 candidate at `build/windows/Triumvirat.exe`.
+- **Status**: Reviewed and approved on remote CI run `49133177440`. Product Owner hands-on playtest completed and approved.
 
-### I03-REL01: Iteration Validation, Closure and v0.3.0 Release Versioning
+### I03-REL01: Final Tile Info Refinement, Regression Coverage and v0.3.0 Release
 - **Scope**:
+  - Implement optional functional tile descriptions ([D068](../../decisions.md#d068-optional-functional-tile-descriptions)) in `TileDefinition` and `TileInformation`.
+  - Remove visually redundant descriptions from `house`, `straight_road`, `road_curve`, and `road_end`.
+  - Register future 5-tier tile rarity requirement ([D069](../../decisions.md#d069-tile-rarity)) in decisions and roadmap (I09+).
+  - Restore comprehensive behavioral regression coverage in `test_match_screen.gd` (purely interactive end-to-end match loop, road network connectivity, double-click protection, and optional description fixtures).
   - Execute full unified automated validation suite (`tools/validation/validate.ps1 -RequireAll`).
-  - Verify all acceptance criteria in `docs/iterations/I03/acceptance.md`.
-  - Record Product Owner hands-on playtest validation.
-  - Synchronize `develop` and `master` branches (fast-forward merge).
-  - Create annotated Git tag `v0.3.0`.
-  - Rebuild clean standalone Windows executable (`working_tree_dirty = false`).
-  - Prepare GitHub Release notes for `v0.3.0`.
-- **Deliverables**: Tagged release milestone, clean binary, and release documentation.
-- **Status**: Planned.
+  - Verify 54 of 55 acceptance criteria in `docs/iterations/I03/acceptance.md` (AC-PIPE-14 approved).
+  - Prepare release candidate Windows executable (`build/windows/Triumvirat.exe`) with verified provenance manifest.
+  - Prepare release notes (`docs/releases/v0.3.0.md`).
+- **Deliverables**: Refined presentation, comprehensive regression suite, release candidate executable, and release documentation.
+- **Status**: Release candidate prepared; awaiting Product Owner release closure authorization.

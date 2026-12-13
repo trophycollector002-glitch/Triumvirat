@@ -163,7 +163,8 @@ func try_place_from_reserve(player_id: int, expected_turn_id: int, coords: Vecto
   - Action bar: `Passer l'acquisition` button.
 - Each card uses the reusable `TileInformation` component, also used for the incoming replacement tile.
   - 128 × 128 `TextureRect` portrait.
-  - Localized name and gameplay description using keys on the catalog definition.
+  - Localized name (`name_key`).
+  - Optional localized description (`description_key`): hidden with zero layout space when empty ([D068](../../decisions.md#d068-optional-functional-tile-descriptions)).
   - `Label` production (`0 Or / tour` / `+1 Or / tour`).
   - `Label` cost (`Coût : Gratuit`).
   - Compatibility badge (`Placement possible` / `Placement actuellement impossible`).

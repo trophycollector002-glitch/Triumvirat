@@ -7,12 +7,12 @@ This document provides a concise operational status of the **Triumvirat** projec
 ## 1. Project Snapshot
 
 - **Current Iteration**: `I03 — Standard Tile Acquisition and Personal Reserve`
-- **Project State**: Active prototype development (Iteration I03 gameplay integration completed, playable candidate ready)
-- **Current Version**: `0.3.0` (Standard Tile Acquisition & Personal Reserve playable candidate)
-- **Playable Build**: **Available** (`build/windows/Triumvirat.exe`, standalone `0.3.0` playable candidate with verified provenance manifest and smoke test, awaiting Product Owner approval).
-- **Last Implemented Task**: `[I03-P04] Reserve interface and playable integration`
-- **Current Review Status**: I03-P03 technically reviewed and approved on remote CI run [49129350052](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49129350052). I03-P04 implemented, verified with 75 GDScript tests (2,080 assertions), 12 Python asset tests, Full HD visual review captures, unified validation suite 7/7 passed, and standalone Windows candidate v0.3.0 built.
-- **Next Planned Task**: `[I03-REL01] Iteration validation, closure and v0.3.0 release versioning` after Product Owner sign-off.
+- **Project State**: Milestone finalization (Iteration I03 gameplay validated by PO; v0.3.0 release candidate prepared)
+- **Current Version**: `0.3.0` (Standard Tile Acquisition & Personal Reserve release candidate)
+- **Playable Build**: **Available** (`build/windows/Triumvirat.exe`, standalone `0.3.0` release candidate with verified provenance manifest, passing smoke test and 1920x1080 visual review).
+- **Last Implemented Task**: `[I03-REL01] Final tile information refinement, regression coverage and v0.3.0 release`
+- **Current Review Status**: Product Owner hands-on playtest completed and approved. I03-P04 remote CI run [#49133177440](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49133177440) verified. I03-REL01 implemented optional descriptions ([D068](docs/decisions.md#d068-optional-functional-tile-descriptions)), future rarity design ([D069](docs/decisions.md#d069-tile-rarity)), restored regression coverage (78 GDScript tests, 2,125 assertions, 12 Python asset tests), validated 54/55 acceptance criteria, and prepared release documentation (`docs/releases/v0.3.0.md`).
+- **Next Planned Task**: Product Owner release closure authorization, tag `v0.3.0`, followed by `[I04-P01] Economy & Target Turn Lifecycle specifications`.
 - **Known Blockers**: None
 
 ---
@@ -140,8 +140,11 @@ This document provides a concise operational status of the **Triumvirat** projec
 - **Acquisition, Replacement and Localization (I03-P03, Reviewed & Approved)**:
   The production match opens acquisition automatically. The reusable tile presentation shows the existing artwork and four localized tile descriptions. Full reserves use an explicit discard-and-confirm flow with cancellation back to the same proposals. Placement commands require the turn token and captured reserve revision, including through the transitional catalog adapter. Authorized diagnostics and the hypothetical topology query serve placement and drafting respectively. The French and English modals were inspected from Full HD GPU captures. Unified validation passed all seven steps, with 73 GDScript tests (2,140 assertions) and 12 Python asset tests. Remote CI run [#49129350052](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49129350052) verified. Product Owner approval confirmed.
 
-- **Reserve Interface & Playable Integration (I03-P04, Implemented & Verified)**:
-  Completed personal reserve integration into `MatchScreen`. Replaced the legacy open catalog and redundant Build toggle button in `ConstructionPanel` with a 2 × 3 personal reserve grid and localized occupancy counter (`Réserve (X/6)`). Clicking an occupied slot immediately activates placement mode (if allowance > 0) with board highlights and preview diagnostics, while selecting another slot immediately switches the candidate (D067). When allowance is exhausted, slots remain selectable for tile inspection in `TileInformation` without board highlights (D066). Right-click and `Escape` cancel placement mode and clear selection. BoardView was migrated to authoritative exact-slot placement (`select_reserve_slot`, `try_place_from_reserve`) with stale selection rejection and compaction safety. Full translations for reserve states, phase labels, actions, and placement feedback provided in French and English. Full HD (1920 × 1080) visual review captures generated across 6 representative states in French and English. All 75 GDScript tests (2,080 assertions) and 12 Python asset tests pass. 53 of 55 acceptance criteria verified. Standalone Windows candidate executable built at `build/windows/Triumvirat.exe` with verified provenance manifest recording version `0.3.0`.
+- **Reserve Interface & Playable Integration (I03-P04, Reviewed & Approved)**:
+  Completed personal reserve integration into `MatchScreen`. Replaced the legacy open catalog and redundant Build toggle button in `ConstructionPanel` with a 2 × 3 personal reserve grid and localized occupancy counter (`Réserve (X/6)`). Clicking an occupied slot immediately activates placement mode (if allowance > 0) with board highlights and preview diagnostics, while selecting another slot immediately switches the candidate (D067). When allowance is exhausted, slots remain selectable for tile inspection in `TileInformation` without board highlights (D066). Right-click and `Escape` cancel placement mode and clear selection. BoardView was migrated to authoritative exact-slot placement (`select_reserve_slot`, `try_place_from_reserve`) with stale selection rejection and compaction safety. Full translations for reserve states, phase labels, actions, and placement feedback provided in French and English. Full HD (1920 × 1080) visual review captures generated across 6 representative states in French and English. All 75 GDScript tests (2,080 assertions) and 12 Python asset tests pass. 53 of 55 acceptance criteria verified. Standalone Windows candidate executable built at `build/windows/Triumvirat.exe`. Remote CI run [#49133177440](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49133177440) verified. Product Owner hands-on playtest completed and approved.
+
+- **Final Tile Information Refinement & v0.3.0 Release Candidate (I03-REL01, Implemented & Verified)**:
+  Implemented optional functional tile descriptions ([D068](docs/decisions.md#d068-optional-functional-tile-descriptions)) in `TileDefinition` (`has_description()`) and `TileInformation`, eliminating visually obvious and redundant topology descriptions from all 4 production tile definitions. Re-rendered compact cards in acquisition modals and sidebar. Registered future 5-tier tile rarity requirement ([D069](docs/decisions.md#d069-tile-rarity)) in decisions and `ROADMAP.md` (I09+). Restored comprehensive behavioral regression coverage in `tests/test_match_screen.gd` (genuine user-driven end-to-end match loop without direct reserve injection, road network construction through UI, double-click protection on end-turn, and optional description fixtures). All 78 GDScript tests (2,125 assertions) and 12 Python asset tests pass. 54 of 55 acceptance criteria verified (AC-PIPE-14 approved). Rebuilt canonical standalone Windows executable candidate v0.3.0 with verified provenance manifest and smoke test. Prepared release documentation (`docs/releases/v0.3.0.md`).
 
 ### Active Iteration Backlog (I03)
 | Task ID | Description | Status |
@@ -149,8 +152,8 @@ This document provides a concise operational status of the **Triumvirat** projec
 | `I03-P01` | Standard tile acquisition & personal reserve specifications | **Reviewed & Approved** |
 | `I03-P02` | Acquisition & reserve domain engine | **Reviewed & Approved** |
 | `I03-P03` | Acquisition & replacement interfaces (with i18n foundation) | **Reviewed & Approved** |
-| `I03-P04` | Reserve interface & playable integration | **Implemented, pending owner review** |
-| `I03-REL01` | Iteration validation, closure and v0.3.0 release versioning | Planned |
+| `I03-P04` | Reserve interface & playable integration | **Reviewed & Approved** |
+| `I03-REL01` | Final tile info refinement, regression coverage & v0.3.0 release | **Release candidate prepared** |
 
 ---
 
@@ -158,7 +161,7 @@ This document provides a concise operational status of the **Triumvirat** projec
 
 - [WORKFLOW.md](WORKFLOW.md) — Collaboration rules, lifecycle, and definition of done.
 - [AGENTS.md](AGENTS.md) — Mandatory development and validation constraints for AI agents.
-- [docs/decisions.md](docs/decisions.md) — Canonical architectural and design decisions (D001–D067).
+- [docs/decisions.md](docs/decisions.md) — Canonical architectural and design decisions (D001–D069).
 - [docs/art/art-direction.md](docs/art/art-direction.md) — Artistic identity, pixel art standards, and rendering baseline.
 - [docs/art/asset-pipeline.md](docs/art/asset-pipeline.md) — Asset production workflow, technical validation, and budgets.
 - [docs/iterations/I03/scope.md](docs/iterations/I03/scope.md) — Scope and goals for iteration I03.

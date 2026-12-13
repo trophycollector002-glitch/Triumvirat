@@ -2,7 +2,7 @@
 
 This document establishes the authoritative, measurable acceptance criteria for Iteration `I03` (`v0.3.0`). All criteria must be verified through automated tests, visual inspection, or playtesting before milestone completion.
 
-I03-P04 verification recorded **53 complete and 2 pending criteria** (AC-PIPE-11 Remote CI Workflow and AC-PIPE-14 Product Owner Sign-Off remain pending). Direct placement from reserve slots, candidate switching, atomic slot removal, allowance exhaustion consultation, 2x3 reserve grid layout with occupancy counter, redundant Build button removal, Full HD layout integrity, standalone Windows v0.3.0 executable, and complete playable gameplay loop are validated.
+I03-REL01 verification recorded **54 complete criteria and 1 pending criterion** (AC-PIPE-11 Remote CI Workflow remains pending remote repository push and workflow run). Product Owner playtest sign-off (AC-PIPE-14) is approved following hands-on validation of the Windows executable. Optional tile descriptions ([D068](../../decisions.md#d068-optional-functional-tile-descriptions)) remove visually redundant topology text while preserving complete gameplay details.
 
 ---
 
@@ -71,7 +71,7 @@ I03-P04 verification recorded **53 complete and 2 pending criteria** (AC-PIPE-11
 
 ### 4.1 Acquisition Modal
 - [x] **AC-UI-07 (Modal Presentation)**: Central acquisition modal opens automatically upon entering the acquisition phase and displays three distinct proposal cards side-by-side ([D060](../../decisions.md#d060-modal-acquisition-interface)).
-- [x] **AC-UI-08 (Complete Proposal Cards)**: Each proposal card displays localized name, 128 × 128 illustration, production stats, cost (`Gratuit`), and real-time compatibility badge directly without tooltips ([D061](../../decisions.md#d061-complete-and-concise-tile-information)).
+- [x] **AC-UI-08 (Complete Proposal Cards)**: Each proposal card displays localized name, 128 × 128 illustration, optional functional description ([D068](../../decisions.md#d068-optional-functional-tile-descriptions)), production stats, cost (`Gratuit`), and real-time compatibility badge directly without tooltips ([D061](../../decisions.md#d061-complete-and-concise-tile-information)).
 - [x] **AC-UI-09 (Dedicated Buttons)**: Each card has an explicit `Acquérir` button (or `Remplacer` if reserve full). Clicking the image or text does not acquire the tile ([D062](../../decisions.md#d062-individual-acquisition-buttons)).
 - [x] **AC-UI-10 (Compatibility Indicator Accuracy)**: Proposal badge displays `Placement possible` if $\ge 1$ legal cell exists on the board, and `Placement actuellement impossible` if 0 legal cells exist ([D065](../../decisions.md#d065-current-placement-compatibility-indicator)).
 - [x] **AC-UI-11 (Explicit Skip Button)**: A clearly visible `Passer l'acquisition` button is available at the bottom of the modal.
@@ -79,7 +79,7 @@ I03-P04 verification recorded **53 complete and 2 pending criteria** (AC-PIPE-11
 
 ### 4.2 Sidebar & Reserve Grid
 - [x] **AC-UI-13 (Reserve Grid Layout)**: The sidebar displays a 2 × 3 grid of six reserve slots with an occupancy counter (e.g. `Réserve (3/6)`). Empty slots are visually distinct from occupied slots ([D059](../../decisions.md#d059-fixed-reserve-slots)).
-- [x] **AC-UI-14 (Tile Details & Redundant Button Removal)**: Selecting a reserve slot displays enlarged illustration, localized name, production, cost, and edge layout in the sidebar. The redundant `Construire` toggle button is removed ([D067](../../decisions.md#d067-immediate-placement-activation)).
+- [x] **AC-UI-14 (Tile Details & Redundant Button Removal)**: Selecting a reserve slot displays enlarged illustration, localized name, production, cost, and optional functional description in the sidebar ([D068](../../decisions.md#d068-optional-functional-tile-descriptions)). The redundant `Construire` toggle button is removed ([D067](../../decisions.md#d067-immediate-placement-activation)).
 - [x] **AC-UI-15 (Full HD Layout Integrity)**: The interface renders at 1920 × 1080 without element overlap, clipping, or text truncation. Both modals and reserve interface inspected in French and English.
 
 ---
@@ -99,4 +99,4 @@ I03-P04 verification recorded **53 complete and 2 pending criteria** (AC-PIPE-11
 - [ ] **AC-PIPE-11 (Remote CI Workflow)**: GitHub Actions validation workflow passes on the resulting release revision.
 - [x] **AC-PIPE-12 (Standalone Windows Executable v0.3.0)**: `tools/build/build_windows.ps1` produces a standalone executable at `build/windows/Triumvirat.exe` with verified provenance manifest recording version `0.3.0`.
 - [x] **AC-PIPE-13 (End-to-End Playable Match)**: A complete two-player match is playable from acquisition through victory and restart via the standalone executable.
-- [ ] **AC-PIPE-14 (Product Owner Sign-Off)**: Product Owner performs hands-on playtest on the standalone executable and approves milestone closure.
+- [x] **AC-PIPE-14 (Product Owner Sign-Off)**: Product Owner performs hands-on playtest on the standalone executable and approves milestone closure.

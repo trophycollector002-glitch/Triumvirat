@@ -145,17 +145,18 @@ When the active player attempts to acquire a tile while their reserve is at maxi
 - **Main Gameplay Viewport**: 12 × 12 scrollable board, camera navigation, and placement indicators.
 - **Right Sidebar (~380px width)**:
   - Header & Phase label.
-  - Reserve grid: 6 slots (2 rows × 3 columns). Empty slots show dashed border; occupied slots show 48 × 48 thumbnail.
-  - Selected tile details card: enlarged illustration, localized name, production value, and edge layout summary.
+  - Reserve grid: 6 slots (2 rows × 3 columns). Empty slots show muted style; occupied slots show 50 × 50 thumbnail.
+  - Selected tile details card: enlarged illustration, localized name, production value, and free acquisition cost. Descriptions are optional per [D068](../../decisions.md#d068-optional-functional-tile-descriptions) and reserved for non-obvious functional rules; visually obvious edge topology is not repeated.
   - Action area: `Terminer le tour` (PrimaryAction) and `Quitter le jeu` (SecondaryAction).
   - *(The dedicated Build button is removed per [D067](../../decisions.md#d067-immediate-placement-activation)).*
 
-### 7.2 Central Acquisition Modal ([D060](../../decisions.md#d060-modal-acquisition-interface), [D061](../../decisions.md#d061-complete-and-concise-tile-information), [D062](../../decisions.md#d062-individual-acquisition-buttons))
+### 7.2 Central Acquisition Modal ([D060](../../decisions.md#d060-modal-acquisition-interface), [D061](../../decisions.md#d061-complete-and-concise-tile-information), [D062](../../decisions.md#d062-individual-acquisition-buttons), [D068](../../decisions.md#d068-optional-functional-tile-descriptions))
 - Opens at the center of the screen when entering the acquisition phase.
 - Blocks all board clicks, keyboard shortcuts, and HUD interactions until resolved.
 - Contains three distinct proposal cards side-by-side:
   - Localized tile name.
   - 128 × 128 tile illustration.
+  - Optional functional description ([D068](../../decisions.md#d068-optional-functional-tile-descriptions)): displayed only when the definition carries non-obvious gameplay effects; omitted and consumes no layout space when empty.
   - Production stat (`Production : +1 Or / tour` or `Production : 0 Or / tour`).
   - Cost stat (`Coût : Gratuit`).
   - **Real-Time Compatibility Indicator ([D065](../../decisions.md#d065-current-placement-compatibility-indicator))**:
