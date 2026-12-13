@@ -64,8 +64,8 @@ This document establishes the authoritative, measurable acceptance criteria for 
 - [ ] **AC-FEED-04 (Authoritative Diagnostics)**: The visual highlight consumes `PlacementDiagnostics.mismatched_directions` produced by `PlacementValidator`.
 
 ### 3.3 Visual Continuity & Artwork
-- [ ] **AC-ART-04 (Road Visual Continuity)**: When two compatible road edges connect across adjacent cells, the road graphics visually connect without misalignment, gaps, or offset steps, adhering to the 32px centered artwork contract (pixels 48 through 79 inclusive, representing the geometric interval [48, 80)).
-- [ ] **AC-ART-05 (Technical Asset Compliance)**: All three road assets (`straight_road.png`, `road_curve.png`, `road_end.png`) are 128 × 128 PNG RGBA and pass `validate_assets.py --profile tile`.
+- [x] **AC-ART-04 (Road Visual Continuity)**: When two compatible road edges connect across adjacent cells, the road graphics visually connect without misalignment, gaps, or offset steps, adhering to the 32px centered artwork contract (pixels 48 through 79 inclusive, representing the geometric interval [48, 80)). Verified in I02-P03 on the native and 50% compositions, on 300% seam crops and in the Godot asset review. Product Owner artistic approval is pending.
+- [x] **AC-ART-05 (Technical Asset Compliance)**: All three road assets (`straight_road.png`, `road_curve.png`, `road_end.png`) are fully opaque 128 × 128 PNG RGBA and pass `validate_assets.py --profile tile`. The Godot regression verifies the definition paths, loading, opacity, exact contact pixels, and matching Straight Road seam material across all five active edges.
 
 ---
 

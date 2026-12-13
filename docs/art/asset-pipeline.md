@@ -57,6 +57,24 @@ To prevent endless aesthetic polishing and protect project velocity:
 
 ---
 
+### I02 road tile preparation
+
+The Product Owner supplied `straight_road.png`, `road_curve.png` and `road_end.png` as 1254 × 1254 RGB PNGs. The AI generation tool is unspecified. The byte-identical originals are kept in `assets/raw/`.
+
+1. Reduce to 128 × 128 using Lanczos. It reduces aliasing when shrinking the supplied fine, soft-grained detail. This is size normalization of the supplied art.
+2. Align the authored road bands by bicubic remapping. The straight road keeps its horizontal axis, the curve's south exit shifts to the center, and the Road End adjustment tapers before the authored camp on the turning area.
+3. Isolate the contiguous road artwork and feather it onto the approved grassland. Use a strip sampled from Straight Road to match material at all contacts, blending it into the first eight pixels of depth. Each border contact is exactly pixels 48–79, and the rest of the border uses the corresponding approved grass pixels.
+4. Save opaque RGBA PNGs. Godot review uses nearest filtering. The interior gravel has slight tonal variation, with a warmer end around the authored camp.
+
+Regenerate the production tiles and previews from the repository root.
+
+```powershell
+python tools/assets/prepare_i02_roads.py
+python tools/assets/create_board_preview.py --roads-dir assets/tiles --output-dir build/previews/i02-p03
+```
+
+The ignored `build/previews/i02-p03/` folder contains `road_board_12x12_100.png` and `road_board_12x12_50.png`, `road_detail_100.png` and `road_detail_50.png`, and the enlarged `road_contacts_300.png`. The separate `src/scenes/review/asset_review.tscn` scene shows the production textures at native size, including a neutral empty cell south of the curve. Visual inspection found continuous occupied road joins. This technical and visual review leaves artwork approval to the Product Owner.
+
 ## 5. Illustrative Reference Kit
 
 The following set serves as an initial conceptual reference collection to establish artistic anchors:

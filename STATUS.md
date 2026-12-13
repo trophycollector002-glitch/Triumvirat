@@ -7,12 +7,12 @@ This document provides a concise operational status of the **Triumvirat** projec
 ## 1. Project Snapshot
 
 - **Current Iteration**: `I02 — Four-Edge Tile Connectivity`
-- **Project State**: Active prototype development (Iteration I02 domain implementation)
+- **Project State**: Active prototype development (Iteration I02 asset integration)
 - **Current Version**: `0.1.0` (First Playable Prototype milestone; preserved until I02 implementation)
 - **Playable Build**: **Available** (`build/windows/Triumvirat.exe`, standalone `0.1.0` clean release build matching tag `v0.1.0`).
-- **Last Implemented Task**: `[I02-P02] Core tile connectivity and four-tile catalog`
-- **Current Review Status**: `I02-P01 reviewed and approved (remote CI run #49110866541 verified). I02-P02 implemented: 4-edge compatibility model, cardinal directions, 4-tile catalog (.tres resources), authoritative PlacementDiagnostics, MatchController integration, and 49 GDScript tests (1,269 assertions). Executable remains unchanged at v0.1.0 baseline per D022.`
-- **Next Planned Task**: `[I02-P03] Three production road pixel-art assets`
+- **Last Implemented Task**: `[I02-P03] Three production road pixel-art assets`
+- **Current Review Status**: `I02-P02 technically reviewed and CI verified. I02-P03 road assets technically verified and visually inspected. Product Owner artwork approval pending.`
+- **Next Planned Task**: `[I02-P04] Playable interface integration and incompatible edge feedback`
 - **Known Blockers**: None
 
 ---
@@ -86,7 +86,7 @@ This document provides a concise operational status of the **Triumvirat** projec
   - Formulated shared road-edge artwork contract for cross-tile visual continuity (32px road width centered at pixel 64, spanning pixels 48..79 at contacting edges).
   - Updated `ROADMAP.md` indicative sequence; remote CI run [#49110866541](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49110866541) verified.
 
-- **Core Tile Connectivity & 4-Tile Catalog (I02-P02, Implemented)**:
+- **Core Tile Connectivity & 4-Tile Catalog (I02-P02, Technically Reviewed & CI Verified)**:
   - Implemented typed cardinal edge model (`grass`, `road`, `NORTH=0, EAST=1, SOUTH=2, WEST=3`, direction offsets, and opposite mapping) in `TileDefinition`.
   - Authored declarative `.tres` resources for all 4 catalog tiles under `src/data/tiles/` (`house.tres`, `straight_road.tres`, `road_curve.tres`, `road_end.tres`).
   - Expanded `TileCatalog` to load, validate, and expose the 4 definitions with deterministic ordering, duplicate/invalid rejection, and instance isolation.
@@ -95,12 +95,20 @@ This document provides a concise operational status of the **Triumvirat** projec
   - Updated `MatchController` with `get_placement_diagnostics`, single authoritative validation path, and presentation snapshot protection (`get_all_tile_definitions`).
   - Added comprehensive automated domain tests (49 GDScript tests, 1,269 assertions); preserved `v0.1.0` standalone executable per D022.
 
+- I02-P02 remote CI [#49112539053](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49112539053) passed. Removal of the obsolete adjacency-only fallback is scheduled for I02-P04.
+
+- **Production Road Assets (I02-P03, Implemented)**:
+  - Integrated the three Product Owner road images as opaque 128 × 128 RGBA tiles. All active contacts match the shared 32-pixel footprint.
+  - Inspected native and half-scale compositions, enlarged joins, and the Godot review scene. See the [asset pipeline](docs/art/asset-pipeline.md#i02-road-tile-preparation).
+  - Unified validation passed all seven steps (50 GDScript tests, 1,299 assertions and 12 Python tests).
+  - The canonical executable is still the I01 `v0.1.0` baseline. Road selection and the next runnable build are scheduled for I02-P04.
+
 ### Active Iteration Backlog (I02)
 | Task ID | Description | Status |
 | :--- | :--- | :--- |
 | `I02-P01` | Tile connectivity specifications and target design consolidation | **Reviewed & Approved** |
-| `I02-P02` | Core edge compatibility model and 4-tile catalog | **Implemented** |
-| `I02-P03` | Three production road pixel-art assets | Planned |
+| `I02-P02` | Core edge compatibility model and 4-tile catalog | **Technically Reviewed & CI Verified** |
+| `I02-P03` | Three production road pixel-art assets | **Implemented (Owner Visual Review Pending)** |
 | `I02-P04` | Playable interface integration & incompatible edge feedback | Planned |
 | `I02-VAL01` | End-to-end regression validation and playtest delivery | Planned |
 | `I02-REL01` | Milestone closure and repository versioning (`v0.2.0`) | Planned |

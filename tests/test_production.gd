@@ -154,3 +154,47 @@ func test_tile_textures_exist_and_have_exact_dimensions() -> void:
 	assert_eq(ground_tex.get_height(), 128, "Ground texture height must be 128")
 	assert_eq(house_tex.get_width(), 128, "House texture width must be 128")
 	assert_eq(house_tex.get_height(), 128, "House texture height must be 128")
+
+
+func test_road_textures_load_and_match_cardinal_contacts() -> void:
+	var catalog := TileCatalog.new()
+	var ground_texture: Texture2D = load("res://assets/tiles/ground.png")
+	var ground: Image = ground_texture.get_image()
+	var master_texture: Texture2D = load(catalog.get_definition(&"straight_road").texture_path)
+	assert_not_null(master_texture, "Straight Road texture must load")
+	if master_texture == null:
+		return
+	var master: Image = master_texture.get_image()
+	var road_span: Array[int] = []
+	for offset: int in range(48, 80):
+		road_span.append(offset)
+
+	for id: StringName in [&"straight_road", &"road_curve", &"road_end"]:
+		var definition: TileDefinition = catalog.get_definition(id)
+		assert_eq(definition.texture_path, "res://assets/tiles/%s.png" % id)
+		var texture := load(definition.texture_path) as Texture2D
+		assert_not_null(texture, str(id))
+		if texture == null:
+			continue
+		var image: Image = texture.get_image()
+		assert_eq(image.get_size(), Vector2i(128, 128), str(id))
+		assert_eq(image.detect_alpha(), Image.ALPHA_NONE, str(id))
+		for side: int in range(4):
+			var changed_pixels: Array[int] = []
+			var common_material: bool = true
+			for offset: int in range(128):
+				var border_points: Array[Vector2i] = [
+					Vector2i(offset, 0), Vector2i(127, offset),
+					Vector2i(offset, 127), Vector2i(0, offset),
+				]
+				var point: Vector2i = border_points[side]
+				var pixel: Color = image.get_pixelv(point)
+				if pixel != ground.get_pixelv(point):
+					changed_pixels.append(offset)
+				if offset >= 48 and offset < 80 and pixel != master.get_pixel(0, offset):
+					common_material = false
+			var has_road: bool = definition.get_edge(side) == TileDefinition.EDGE_ROAD
+			var label: String = "%s, edge %d" % [id, side]
+			assert_eq(changed_pixels, road_span if has_road else [], label)
+			if has_road:
+				assert_true(common_material, "Straight Road seam material for %s" % label)

@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Production Road Tiles (I02-P03)**:
+  - Integrated the three owner-supplied road assets with centered 32-pixel contacts, shared seam material and the approved grassland substrate.
+  - Added reproducible asset preparation, road composition previews, and a Godot test for texture loading, opacity and cardinal contact pixels.
+  - Recorded the I02-P02 technical review and CI result. Product Owner visual approval of the roads is pending.
 - **Core Tile Connectivity & 4-Tile Catalog (I02-P02)**:
   - Extended `TileDefinition` with 4 cardinal edge properties (`edge_north`, `edge_east`, `edge_south`, `edge_west`), directions enum, offsets, opposite mapping, and accessor methods.
   - Authored declarative `.tres` resources under `src/data/tiles/` for `house.tres`, `straight_road.tres`, `road_curve.tres`, and `road_end.tres`.

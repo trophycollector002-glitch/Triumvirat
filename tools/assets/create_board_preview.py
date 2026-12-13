@@ -86,15 +86,68 @@ def generate_board_preview(
     detail_img.save(detail_path, "PNG")
     print(f"Saved focused 4x4 detail composition: {detail_path}")
 
+def generate_road_previews(ground_path, house_path, roads_dir, output_dir):
+    paths = {
+        "ground": ground_path, "house": house_path,
+        **{name: os.path.join(roads_dir, f"{name}.png")
+           for name in ("straight_road", "road_curve", "road_end")},
+    }
+    tiles = {}
+    for name, path in paths.items():
+        with Image.open(path) as source:
+            if source.size != (128, 128):
+                raise ValueError(f"{path} must be 128x128")
+            tiles[name] = source.convert("RGBA")
+
+    def compose(width, height, layout):
+        image = Image.new("RGBA", (width * 128, height * 128))
+        for y in range(height):
+            for x in range(width):
+                image.paste(tiles[layout.get((x, y), "ground")], (x * 128, y * 128))
+        return image
+
+    def save_scales(image, stem):
+        image.save(os.path.join(output_dir, f"{stem}_100.png"))
+        half = image.resize((image.width // 2, image.height // 2), Image.Resampling.NEAREST)
+        half.save(os.path.join(output_dir, f"{stem}_50.png"))
+
+    os.makedirs(output_dir, exist_ok=True)
+    detail_layout = {
+        **{(x, 0): "straight_road" for x in range(1, 5)},
+        (1, 2): "house", (2, 2): "road_curve", (3, 2): "straight_road",
+        (4, 2): "road_end", (5, 2): "house",
+        (0, 3): "house", (5, 4): "house", (6, 4): "house",
+    }
+    detail = compose(7, 5, detail_layout)
+    save_scales(detail, "road_detail")
+    seam = detail.crop((3 * 128 - 32, 2 * 128 + 36, 4 * 128 + 32, 2 * 128 + 92))
+    seam.resize((seam.width * 3, seam.height * 3), Image.Resampling.NEAREST).save(
+        os.path.join(output_dir, "road_contacts_300.png"))
+
+    board_layout = {
+        **{(x, y + 3): name for (x, y), name in detail_layout.items()},
+        **{(x, 9): "straight_road" for x in range(5, 10)},
+        (4, 9): "road_curve", (10, 9): "road_end",
+        (0, 5): "house", (11, 5): "house", (8, 2): "house", (9, 2): "house",
+        (7, 7): "house", (3, 10): "house", (9, 10): "house", (10, 10): "house",
+    }
+    save_scales(compose(12, 12, board_layout), "road_board_12x12")
+    print(f"Saved road composition previews: {output_dir}")
+
+
 def main():
     parser = argparse.ArgumentParser(description="Triumvirat Board Preview Generator")
     parser.add_argument("--ground", default="assets/tiles/ground.png", help="Path to ground tile PNG")
     parser.add_argument("--house", default="assets/tiles/house.png", help="Path to house tile PNG")
     parser.add_argument("--output-dir", default="build/previews", help="Output directory for previews")
+    parser.add_argument("--roads-dir", help="Generate the I02 compositions from the road tiles in this directory")
     args = parser.parse_args()
 
     try:
-        generate_board_preview(args.ground, args.house, args.output_dir)
+        if args.roads_dir:
+            generate_road_previews(args.ground, args.house, args.roads_dir, args.output_dir)
+        else:
+            generate_board_preview(args.ground, args.house, args.output_dir)
     except Exception as e:
         print(f"Error generating board previews: {e}", file=sys.stderr)
         sys.exit(1)

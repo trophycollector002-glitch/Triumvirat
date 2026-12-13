@@ -1,10 +1,12 @@
 extends Control
 
-## Standalone Asset Review Scene for Iteration I01-P03.
-## Displays ground and house tiles at native 128x128 scale and in a 4x4 test grid.
+## Standalone native-size review for the grassland, House and I02 roads.
 
 @onready var ground_tex: Texture2D = preload("res://assets/tiles/ground.png")
 @onready var house_tex: Texture2D = preload("res://assets/tiles/house.png")
+@onready var straight_tex: Texture2D = preload("res://assets/tiles/straight_road.png")
+@onready var curve_tex: Texture2D = preload("res://assets/tiles/road_curve.png")
+@onready var end_tex: Texture2D = preload("res://assets/tiles/road_end.png")
 @onready var grid_container: GridContainer = $CenterContainer/HBoxContainer/BoardPanel/Margin/VBox/GridContainer
 
 
@@ -21,27 +23,18 @@ func _populate_test_grid() -> void:
 	if not grid_container:
 		return
 
-	# Houses at (0, 0), (2, 0), (3, 0), (1, 2), (2, 2), (1, 3), (2, 3)
-	var house_cells: Array[Vector2i] = [
-		Vector2i(0, 0),
-		Vector2i(2, 0),
-		Vector2i(3, 0),
-		Vector2i(1, 2),
-		Vector2i(2, 2),
-		Vector2i(1, 3),
-		Vector2i(2, 3)
+	var rows: Array[Array] = [
+		[house_tex, curve_tex, straight_tex, end_tex, house_tex],
+		[ground_tex, ground_tex, ground_tex, ground_tex, ground_tex],
+		[ground_tex, straight_tex, straight_tex, straight_tex, ground_tex],
+		[ground_tex, ground_tex, house_tex, house_tex, ground_tex],
 	]
-
-	for y in range(4):
-		for x in range(4):
+	for row: Array in rows:
+		for texture: Texture2D in row:
 			var cell := TextureRect.new()
 			cell.custom_minimum_size = Vector2(128, 128)
 			cell.stretch_mode = TextureRect.STRETCH_KEEP
 			cell.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
-			if Vector2i(x, y) in house_cells:
-				cell.texture = house_tex
-			else:
-				cell.texture = ground_tex
-
+			cell.texture = texture
 			grid_container.add_child(cell)
