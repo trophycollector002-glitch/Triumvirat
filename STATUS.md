@@ -7,12 +7,12 @@ This document provides a concise operational status of the **Triumvirat** projec
 ## 1. Project Snapshot
 
 - **Current Iteration**: `I02 — Four-Edge Tile Connectivity`
-- **Project State**: Active prototype development (Iteration I02 asset integration)
-- **Current Version**: `0.1.0` (First Playable Prototype milestone; preserved until I02 implementation)
-- **Playable Build**: **Available** (`build/windows/Triumvirat.exe`, standalone `0.1.0` clean release build matching tag `v0.1.0`).
-- **Last Implemented Task**: `[I02-P03] Three production road pixel-art assets`
-- **Current Review Status**: `I02-P02 technically reviewed and CI verified. I02-P03 road assets technically verified and visually inspected. Product Owner artwork approval pending.`
-- **Next Planned Task**: `[I02-P04] Playable interface integration and incompatible edge feedback`
+- **Project State**: Active prototype development (I02 internal playtest candidate)
+- **Current Version**: `0.2.0` (internal I02 playtest candidate)
+- **Playable Build**: **Available** (`build/windows/Triumvirat.exe`, standalone `0.2.0` internal candidate with embedded project data).
+- **Last Implemented Task**: `[I02-P04] Playable tile connectivity integration`
+- **Current Review Status**: `I02-P03 technically reviewed and accepted for integration. I02-P04 implemented. Product Owner playtest approval pending.`
+- **Next Planned Task**: `[I02-VAL01] End-to-end regression validation and owner playtest`
 - **Known Blockers**: None
 
 ---
@@ -95,21 +95,26 @@ This document provides a concise operational status of the **Triumvirat** projec
   - Updated `MatchController` with `get_placement_diagnostics`, single authoritative validation path, and presentation snapshot protection (`get_all_tile_definitions`).
   - Added comprehensive automated domain tests (49 GDScript tests, 1,269 assertions); preserved `v0.1.0` standalone executable per D022.
 
-- I02-P02 remote CI [#49112539053](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49112539053) passed. Removal of the obsolete adjacency-only fallback is scheduled for I02-P04.
+- I02-P02 remote CI [#49112539053](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49112539053) passed. I02-P04 removed the obsolete adjacency-only fallback.
 
-- **Production Road Assets (I02-P03, Implemented)**:
+- **Production Road Assets (I02-P03, Technically Reviewed & Accepted for Integration)**:
   - Integrated the three Product Owner road images as opaque 128 × 128 RGBA tiles. All active contacts match the shared 32-pixel footprint.
   - Inspected native and half-scale compositions, enlarged joins, and the Godot review scene. See the [asset pipeline](docs/art/asset-pipeline.md#i02-road-tile-preparation).
   - Unified validation passed all seven steps (50 GDScript tests, 1,299 assertions and 12 Python tests).
-  - The canonical executable is still the I01 `v0.1.0` baseline. Road selection and the next runnable build are scheduled for I02-P04.
+  - Technical review passed and [remote CI #49114558256](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49114558256) succeeded. The road tiles are accepted for integration. Formal Product Owner playtest approval remains pending.
+
+- **Playable Tile Connectivity (I02-P04, Implemented)**:
+  - The production catalog exposes all four definitions. An active selection changes tile directly, and the hovered cell draws all incompatible contacting edges from authoritative diagnostics.
+  - Removed the unused legacy placement fallback. The road-end campsite is decorative and has zero production.
+  - Unified validation passed all seven steps (55 GDScript tests, 1,499 assertions, 12 Python tests). The playable executable and manifest were promoted and verified. The embedded package loads all four production textures.
 
 ### Active Iteration Backlog (I02)
 | Task ID | Description | Status |
 | :--- | :--- | :--- |
 | `I02-P01` | Tile connectivity specifications and target design consolidation | **Reviewed & Approved** |
 | `I02-P02` | Core edge compatibility model and 4-tile catalog | **Technically Reviewed & CI Verified** |
-| `I02-P03` | Three production road pixel-art assets | **Implemented (Owner Visual Review Pending)** |
-| `I02-P04` | Playable interface integration & incompatible edge feedback | Planned |
+| `I02-P03` | Three production road pixel-art assets | **Technically Reviewed & CI Verified** |
+| `I02-P04` | Playable interface integration & incompatible edge feedback | **Implemented** |
 | `I02-VAL01` | End-to-end regression validation and playtest delivery | Planned |
 | `I02-REL01` | Milestone closure and repository versioning (`v0.2.0`) | Planned |
 

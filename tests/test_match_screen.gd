@@ -63,6 +63,119 @@ func test_hud_and_card_use_authoritative_initial_state() -> void:
 	assert_eq(_hud.get_viewport(), _panel.get_viewport())
 
 
+func test_catalog_uses_all_definitions_and_switches_active_preview() -> void:
+	await _tree.process_frame
+	var definitions: Array[TileDefinition] = _engine.get_all_tile_definitions()
+	var catalog: VBoxContainer = _panel.get_node("%Catalog")
+	assert_eq(catalog.get_child_count(), 4)
+	assert_eq(_panel.get_building_id(), TileCatalog.HOUSE_ID)
+	assert_true(_panel._catalog_buttons[TileCatalog.HOUSE_ID].button_pressed)
+	assert_false(_board.is_constructing())
+	for index: int in range(definitions.size()):
+		var definition: TileDefinition = definitions[index]
+		var entry: Button = catalog.get_child(index)
+		assert_eq(entry, _panel._catalog_buttons[definition.id])
+		assert_eq(entry.icon.resource_path, definition.texture_path)
+		assert_true(entry.text.begins_with(definition.display_name + "\n"))
+		var production: String = "Aucune production" if definition.base_gold_production == 0 else (
+			"Production  +%d or / tour" % definition.base_gold_production)
+		assert_true(entry.text.ends_with(production))
+		_click_control(entry)
+		await _tree.process_frame
+		assert_eq(_panel.get_building_id(), definition.id)
+		assert_eq(_panel.get_node("%Portrait").texture.resource_path, definition.texture_path)
+		assert_eq(_panel.get_node("%BuildingName").text, definition.display_name)
+		assert_eq(_panel.get_node("%Production").text, production)
+		assert_eq(_panel.get_node("%Cost").text, "Coût  Gratuit")
+		assert_true(entry.button_pressed)
+		assert_false(_board.is_constructing())
+
+	_click_control(_selection)
+	var initial_turn: int = _engine.get_turn_id()
+	_click_control(_panel._catalog_buttons[&"road_curve"])
+	await _tree.process_frame
+	assert_true(_board.is_constructing())
+	assert_eq(_board._selected_id, &"road_curve")
+	assert_eq(_board._selected_turn_id, initial_turn)
+	assert_eq(_board._selected_player_id, 1)
+	assert_true(_board._eligible.has(Vector2i(1, 5)))
+	assert_eq(_engine.get_player(1).placement_allowance, 1)
+	_click_board(Vector2i(1, 5), MOUSE_BUTTON_RIGHT)
+	await _tree.process_frame
+	assert_false(_board.is_constructing())
+	assert_eq(_panel.get_building_id(), &"road_curve")
+	assert_eq(_engine.get_player(1).placement_allowance, 1)
+
+
+func test_road_network_and_economic_victory_through_production_ui() -> void:
+	await _tree.process_frame
+	var rejected_cell := Vector2i(1, 5)
+	_click_control(_panel._catalog_buttons[&"straight_road"])
+	_click_control(_selection)
+	_click_board(rejected_cell)
+	var rejection: PlacementDiagnostics = _board._preview_diagnostics
+	assert_not_null(rejection)
+	if rejection != null:
+		assert_eq(rejection.mismatched_directions, [TileDefinition.Direction.WEST])
+	await _tree.process_frame
+	assert_null(_engine.get_tile(rejected_cell))
+	assert_eq(_engine.get_player(1).placement_allowance, 1)
+	assert_eq(_panel.get_node("%Feedback").text, "Placement impossible sur cette case.")
+	assert_true(_board.is_constructing())
+
+	var sequence: Array[StringName] = [&"road_curve", &"straight_road", &"road_end", &"house"]
+	for index: int in range(sequence.size()):
+		var id: StringName = sequence[index]
+		var target := Vector2i(index + 1, 5)
+		_click_control(_panel._catalog_buttons[id])
+		if index > 0:
+			_click_control(_selection)
+		assert_true(_board.is_constructing())
+		assert_eq(_board._selected_id, id)
+		assert_eq(_engine.get_player(1).placement_allowance, 1)
+		_assert_hud(index + 1, "Tour du joueur 1", index + 1, index)
+		_click_board(target)
+		await _tree.process_frame
+		var tile: TileInstance = _engine.get_tile(target)
+		assert_not_null(tile, str(target))
+		if tile != null:
+			assert_eq(tile.definition_id, id)
+			assert_eq(tile.owner_id, 1)
+		assert_true(_selection.disabled)
+		assert_eq(_engine.get_player(1).placement_allowance, 0)
+		assert_eq(_panel.get_node("%Feedback").text, "Tuile placée.")
+		assert_false(_board.is_constructing())
+		_click_control(_end_turn)
+		await _tree.process_frame
+		_assert_hud(index + 1, "Tour du joueur 2", index + 1, index + 1)
+		assert_eq(_panel.get_building_id(), id)
+		_click_control(_end_turn)
+		await _tree.process_frame
+
+	_assert_hud(5, "Tour du joueur 1", 6, 4)
+	_click_control(_panel._catalog_buttons[&"road_end"])
+	for cycle: int in range(7):
+		_click_control(_end_turn)
+		await _tree.process_frame
+		_click_control(_end_turn)
+		await _tree.process_frame
+	_assert_hud(12, "Partie terminée", 20, 11)
+	assert_eq(_engine.get_winner_id(), 1)
+	assert_true(_modal.visible)
+	assert_true(_selection.disabled)
+	assert_true(_panel._catalog_buttons[&"road_end"].disabled)
+	assert_eq(_panel.get_building_id(), &"road_end")
+	_click_control(_restart)
+	await _tree.process_frame
+	assert_eq(_panel.get_building_id(), TileCatalog.HOUSE_ID)
+	assert_true(_panel._catalog_buttons[TileCatalog.HOUSE_ID].button_pressed)
+	assert_false(_panel._catalog_buttons[&"road_end"].button_pressed)
+	assert_false(_panel._catalog_buttons[&"road_end"].disabled)
+	_assert_hud(1, "Tour du joueur 1", 1, 0)
+	assert_eq(_engine.get_player_tiles(1).size(), 1)
+	assert_false(_modal.visible)
+
+
 func test_gui_selection_placement_and_end_turn() -> void:
 	await _tree.process_frame
 	_click_control(_selection)
@@ -256,16 +369,16 @@ func _click_control(control: Control, double_click: bool = false) -> void:
 	_click_at(control.get_global_transform_with_canvas() * (control.size * 0.5), double_click)
 
 
-func _click_board(grid_cell: Vector2i) -> void:
+func _click_board(grid_cell: Vector2i, mouse_button: MouseButton = MOUSE_BUTTON_LEFT) -> void:
 	var local_cell: Vector2 = (Vector2(grid_cell) + Vector2(0.5, 0.5)) * BoardView.CELL_SIZE
 	var viewport_point: Vector2 = _board.get_global_transform_with_canvas() * local_cell
-	_click_at(_viewport.get_global_transform_with_canvas() * viewport_point)
+	_click_at(_viewport.get_global_transform_with_canvas() * viewport_point, false, mouse_button)
 
 
-func _click_at(point: Vector2, double_click: bool = false) -> void:
+func _click_at(point: Vector2, double_click: bool = false, mouse_button: MouseButton = MOUSE_BUTTON_LEFT) -> void:
 	for pressed: bool in [true, false]:
 		var event := InputEventMouseButton.new()
-		event.button_index = MOUSE_BUTTON_LEFT
+		event.button_index = mouse_button
 		event.position = point
 		event.global_position = point
 		event.pressed = pressed

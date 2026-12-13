@@ -131,7 +131,7 @@ var mismatched_directions: Array[int] = [] # R03: collects all Direction indices
 ```
 
 ### 3.4 Placement Validator (`src/core/placement_validator.gd`)
-The validator evaluates both topological adjacency and edge compatibility:
+The validator evaluates both topological adjacency and edge compatibility. The unused adjacency-only `can_place()` helper was removed in I02-P04. A missing catalog or an invalid or missing candidate definition rejects the placement before inspecting neighbors.
 ```gdscript
 static func validate_placement(
     board: BoardState,
@@ -179,7 +179,7 @@ When rendering the placement preview:
 ### 4.2 Construction Panel Updates (`ConstructionPanel`)
 - The panel presents the four catalog entries in a clean vertical or grid list.
 - Each entry displays a 48 × 48 thumbnail portrait, building name, and production info.
-- Selecting an item updates the active building definition in `MatchScreen` and triggers board preview refresh.
+- The panel builds the list from `MatchController.get_all_tile_definitions()`. Catalog selection and active placement mode are distinct. An entry change switches an active placement directly and refreshes eligibility and hover diagnostics. Ordinary turn transitions retain the catalog choice and clear placement mode. Restart reselects Maison.
 - « `Construire` » toggles construction mode for the currently selected definition.
 
 ---

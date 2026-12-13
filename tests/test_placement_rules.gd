@@ -1,6 +1,22 @@
 extends "res://tests/test_case.gd"
 
 
+func test_missing_or_invalid_connectivity_inputs_cannot_allow_placement() -> void:
+	var board := BoardState.new(Vector2i(3, 1))
+	var catalog := TileCatalog.new()
+	var player := PlayerState.new(1, Color.BLUE, 0)
+	player.placement_allowance = 1
+	assert_true(board.place_tile(TileInstance.new(&"house", 1, Vector2i.ZERO)))
+	var target := Vector2i(1, 0)
+	var house: TileDefinition = catalog.get_definition(&"house")
+	assert_true(PlacementValidator.validate_placement(board, player, target, house, catalog).is_valid)
+	assert_false(PlacementValidator.validate_placement(board, player, target, null, catalog).is_valid)
+	assert_false(PlacementValidator.validate_placement(board, player, target, house, null).is_valid)
+	assert_false(PlacementValidator.validate_placement(board, player, target, TileDefinition.new(), catalog).is_valid)
+	assert_null(board.get_tile(target))
+	assert_eq(player.placement_allowance, 1)
+
+
 func test_valid_placement_in_each_direction() -> void:
 	for offset: Vector2i in [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.UP, Vector2i.DOWN]:
 		var match_engine := MatchController.new()

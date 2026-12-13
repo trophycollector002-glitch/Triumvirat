@@ -21,12 +21,15 @@ func _ready() -> void:
 	_match.state_changed.connect(_queue_refresh)
 	_board.construction_selection_changed.connect(_queue_refresh)
 	_board.placement_result.connect(_construction.show_placement_result)
+	_board.board_reset.connect(_on_board_reset)
+	_construction.catalog_entry_requested.connect(_on_catalog_entry_requested)
 	_construction.selection_requested.connect(_on_selection_requested)
 	_construction.end_turn_requested.connect(_on_end_turn_requested)
 	_construction.quit_requested.connect(_on_quit_requested)
 	_victory.restart_requested.connect(_match.restart_match)
 	_victory.quit_requested.connect(_on_quit_requested)
-	_construction.show_building(_match.get_tile_definition(TileCatalog.HOUSE_ID))
+	_construction.show_catalog(_match.get_all_tile_definitions())
+	_construction.show_building(TileCatalog.HOUSE_ID)
 	_match.initialize_match(MatchConfig.new())
 
 
@@ -53,6 +56,26 @@ func _on_selection_requested(building_id: StringName) -> void:
 
 func _on_end_turn_requested() -> void:
 	_match.end_turn(_displayed_turn_id)
+
+
+func _on_catalog_entry_requested(building_id: StringName) -> void:
+	if _displayed_turn_id != _match.get_turn_id() or _match.get_state() != MatchController.State.PLAYER_TURN:
+		_construction.show_building(_construction.get_building_id())
+		return
+	if building_id == _construction.get_building_id():
+		return
+	if _board.is_constructing() and not _board.select_building(building_id):
+		_construction.show_building(_construction.get_building_id())
+		return
+	_construction.show_building(building_id)
+	_construction.clear_feedback()
+	_queue_refresh()
+
+
+func _on_board_reset(_house_center: Vector2) -> void:
+	_construction.show_building(TileCatalog.HOUSE_ID)
+	_construction.clear_feedback()
+	_queue_refresh()
 
 
 func quit_game() -> void:

@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Playable Four-Tile Connectivity (I02-P04)**:
+  - The production construction panel shows all four catalog entries. Switching entries updates the active preview and eligibility without consuming placement allowance.
+  - The hovered candidate shows a four-pixel red segment on each incompatible contacting edge reported by the engine.
+  - Removed the unused adjacency-only validation fallback and added production input tests for road building, economic victory and restart.
 - **Production Road Tiles (I02-P03)**:
   - Integrated the three owner-supplied road assets with centered 32-pixel contacts, shared seam material and the approved grassland substrate.
   - Added reproducible asset preparation, road composition previews, and a Godot test for texture loading, opacity and cardinal contact pixels.

@@ -56,24 +56,3 @@ static func validate_placement(
 		and result.mismatched_directions.is_empty()
 
 	return result
-
-
-static func can_place(
-	board: BoardState,
-	player: PlayerState,
-	coords: Vector2i,
-	definition: TileDefinition = null,
-	catalog: TileCatalog = null
-) -> bool:
-	if definition != null and catalog != null:
-		return validate_placement(board, player, coords, definition, catalog).is_valid
-
-	if player.placement_allowance <= 0 or not board.is_within_bounds(coords):
-		return false
-	if board.is_cell_occupied(coords):
-		return false
-	for neighbor: Vector2i in board.get_orthogonal_neighbors(coords):
-		var tile: TileInstance = board.get_tile(neighbor)
-		if tile != null and tile.owner_id == player.id:
-			return true
-	return false

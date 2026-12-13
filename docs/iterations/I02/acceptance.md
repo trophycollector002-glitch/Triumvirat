@@ -51,28 +51,32 @@ This document establishes the authoritative, measurable acceptance criteria for 
 
 ## 3. User Interface & Visual Feedback Criteria
 
+I02-P04 checks combine production-scene input tests and Windows desktop inspection at 1920 × 1080. The west mismatch was measured at four logical pixels. The standalone executable also rendered two simultaneous red segments on a single candidate and confirmed restart and quit. The board test verifies multiple segments, matching and empty edges, and refresh after moving the camera with a stationary pointer. The integrated scenario rejects Straight Road at (1, 5), builds Curve → Straight Road → Road End → House at (1–4, 5), then reaches 20 gold in Round 12 and restarts.
+
 ### 3.1 Catalog Selection
-- [ ] **AC-UI-05 (Multiple Selectable Tiles)**: The construction panel displays all four tile definitions. Players can select any of the four definitions to enter placement mode.
-- [ ] **AC-UI-06 (Cancellation Ergonomics)**: Pressing `Escape` or right-clicking cancels the active tile selection without placing or consuming allowance.
+- [x] **AC-UI-05 (Multiple Selectable Tiles)**: The construction panel displays all four tile definitions. Players can select any of the four definitions to enter placement mode.
+- [x] **AC-UI-06 (Cancellation Ergonomics)**: Pressing `Escape` or right-clicking cancels the active tile selection without placing or consuming allowance.
 
 ### 3.2 Incompatible Edge Visual Feedback
-- [ ] **AC-FEED-01 (Valid Placement Highlighting)**: When a selected tile is hovered over a cell where all placement conditions (including all edge matches) pass, the cell displays positive green feedback.
-- [ ] **AC-FEED-02 (Incompatible Edge Highlighting)**: When a selected tile is hovered over a cell that contacts one or more incompatible occupied neighbors:
+- [x] **AC-FEED-01 (Valid Placement Highlighting)**: When a selected tile is hovered over a cell where all placement conditions (including all edge matches) pass, the cell displays positive green feedback.
+- [x] **AC-FEED-02 (Incompatible Edge Highlighting)**: When a selected tile is hovered over a cell that contacts one or more incompatible occupied neighbors:
   - The cell display indicates rejection.
   - Every contacting boundary with an edge mismatch is highlighted with a prominent red indicator line along that specific edge.
-- [ ] **AC-FEED-03 (No False Mismatch Highlights)**: Empty adjacent edges and matching contacting edges are **not** highlighted in red.
-- [ ] **AC-FEED-04 (Authoritative Diagnostics)**: The visual highlight consumes `PlacementDiagnostics.mismatched_directions` produced by `PlacementValidator`.
+- [x] **AC-FEED-03 (No False Mismatch Highlights)**: Empty adjacent edges and matching contacting edges are **not** highlighted in red.
+- [x] **AC-FEED-04 (Authoritative Diagnostics)**: The visual highlight consumes `PlacementDiagnostics.mismatched_directions` produced by `PlacementValidator`.
 
 ### 3.3 Visual Continuity & Artwork
-- [x] **AC-ART-04 (Road Visual Continuity)**: When two compatible road edges connect across adjacent cells, the road graphics visually connect without misalignment, gaps, or offset steps, adhering to the 32px centered artwork contract (pixels 48 through 79 inclusive, representing the geometric interval [48, 80)). Verified in I02-P03 on the native and 50% compositions, on 300% seam crops and in the Godot asset review. Product Owner artistic approval is pending.
+- [x] **AC-ART-04 (Road Visual Continuity)**: When two compatible road edges connect across adjacent cells, the road graphics visually connect without misalignment, gaps, or offset steps, adhering to the 32px centered artwork contract (pixels 48 through 79 inclusive, representing the geometric interval [48, 80)). Verified in I02-P03 on the native and 50% compositions, on 300% seam crops and in the Godot asset review. The tiles were technically reviewed and accepted for integration before I02-P04. Formal owner playtest approval is pending.
 - [x] **AC-ART-05 (Technical Asset Compliance)**: All three road assets (`straight_road.png`, `road_curve.png`, `road_end.png`) are fully opaque 128 × 128 PNG RGBA and pass `validate_assets.py --profile tile`. The Godot regression verifies the definition paths, loading, opacity, exact contact pixels, and matching Straight Road seam material across all five active edges.
 
 ---
 
 ## 4. Pipeline & Executable Delivery Criteria
 
+I02-P04 passed all seven validation stages with 55 GDScript tests (1,499 assertions) and 12 Python tests. The embedded pack was independently opened to verify all four production textures and the declared version. The canonical manifest identifies the `develop` baseline `863eb9c6ba800405aa9f8989ea9b92a106e24b78` and the dirty working tree for this internal candidate.
+
 - [x] **AC-PIPE-07 (Unified Automated Validation)**: `tools/validation/validate.ps1 -RequireAll` passes cleanly with exit code 0.
-- [ ] **AC-PIPE-08 (Windows Playtest Executable v0.2.0)**: `tools/build/build_windows.ps1` produces a functional standalone executable at `build/windows/Triumvirat.exe` with verified provenance manifest recording version `0.2.0`.
+- [x] **AC-PIPE-08 (Windows Playtest Executable v0.2.0)**: `tools/build/build_windows.ps1` produces a functional standalone executable at `build/windows/Triumvirat.exe` with verified provenance manifest recording version `0.2.0`.
 - [ ] **AC-PIPE-09 (Product Owner Playtest Approval)**: The Product Owner tests four-edge connectivity, road placement, edge mismatch feedback, and victory in the standalone executable.
 
 ---

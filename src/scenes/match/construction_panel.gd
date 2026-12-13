@@ -2,11 +2,15 @@ class_name ConstructionPanel
 extends PanelContainer
 
 signal selection_requested(building_id: StringName)
+signal catalog_entry_requested(building_id: StringName)
 signal end_turn_requested
 signal quit_requested
 
 var _building_id: StringName
+var _definitions: Dictionary[StringName, TileDefinition] = {}
+var _catalog_buttons: Dictionary[StringName, Button] = {}
 
+@onready var _catalog_list: VBoxContainer = %Catalog
 @onready var _portrait: TextureRect = %Portrait
 @onready var _building_name: Label = %BuildingName
 @onready var _production: Label = %Production
@@ -23,11 +27,37 @@ func _ready() -> void:
 	_quit_button.pressed.connect(func() -> void: quit_requested.emit())
 
 
-func show_building(definition: TileDefinition) -> void:
-	_building_id = definition.id
-	_portrait.texture = load(definition.texture_path) as Texture2D
+func show_catalog(definitions: Array[TileDefinition]) -> void:
+	var group := ButtonGroup.new()
+	for definition: TileDefinition in definitions:
+		var id: StringName = definition.id
+		var button := Button.new()
+		button.text = "%s\n%s" % [definition.display_name, _production_text(definition)]
+		button.icon = load(definition.texture_path) as Texture2D
+		button.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.custom_minimum_size.y = 56
+		button.add_theme_constant_override(&"icon_max_width", 48)
+		button.add_theme_constant_override(&"h_separation", 12)
+		button.add_theme_font_size_override(&"font_size", 17)
+		button.toggle_mode = true
+		button.button_group = group
+		button.pressed.connect(func() -> void: catalog_entry_requested.emit(id))
+		_catalog_list.add_child(button)
+		_definitions[id] = definition
+		_catalog_buttons[id] = button
+
+
+func show_building(id: StringName) -> void:
+	if _building_id != id and _catalog_buttons.has(_building_id):
+		_catalog_buttons[_building_id].set_pressed_no_signal(false)
+	_building_id = id
+	var definition: TileDefinition = _definitions[id]
+	var button: Button = _catalog_buttons[id]
+	button.set_pressed_no_signal(true)
+	_portrait.texture = button.icon
 	_building_name.text = definition.display_name
-	_production.text = "Production  +%d or / tour" % definition.base_gold_production
+	_production.text = _production_text(definition)
 	_cost.text = "Coût  Gratuit" if definition.placement_cost == 0 else "Coût  %d or" % definition.placement_cost
 
 
@@ -36,6 +66,8 @@ func get_building_id() -> StringName:
 
 
 func show_turn(playing: bool, selected: bool, available: bool) -> void:
+	for button: Button in _catalog_buttons.values():
+		button.disabled = not playing
 	_selection.disabled = not available
 	_selection.set_pressed_no_signal(selected)
 	_selection.text = "Annuler la construction" if selected else "Construire"
@@ -43,12 +75,18 @@ func show_turn(playing: bool, selected: bool, available: bool) -> void:
 
 
 func show_placement_result(_cell: Vector2i, accepted: bool) -> void:
-	_feedback.text = "Maison construite." if accepted else "Placement impossible sur cette case."
+	_feedback.text = "Tuile placée." if accepted else "Placement impossible sur cette case."
 	_feedback.modulate = Color("#d9cbaa") if accepted else Color("#ffb59c")
 
 
 func clear_feedback() -> void:
 	_feedback.text = ""
+
+
+static func _production_text(definition: TileDefinition) -> String:
+	if definition.base_gold_production == 0:
+		return "Aucune production"
+	return "Production  +%d or / tour" % definition.base_gold_production
 
 
 func is_end_turn_double_click(event: InputEvent) -> bool:

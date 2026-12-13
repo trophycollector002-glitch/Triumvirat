@@ -12,6 +12,8 @@ const _GROUND: Texture2D = preload("res://assets/tiles/ground.png")
 const _VALID := Color("#b7ed83")
 const _INVALID := Color("#ff847e")
 const _INK := Color("#151921")
+const _MISMATCH := Color("#e84a4a")
+const _MISMATCH_WIDTH: float = 4.0
 
 var _match: MatchController
 var _player_one_house: TileInstance
@@ -22,6 +24,7 @@ var _selected_player_id: int = 0
 var _selected_turn_id: int = 0
 var _eligible: Dictionary[Vector2i, bool] = {}
 var _preview_cell: Vector2i = NO_CELL
+var _preview_diagnostics: PlacementDiagnostics
 
 
 func bind_match(match_engine: MatchController) -> void:
@@ -53,10 +56,11 @@ func can_select_building(definition_id: StringName) -> bool:
 func select_building(definition_id: StringName) -> bool:
 	if not can_select_building(definition_id):
 		return false
+	if not is_constructing():
+		_preview_cell = NO_CELL
 	_selected_id = definition_id
 	_selected_player_id = _match.get_active_player_id()
 	_selected_turn_id = _match.get_turn_id()
-	_preview_cell = NO_CELL
 	_refresh_eligibility()
 	construction_selection_changed.emit()
 	return true
@@ -68,6 +72,7 @@ func cancel_construction() -> void:
 	_selected_id = &""
 	_eligible.clear()
 	_preview_cell = NO_CELL
+	_preview_diagnostics = null
 	queue_redraw()
 	construction_selection_changed.emit()
 
@@ -94,6 +99,7 @@ func update_preview(viewport_position: Vector2) -> void:
 	var cell: Vector2i = pick_cell(viewport_position) if is_constructing() else NO_CELL
 	if cell != _preview_cell:
 		_preview_cell = cell
+		_refresh_preview_diagnostics()
 		queue_redraw()
 
 
@@ -145,7 +151,15 @@ func _refresh_eligibility() -> void:
 			var cell := Vector2i(x, y)
 			if _match.can_place_tile(_selected_player_id, _selected_turn_id, cell, _selected_id):
 				_eligible[cell] = true
+	_refresh_preview_diagnostics()
 	queue_redraw()
+
+
+func _refresh_preview_diagnostics() -> void:
+	_preview_diagnostics = null
+	if is_constructing() and _preview_cell != NO_CELL:
+		_preview_diagnostics = _match.get_placement_diagnostics(
+			_selected_player_id, _selected_turn_id, _preview_cell, _selected_id)
 
 
 func _get_texture(definition_id: StringName) -> Texture2D:
@@ -177,6 +191,8 @@ func _draw() -> void:
 	if is_constructing():
 		_draw_construction()
 	_draw_ownership()
+	for segment: Rect2 in _get_mismatch_segments():
+		draw_rect(segment, _MISMATCH)
 
 
 func _draw_construction() -> void:
@@ -184,16 +200,34 @@ func _draw_construction() -> void:
 		var rect := _cell_rect(cell).grow(-5.0)
 		draw_rect(rect, Color(_VALID, 0.15))
 		draw_rect(rect, _VALID, false, 2.0)
-	if _preview_cell == NO_CELL:
+	if _preview_diagnostics == null:
 		return
 	var rect := _cell_rect(_preview_cell)
-	var valid: bool = _eligible.has(_preview_cell)
+	var valid: bool = _preview_diagnostics.is_valid
 	var feedback: Color = _VALID if valid else _INVALID
 	draw_texture(_get_texture(_selected_id), rect.position, Color(1.0, 1.0, 1.0, 0.55))
 	draw_rect(rect.grow(-6.0), _INK, false, 6.0)
 	draw_rect(rect.grow(-6.0), feedback, false, 3.0)
 	var marker := Rect2(rect.position + Vector2(102, 9), Vector2(17, 17))
 	_draw_marker(marker, "+" if valid else "×", feedback)
+
+
+func _get_mismatch_segments() -> Array[Rect2]:
+	var segments: Array[Rect2] = []
+	if not is_constructing() or _preview_diagnostics == null:
+		return segments
+	var cell := _cell_rect(_preview_cell)
+	for direction: int in _preview_diagnostics.mismatched_directions:
+		match direction:
+			TileDefinition.Direction.NORTH:
+				segments.append(Rect2(cell.position, Vector2(CELL_SIZE, _MISMATCH_WIDTH)))
+			TileDefinition.Direction.EAST:
+				segments.append(Rect2(cell.end.x - _MISMATCH_WIDTH, cell.position.y, _MISMATCH_WIDTH, CELL_SIZE))
+			TileDefinition.Direction.SOUTH:
+				segments.append(Rect2(cell.position.x, cell.end.y - _MISMATCH_WIDTH, CELL_SIZE, _MISMATCH_WIDTH))
+			TileDefinition.Direction.WEST:
+				segments.append(Rect2(cell.position, Vector2(_MISMATCH_WIDTH, CELL_SIZE)))
+	return segments
 
 
 func _draw_ownership() -> void:

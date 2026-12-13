@@ -10,8 +10,8 @@ This backlog tracks the foundational gameplay tasks required to deliver the seco
 | :--- | :--- | :--- | :--- |
 | **`I02-P01`** | Tile connectivity specifications and target design consolidation | **Reviewed & Approved** | [prompts/I02-P01.md](prompts/I02-P01.md) |
 | **`I02-P02`** | Core edge compatibility model and 4-tile catalog | **Technically Reviewed & CI Verified** | [prompts/I02-P02.md](prompts/I02-P02.md) |
-| **`I02-P03`** | Three production road pixel-art assets | **Implemented (Owner Visual Review Pending)** | [prompts/I02-P03.md](prompts/I02-P03.md) |
-| **`I02-P04`** | Playable interface integration & incompatible edge feedback | Planned | — |
+| **`I02-P03`** | Three production road pixel-art assets | **Technically Reviewed & CI Verified** | [prompts/I02-P03.md](prompts/I02-P03.md) |
+| **`I02-P04`** | Playable interface integration & incompatible edge feedback | **Implemented** | [prompts/I02-P04.md](prompts/I02-P04.md) |
 | **`I02-VAL01`** | End-to-end regression validation and playtest delivery | Planned | — |
 | **`I02-REL01`** | Milestone closure and repository versioning (`v0.2.0`) | Planned | — |
 
@@ -49,19 +49,19 @@ This backlog tracks the foundational gameplay tasks required to deliver the seco
   - Create visual board preview compositions demonstrating road network continuity across multiple cells via `tools/assets/create_board_preview.py`.
   - Create/update asset review scene (`src/scenes/review/asset_review.tscn`).
 - **Deliverables**: Three validated production road assets, previews in `build/previews/i02-p03/`, and asset tests.
-- **Status**: Implemented and visually inspected. Product Owner artistic approval is pending.
+- **Status**: Technically reviewed and [remote CI verified (#49114558256)](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49114558256). All three tiles are accepted for integration. The Road End campsite is decorative. Formal owner playtest approval is pending.
 
 ### I02-P04: Playable Interface Integration & Incompatible Edge Feedback
 - **Scope**:
-  - Remove the obsolete adjacency-only fallback in `PlacementValidator.can_place()` when the definition or catalog is omitted. Preserve one authoritative connectivity validation path. This I02-P02 review observation is non-blocking for I02-P03.
+  - Removed the unused `PlacementValidator.can_place()` adjacency-only fallback. The structured validator rejects missing or invalid definitions and a missing catalog.
   - Update `ConstructionPanel` to display and allow selecting among all four catalog definitions.
   - Update `BoardView` placement hover preview to render red boundary line highlights along contacting mismatched edges based on `PlacementDiagnostics.mismatched_directions`.
   - Ensure empty neighbors and non-contacting edges are not highlighted.
   - Preserve click isolation, double-click protection, and cancellation via Escape or Right-Click.
   - Verify complete match flow in production scene (`src/scenes/main/main.tscn`).
   - Deliver updated canonical standalone Windows executable at `build/windows/Triumvirat.exe` (per D022 operational convention for player-visible increments).
-- **Deliverables**: Updated GUI, visual feedback, integration tests, and Windows playtest executable.
-- **Status**: Planned.
+- **Deliverables**: Updated GUI, visual feedback, integration tests, and Windows `0.2.0` playtest candidate.
+- **Status**: Implemented. Product Owner playtest pending.
 
 ### I02-VAL01: End-to-End Regression Validation and Playtest Delivery
 - **Scope**:

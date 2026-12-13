@@ -217,3 +217,64 @@ func test_selection_clears_on_cancel_turn_restart_and_victory() -> void:
 func _point_for_cell(cell: Vector2i) -> Vector2:
 	var center := (Vector2(cell) + Vector2(0.5, 0.5)) * BoardView.CELL_SIZE
 	return _board.get_global_transform_with_canvas() * center
+
+
+func test_mismatch_segments_follow_hover_and_clear_on_context_changes() -> void:
+	assert_true(_match.initialize_match(MatchConfig.new()))
+	await _tree.process_frame
+	var cell := Vector2i(1, 5)
+	var origin := Vector2(cell * BoardView.CELL_SIZE)
+	var pointer: Vector2 = _point_for_cell(cell)
+	assert_true(_board.select_building(&"straight_road"))
+	_board.update_preview(pointer)
+	assert_false(_board._preview_diagnostics.is_valid)
+	assert_eq(_board._get_mismatch_segments(), [Rect2(origin, Vector2(4, 128))])
+	assert_false(_board.confirm_placement(pointer))
+	assert_true(_board.select_building(&"road_curve"))
+	assert_eq(_board._preview_cell, cell)
+	assert_true(_board._preview_diagnostics.is_valid)
+	assert_true(_board._get_mismatch_segments().is_empty())
+
+	# Stage several neighboring placements to isolate all four screen directions.
+	assert_true(_match._board.place_tile(TileInstance.new(&"house", 2, Vector2i(2, 5))))
+	assert_true(_board.select_building(&"straight_road"))
+	assert_eq(_board._get_mismatch_segments(), [
+		Rect2(origin + Vector2(124, 0), Vector2(4, 128)), Rect2(origin, Vector2(4, 128)),
+	])
+	assert_true(_match._board.place_tile(TileInstance.new(&"road_curve", 1, Vector2i(1, 4))))
+	assert_true(_match._board.place_tile(TileInstance.new(&"house", 1, Vector2i(1, 6))))
+	assert_true(_board.select_building(&"road_curve"))
+	assert_eq(_board._get_mismatch_segments(), [
+		Rect2(origin, Vector2(128, 4)),
+		Rect2(origin + Vector2(124, 0), Vector2(4, 128)),
+		Rect2(origin + Vector2(0, 124), Vector2(128, 4)),
+	])
+	_camera.scroll_at(Vector2(639, 240), 128.0 / 600.0)
+	_board.update_preview(pointer)
+	assert_eq(_board._preview_cell, Vector2i(2, 5))
+	assert_true(_board._get_mismatch_segments().is_empty())
+	_board.update_preview(Vector2(-1, -1))
+	assert_eq(_board._preview_cell, BoardView.NO_CELL)
+	assert_null(_board._preview_diagnostics)
+
+	pointer = _point_for_cell(cell)
+	_board.update_preview(pointer)
+	assert_false(_board._get_mismatch_segments().is_empty())
+	_board.cancel_construction()
+	assert_true(_board._get_mismatch_segments().is_empty())
+	assert_true(_board.select_building(&"road_curve"))
+	_board.update_preview(pointer)
+	assert_true(_match.end_turn(_match.get_turn_id()))
+	assert_true(_board._get_mismatch_segments().is_empty())
+	await _tree.process_frame
+	assert_eq(_board._preview_cell, BoardView.NO_CELL)
+
+
+func test_territory_only_rejection_has_no_mismatch_segments() -> void:
+	assert_true(_match.initialize_match(MatchConfig.new()))
+	await _tree.process_frame
+	assert_true(_board.select_building(&"straight_road"))
+	_board.update_preview(_point_for_cell(Vector2i(3, 5)))
+	assert_false(_board._preview_diagnostics.is_valid)
+	assert_false(_board._preview_diagnostics.has_friendly_neighbor)
+	assert_true(_board._get_mismatch_segments().is_empty())

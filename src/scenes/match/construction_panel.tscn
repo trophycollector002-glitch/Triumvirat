@@ -50,6 +50,11 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 25
 text = "Construction"
 
+[node name="Catalog" type="VBoxContainer" parent="Sidebar"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 4
+
 [node name="Card" type="PanelContainer" parent="Sidebar"]
 layout_mode = 2
 theme_override_styles/panel = SubResource("BuildingCard")
@@ -66,7 +71,7 @@ mouse_filter = 2
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
-custom_minimum_size = Vector2(128, 128)
+custom_minimum_size = Vector2(96, 96)
 texture_filter = 1
 expand_mode = 1
 stretch_mode = 5
@@ -101,7 +106,7 @@ text = "Construire"
 [node name="Help" type="Label" parent="Sidebar"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
-text = "Placez la maison sur une case surlignée. Clic droit ou Échap pour annuler."
+text = "Placez la tuile sur une case surlignée. Clic droit ou Échap pour annuler."
 theme_type_variation = &"LabelMuted"
 autowrap_mode = 3
 
