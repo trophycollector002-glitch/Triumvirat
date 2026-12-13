@@ -9,7 +9,7 @@ This backlog tracks the foundational gameplay tasks required to deliver the thir
 | Identifier | Description | Status | Reference |
 | :--- | :--- | :--- | :--- |
 | **`I03-P01`** | Standard tile acquisition & personal reserve specifications | **Implemented** | [prompts/I03-P01.md](prompts/I03-P01.md) |
-| **`I03-P02`** | Acquisition & reserve domain engine | **Implemented** | [prompts/I03-P02.md](prompts/I03-P02.md) |
+| **`I03-P02`** | Acquisition & reserve domain engine | **Reviewed with corrections integrated** | [prompts/I03-P02.md](prompts/I03-P02.md) |
 | **`I03-P03`** | Acquisition & replacement interfaces (with i18n foundation) | Planned | — |
 | **`I03-P04`** | Reserve interface & playable integration | Planned | — |
 | **`I03-REL01`** | Iteration validation, closure and v0.3.0 release versioning | Planned | — |
@@ -39,7 +39,7 @@ This backlog tracks the foundational gameplay tasks required to deliver the thir
   - Integrate reserve placement into `MatchController`: `can_place_from_reserve`, `get_placement_diagnostics_from_reserve`, and `try_place_from_reserve` (atomic board placement, reserve removal, and allowance decrement).
   - Add comprehensive headless GDScript unit test suite covering proposal sampling, anti-blocking scenarios, reserve capacity, replacement, placement, and stale-turn protections.
 - **Deliverables**: Core domain implementation and headless tests.
-- **Status**: Planned.
+- **Status**: Reviewed and conditionally approved at baseline `8dca2943` ([successful CI run 49127498453](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49127498453)). I03-P03 integrated the reserve revision and authorized diagnostics corrections.
 
 ### I03-P03: Acquisition & Replacement Interfaces (with i18n Foundation)
 - **Scope**:
@@ -50,7 +50,7 @@ This backlog tracks the foundational gameplay tasks required to deliver the thir
   - Implement modal input isolation blocking underlying board and HUD clicks.
   - Add component-level integration tests verifying modal flows, compatibility badges, replacement, and localization.
 - **Deliverables**: Acquisition and replacement UI scenes, translation files, and UI tests.
-- **Status**: Planned.
+- **Status**: Implemented and locally verified. Acquisition and replacement are integrated into `MatchScreen`. The previous standalone v0.2.0 is the canonical playable executable.
 
 ### I03-P04: Reserve Interface & Playable Integration
 - **Scope**:
@@ -58,7 +58,6 @@ This backlog tracks the foundational gameplay tasks required to deliver the thir
   - Display selected reserve slot details (enlarged illustration, stats, edge layout).
   - Implement direct placement activation upon clicking an occupied reserve slot (when allowance > 0).
   - Remove the redundant `Construire` toggle button.
-  - Wire acquisition and replacement modals into `MatchScreen`.
   - Ensure remaining reserve slots remain selectable for consultation when allowance is 0.
   - Verify complete match flow from initial acquisition through victory, restart, and quit in the production scene.
   - Rebuild and promote the canonical standalone Windows executable (`build/windows/Triumvirat.exe`) with version `0.3.0`.

@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=12 format=3]
+[gd_resource type="Theme" load_steps=14 format=3]
 
 [sub_resource type="StyleBoxFlat" id="Normal"]
 content_margin_left = 0.0
@@ -187,8 +187,44 @@ corner_radius_top_right = 3
 corner_radius_bottom_left = 3
 corner_radius_bottom_right = 3
 
+[sub_resource type="StyleBoxFlat" id="DecisionSurface"]
+content_margin_left = 30.0
+content_margin_top = 24.0
+content_margin_right = 30.0
+content_margin_bottom = 24.0
+bg_color = Color(0.1451, 0.1255, 0.1059, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.8353, 0.6784, 0.4627, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_left = 8
+corner_radius_bottom_right = 8
+
+[sub_resource type="StyleBoxFlat" id="TileOffer"]
+content_margin_left = 18.0
+content_margin_top = 16.0
+content_margin_right = 18.0
+content_margin_bottom = 16.0
+bg_color = Color(0.2039, 0.1725, 0.1412, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.4549, 0.3843, 0.2902, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_left = 6
+corner_radius_bottom_right = 6
+
 [resource]
 default_font_size = 20
+DecisionSurface/base_type = &"PanelContainer"
+DecisionSurface/styles/panel = SubResource("DecisionSurface")
+TileOffer/base_type = &"PanelContainer"
+TileOffer/styles/panel = SubResource("TileOffer")
 Label/colors/font_color = Color(0.9647, 0.9176, 0.8431, 1)
 LabelMuted/base_type = &"Label"
 LabelMuted/colors/font_color = Color(0.7647, 0.7020, 0.6157, 1)

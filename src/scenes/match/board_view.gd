@@ -22,6 +22,7 @@ var _textures: Dictionary[StringName, Texture2D] = {}
 var _selected_id: StringName
 var _selected_player_id: int = 0
 var _selected_turn_id: int = 0
+var _selected_reserve_revision: int = -1
 var _eligible: Dictionary[Vector2i, bool] = {}
 var _preview_cell: Vector2i = NO_CELL
 var _preview_diagnostics: PlacementDiagnostics
@@ -48,7 +49,9 @@ func get_board_pixel_size() -> Vector2i:
 func can_select_building(definition_id: StringName) -> bool:
 	return (
 		_match != null and _match.get_state() == MatchController.State.PLAYER_TURN
+		and _match.get_turn_phase() == MatchController.TurnPhase.ACTIONS
 		and _match.get_player(_match.get_active_player_id()).placement_allowance > 0
+		and definition_id in _match.get_player_reserve(_match.get_active_player_id())
 		and _get_texture(definition_id) != null
 	)
 
@@ -61,6 +64,7 @@ func select_building(definition_id: StringName) -> bool:
 	_selected_id = definition_id
 	_selected_player_id = _match.get_active_player_id()
 	_selected_turn_id = _match.get_turn_id()
+	_selected_reserve_revision = _match.get_reserve_revision(_selected_player_id)
 	_refresh_eligibility()
 	construction_selection_changed.emit()
 	return true
@@ -81,6 +85,8 @@ func is_constructing() -> bool:
 	return (
 		_selected_id != &"" and _match != null
 		and _selected_turn_id == _match.get_turn_id()
+		and _selected_reserve_revision == _match.get_reserve_revision(_selected_player_id)
+		and _match.get_turn_phase() == MatchController.TurnPhase.ACTIONS
 		and _match.get_state() == MatchController.State.PLAYER_TURN
 	)
 
@@ -110,7 +116,8 @@ func confirm_placement(viewport_position: Vector2) -> bool:
 	if cell == NO_CELL:
 		return false
 	update_preview(viewport_position)
-	var accepted: bool = _match.try_place_tile(_selected_player_id, _selected_turn_id, cell, _selected_id)
+	var accepted: bool = _match.try_place_tile(_selected_player_id, _selected_turn_id, cell, _selected_id,
+		_selected_reserve_revision)
 	if accepted:
 		cancel_construction()
 	placement_result.emit(cell, accepted)

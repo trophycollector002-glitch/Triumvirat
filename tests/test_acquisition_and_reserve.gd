@@ -23,9 +23,9 @@ func test_initial_state_and_turn_lifecycle() -> void:
 
 	# Premature placement and end-turn rejected during ACQUISITION phase
 	assert_false(match_engine.end_turn(turn_id), "Cannot end turn during acquisition phase")
-	assert_false(match_engine.can_place_from_reserve(1, turn_id, Vector2i(1, 5), 0),
+	assert_false(match_engine.can_place_from_reserve(1, turn_id, Vector2i(1, 5), 0, match_engine.get_reserve_revision(1)),
 		"Cannot place tile during acquisition phase")
-	assert_false(match_engine.try_place_from_reserve(1, turn_id, Vector2i(1, 5), 0))
+	assert_false(match_engine.try_place_from_reserve(1, turn_id, Vector2i(1, 5), 0, match_engine.get_reserve_revision(1)))
 
 	# 3 distinct proposals available
 	var proposals: Array[StringName] = match_engine.get_acquisition_proposals()
@@ -181,16 +181,17 @@ func test_placement_from_reserve_and_compaction_safety() -> void:
 	assert_true(match_engine.resolve_acquisition_skip(1, turn_id))
 	assert_eq(match_engine.get_turn_phase(), MatchController.TurnPhase.ACTIONS)
 
+	var revision: int = match_engine.get_reserve_revision(1)
 	# Slot 0 is road_curve (West is Grass). Can place at (1, 5) East of starting House.
-	assert_true(match_engine.can_place_from_reserve(1, turn_id, Vector2i(1, 5), 0, &"road_curve"))
+	assert_true(match_engine.can_place_from_reserve(1, turn_id, Vector2i(1, 5), 0, revision, &"road_curve"))
 
 	# Stale definition safety: if caller expects "house" at slot 0, must be rejected
-	assert_false(match_engine.can_place_from_reserve(1, turn_id, Vector2i(1, 5), 0, &"house"),
+	assert_false(match_engine.can_place_from_reserve(1, turn_id, Vector2i(1, 5), 0, revision, &"house"),
 		"Stale selection expecting wrong definition must be rejected")
-	assert_false(match_engine.try_place_from_reserve(1, turn_id, Vector2i(1, 5), 0, &"house"))
+	assert_false(match_engine.try_place_from_reserve(1, turn_id, Vector2i(1, 5), 0, revision, &"house"))
 
 	# Execute successful placement from slot 0
-	assert_true(match_engine.try_place_from_reserve(1, turn_id, Vector2i(1, 5), 0, &"road_curve"))
+	assert_true(match_engine.try_place_from_reserve(1, turn_id, Vector2i(1, 5), 0, revision, &"road_curve"))
 	assert_eq(match_engine.get_tile(Vector2i(1, 5)).definition_id, &"road_curve")
 	assert_eq(p1.placement_allowance, 0)
 
@@ -198,10 +199,11 @@ func test_placement_from_reserve_and_compaction_safety() -> void:
 	assert_eq(p1.reserve, [&"house", &"straight_road"])
 
 	# Re-attempting placement from old slot 0 with expected "road_curve" fails (now contains house)
-	assert_false(match_engine.try_place_from_reserve(1, turn_id, Vector2i(2, 5), 0, &"road_curve"))
+	assert_false(match_engine.try_place_from_reserve(1, turn_id, Vector2i(2, 5), 0, revision, &"road_curve"))
 
-	# Allowance is 0, so further placement is rejected
-	assert_false(match_engine.can_place_from_reserve(1, turn_id, Vector2i(2, 5), 0, &"house"))
+	# A fresh selection also fails because the allowance was consumed.
+	revision = match_engine.get_reserve_revision(1)
+	assert_false(match_engine.can_place_from_reserve(1, turn_id, Vector2i(2, 5), 0, revision, &"house"))
 
 	# But reserve consultation is permitted (returns detached view of reserve)
 	var remaining: Array[StringName] = match_engine.get_player_reserve(1)
@@ -363,33 +365,71 @@ func test_reserve_edge_cases_and_multiple_placement_allowances() -> void:
 	assert_true(match_engine.initialize_match(config))
 	var turn_id: int = match_engine.get_turn_id()
 	var p1: PlayerState = match_engine._players[1]
+	for id: StringName in [&"house", &"house", &"road_curve"]:
+		assert_true(p1.add_to_reserve(id, match_engine.get_reserve_capacity()))
+	var revision: int = match_engine.get_player(1).reserve_revision
 
-	# Reserve can hold multiple identical definitions
-	p1.reserve = [&"house", &"house", &"house"]
-	assert_eq(p1.get_reserve_count(), 3)
-
-	# Transition to ACTIONS phase
 	assert_true(match_engine.resolve_acquisition_skip(1, turn_id))
+	assert_eq(match_engine.get_reserve_revision(1), revision)
+	assert_true(match_engine.try_place_from_reserve(1, turn_id, Vector2i(1, 5), 0, revision, &"house"))
+	assert_eq(p1.placement_allowance, 1)
+	assert_eq(p1.reserve, [&"house", &"road_curve"])
+	assert_eq(match_engine.get_reserve_revision(1), revision + 1)
+	assert_eq(match_engine.get_reserve_revision(2), 0)
 
-	# First placement from slot 0
-	assert_true(match_engine.try_place_from_reserve(1, turn_id, Vector2i(1, 5), 0, &"house"))
+	var target := Vector2i(2, 5)
+	var stale: PlacementDiagnostics = match_engine.get_placement_diagnostics_from_reserve(
+		1, turn_id, target, 0, revision, &"house")
+	assert_false(stale.is_valid)
+	assert_false(stale.is_reserve_revision_valid)
+	assert_true(stale.is_definition_valid, "The identical definition must still be rejected")
+	assert_false(match_engine.can_place_from_reserve(1, turn_id, target, 0, revision))
+	assert_false(match_engine.try_place_from_reserve(1, turn_id, target, 0, revision))
+	assert_false(match_engine.try_place_tile(1, turn_id, target, &"house", revision))
+	assert_null(match_engine.get_tile(target))
 	assert_eq(p1.placement_allowance, 1)
 	assert_eq(p1.get_reserve_count(), 2)
 
-	# Second placement from slot 0 (was shifted)
-	assert_true(match_engine.try_place_from_reserve(1, turn_id, Vector2i(2, 5), 0, &"house"))
+	var fresh_revision: int = match_engine.get_reserve_revision(1)
+	assert_true(match_engine.try_place_from_reserve(1, turn_id, target, 0, fresh_revision, &"house"))
 	assert_eq(p1.placement_allowance, 0)
-	assert_eq(p1.get_reserve_count(), 1)
+	assert_eq(p1.reserve, [&"road_curve"])
+	assert_false(match_engine.try_place_from_reserve(
+		1, turn_id, Vector2i(3, 5), 0, match_engine.get_reserve_revision(1)))
 
-	# Third placement rejected due to exhausted allowance
-	assert_false(match_engine.try_place_from_reserve(1, turn_id, Vector2i(3, 5), 0, &"house"))
-
-	# Replacement with identical definition is valid
+	# Replacing a definition with an identical one invalidates old snapshots as well.
 	p1.reserve = [&"house", &"house", &"house", &"house", &"house", &"house"]
 	assert_true(match_engine.is_reserve_full(1))
-	# Restart turn phase to ACQUISITION to test replacement
 	match_engine._turn_phase = MatchController.TurnPhase.ACQUISITION
 	match_engine._current_proposals = [&"house", &"straight_road", &"road_curve"]
+	var before_replace: int = match_engine.get_reserve_revision(1)
 	assert_true(match_engine.resolve_acquisition_replace(1, turn_id, 0, 0))
+	assert_eq(match_engine.get_reserve_revision(1), before_replace + 1)
 	assert_eq(p1.get_reserve_count(), 6)
 	assert_eq(p1.reserve[0], &"house")
+
+
+func test_hypothetical_compatibility_and_authorized_diagnostics_are_independent() -> void:
+	var match_engine := MatchController.new()
+	assert_true(match_engine.initialize_match(MatchConfig.new()))
+	var player: PlayerState = match_engine._players[1]
+	assert_true(player.add_to_reserve(&"house", 6))
+	var turn_id: int = match_engine.get_turn_id()
+	var revision: int = match_engine.get_reserve_revision(1)
+	var target := Vector2i(1, 5)
+	assert_true(match_engine.is_definition_placeable_on_board(1, &"house"))
+	var phase_block: PlacementDiagnostics = match_engine.get_placement_diagnostics(1, turn_id, target, &"house")
+	assert_false(phase_block.is_action_phase)
+	assert_false(phase_block.is_valid)
+	assert_false(match_engine.can_place_tile(1, turn_id, target, &"house"))
+	assert_false(match_engine.try_place_tile(1, turn_id, target, &"house", revision))
+	assert_true(match_engine.resolve_acquisition_skip(1, turn_id))
+	assert_true(match_engine.is_definition_placeable_on_board(1, &"road_curve"))
+	var missing: PlacementDiagnostics = match_engine.get_placement_diagnostics(1, turn_id, target, &"road_curve")
+	assert_false(missing.is_definition_valid)
+	assert_false(missing.is_valid)
+	assert_false(match_engine.can_place_tile(1, turn_id, target, &"road_curve"))
+	assert_false(match_engine.try_place_tile(1, turn_id, target, &"road_curve", revision))
+	assert_true(match_engine.get_placement_diagnostics(1, turn_id, target, &"house").is_valid)
+	assert_true(match_engine.can_place_tile(1, turn_id, target, &"house"))
+	assert_true(match_engine.try_place_tile(1, turn_id, target, &"house", revision))

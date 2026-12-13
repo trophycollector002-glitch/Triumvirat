@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://src/scenes/match/match.gd" id="1_match"]
 [ext_resource type="Theme" path="res://src/scenes/match/match_theme.tres" id="2_theme"]
@@ -6,6 +6,9 @@
 [ext_resource type="PackedScene" path="res://src/scenes/match/board_viewport.tscn" id="4_board"]
 [ext_resource type="PackedScene" path="res://src/scenes/match/construction_panel.tscn" id="5_panel"]
 [ext_resource type="PackedScene" path="res://src/scenes/match/victory_modal.tscn" id="6_modal"]
+
+[ext_resource type="PackedScene" path="res://src/scenes/match/acquisition_modal.tscn" id="7_acquisition"]
+[ext_resource type="PackedScene" path="res://src/scenes/match/replacement_modal.tscn" id="8_replacement"]
 
 [node name="Match" type="Control"]
 layout_mode = 3
@@ -43,6 +46,14 @@ size_flags_horizontal = 3
 [node name="ConstructionPanel" parent="Layout/Body" instance=ExtResource("5_panel")]
 unique_name_in_owner = true
 layout_mode = 2
+
+[node name="AcquisitionModal" parent="." instance=ExtResource("7_acquisition")]
+unique_name_in_owner = true
+layout_mode = 1
+
+[node name="ReplacementModal" parent="." instance=ExtResource("8_replacement")]
+unique_name_in_owner = true
+layout_mode = 1
 
 [node name="VictoryModal" parent="." instance=ExtResource("6_modal")]
 unique_name_in_owner = true

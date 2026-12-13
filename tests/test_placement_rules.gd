@@ -33,7 +33,7 @@ func test_valid_placement_in_each_direction() -> void:
 			_prepare_actions(match_engine, &"house")
 		var target: Vector2i = anchor + offset
 		assert_true(match_engine.can_place_tile(player_id, turn_id, target, &"house"), str(offset))
-		assert_true(match_engine.try_place_tile(player_id, turn_id, target, &"house"), str(offset))
+		assert_true(match_engine.try_place_tile(player_id, turn_id, target, &"house", match_engine.get_reserve_revision(player_id)), str(offset))
 		var tile: TileInstance = match_engine.get_tile(target)
 		assert_eq(tile.owner_id, player_id)
 		assert_eq(tile.grid_coords, target)
@@ -53,7 +53,7 @@ func test_friendly_neighbor_allows_placement_beside_enemy() -> void:
 	assert_eq(match_engine.get_tile(Vector2i.ZERO).owner_id, 1)
 	assert_eq(match_engine.get_tile(Vector2i(2, 0)).owner_id, 2)
 	assert_true(match_engine.can_place_tile(1, turn_id, target, &"house"))
-	assert_true(match_engine.try_place_tile(1, turn_id, target, &"house"))
+	assert_true(match_engine.try_place_tile(1, turn_id, target, &"house", match_engine.get_reserve_revision(1)))
 	assert_eq(match_engine.get_tile(target).owner_id, 1)
 
 
@@ -80,7 +80,7 @@ func test_placement_is_free_and_keeps_turn_open() -> void:
 	_prepare_actions(match_engine, &"house")
 	var target := Vector2i(1, 5)
 	assert_true(match_engine.can_place_tile(1, turn_id, target, &"house"))
-	assert_true(match_engine.try_place_tile(1, turn_id, target, &"house"))
+	assert_true(match_engine.try_place_tile(1, turn_id, target, &"house", match_engine.get_reserve_revision(1)))
 	assert_eq(_match_values(match_engine),
 		[MatchController.State.PLAYER_TURN, MatchController.TurnPhase.ACTIONS, 1, 1, turn_id, 0, 1, 0, 0, 0])
 	assert_eq(match_engine.get_player_tiles(1).size(), 2)
@@ -274,6 +274,7 @@ func test_representative_legal_road_sequence_and_rejected_straight_road() -> voi
 	# 1. Attempt to place Straight Road at (1, 5) East of (0, 5).
 	# West edge of Straight Road is Road; East edge of House is Grass.
 	# Must be REJECTED with WEST reported in mismatched directions.
+	_prepare_actions(match_engine, &"straight_road")
 	var diag: PlacementDiagnostics = match_engine.get_placement_diagnostics(1, turn_id, Vector2i(1, 5), &"straight_road")
 	assert_false(diag.is_valid, "Straight Road East of House must be rejected")
 	assert_eq(diag.mismatched_directions, [TileDefinition.Direction.WEST],
@@ -283,7 +284,7 @@ func test_representative_legal_road_sequence_and_rejected_straight_road() -> voi
 	# 2. Place Road Curve at (1, 5): West edge is Grass == House East (Grass). Valid!
 	_prepare_actions(match_engine, &"road_curve")
 	assert_true(match_engine.can_place_tile(1, turn_id, Vector2i(1, 5), &"road_curve"))
-	assert_true(match_engine.try_place_tile(1, turn_id, Vector2i(1, 5), &"road_curve"))
+	assert_true(match_engine.try_place_tile(1, turn_id, Vector2i(1, 5), &"road_curve", match_engine.get_reserve_revision(1)))
 	assert_eq(match_engine.get_tile(Vector2i(1, 5)).definition_id, &"road_curve")
 	assert_eq(match_engine.get_tile(Vector2i(1, 5)).owner_id, 1)
 
@@ -299,7 +300,7 @@ func test_representative_legal_road_sequence_and_rejected_straight_road() -> voi
 	# 3. Place Straight Road at (2, 5): West edge is Road == Road Curve East (Road). Valid!
 	_prepare_actions(match_engine, &"straight_road")
 	assert_true(match_engine.can_place_tile(1, turn_id, Vector2i(2, 5), &"straight_road"))
-	assert_true(match_engine.try_place_tile(1, turn_id, Vector2i(2, 5), &"straight_road"))
+	assert_true(match_engine.try_place_tile(1, turn_id, Vector2i(2, 5), &"straight_road", match_engine.get_reserve_revision(1)))
 	assert_eq(match_engine.get_tile(Vector2i(2, 5)).definition_id, &"straight_road")
 	assert_eq(match_engine.get_tile(Vector2i(2, 5)).owner_id, 1)
 
@@ -313,7 +314,7 @@ func test_representative_legal_road_sequence_and_rejected_straight_road() -> voi
 	# 4. Place Road End at (3, 5): West edge is Road == Straight Road East (Road). Valid!
 	_prepare_actions(match_engine, &"road_end")
 	assert_true(match_engine.can_place_tile(1, turn_id, Vector2i(3, 5), &"road_end"))
-	assert_true(match_engine.try_place_tile(1, turn_id, Vector2i(3, 5), &"road_end"))
+	assert_true(match_engine.try_place_tile(1, turn_id, Vector2i(3, 5), &"road_end", match_engine.get_reserve_revision(1)))
 	assert_eq(match_engine.get_tile(Vector2i(3, 5)).definition_id, &"road_end")
 	assert_eq(match_engine.get_tile(Vector2i(3, 5)).owner_id, 1)
 
@@ -327,7 +328,7 @@ func test_representative_legal_road_sequence_and_rejected_straight_road() -> voi
 	# 5. Place House at (4, 5): West edge is Grass == Road End East (Grass). Valid!
 	_prepare_actions(match_engine, &"house")
 	assert_true(match_engine.can_place_tile(1, turn_id, Vector2i(4, 5), &"house"))
-	assert_true(match_engine.try_place_tile(1, turn_id, Vector2i(4, 5), &"house"))
+	assert_true(match_engine.try_place_tile(1, turn_id, Vector2i(4, 5), &"house", match_engine.get_reserve_revision(1)))
 	assert_eq(match_engine.get_tile(Vector2i(4, 5)).definition_id, &"house")
 	assert_eq(match_engine.get_tile(Vector2i(4, 5)).owner_id, 1)
 
@@ -350,7 +351,7 @@ func _assert_rejected(match_engine: MatchController, player_id: int, turn_id: in
 	var owned_p2: Array[TileInstance] = match_engine.get_player_tiles(2)
 	var label: String = "%s at %s for player %d (turn %d)" % [tile_id, coords, player_id, turn_id]
 	assert_false(match_engine.can_place_tile(player_id, turn_id, coords, tile_id), label)
-	assert_false(match_engine.try_place_tile(player_id, turn_id, coords, tile_id), label)
+	assert_false(match_engine.try_place_tile(player_id, turn_id, coords, tile_id, match_engine.get_reserve_revision(player_id)), label)
 	assert_eq(_match_values(match_engine), before, label)
 	assert_eq(match_engine.get_player_tiles(1), owned_p1, label)
 	assert_eq(match_engine.get_player_tiles(2), owned_p2, label)

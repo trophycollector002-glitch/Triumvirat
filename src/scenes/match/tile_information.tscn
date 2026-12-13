@@ -1,0 +1,59 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/scenes/match/tile_information.gd" id="1"]
+
+[node name="TileInformation" type="VBoxContainer"]
+custom_minimum_size = Vector2(290, 0)
+mouse_filter = 2
+theme_override_constants/separation = 9
+script = ExtResource("1")
+
+[node name="Illustration" type="TextureRect" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(128, 128)
+size_flags_horizontal = 4
+texture_filter = 1
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TileName" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 27
+horizontal_alignment = 1
+
+[node name="Description" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+horizontal_alignment = 1
+autowrap_mode = 2
+size_flags_vertical = 3
+custom_minimum_size = Vector2(0, 92)
+
+[node name="Production" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+horizontal_alignment = 1
+theme_type_variation = &"LabelMuted"
+
+[node name="Cost" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+horizontal_alignment = 1
+text = "ACQUISITION_COST_FREE"
+theme_type_variation = &"LabelMuted"
+
+[node name="Compatibility" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+horizontal_alignment = 1
+visible = false
+autowrap_mode = 2
+custom_minimum_size = Vector2(0, 56)
+vertical_alignment = 1

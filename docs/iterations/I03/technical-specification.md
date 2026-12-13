@@ -48,7 +48,7 @@ func clear_reserve() -> void
 - A slot is considered **empty** if its index $\ge \text{reserve.size()}$.
 - An occupied slot stores the `StringName` definition ID.
 - Multiple slots can hold identical definition IDs independently.
-- **Compaction Semantics**: When a tile is placed, `remove_from_reserve(slot_index)` removes the entry and shifts subsequent slots left. To protect against stale selections in multi-placement configurations, placement APIs accept an optional `expected_definition_id` to verify slot identity before execution.
+- **Compaction Semantics**: When a tile is placed, `remove_from_reserve(slot_index)` removes the entry and shifts subsequent slots left. Each player has a `reserve_revision` that advances after every successful acquisition, replacement or removal, including replacement with the same definition. It is exposed on the detached player snapshot and through `get_reserve_revision(player_id)`. Placement selections store the reserve revision and turn token together. Any reserve mutation invalidates the selection, including compaction when adjacent definitions are identical. A restart changes the turn token and creates new reserves.
 
 ### 2.3 Match Configuration (`src/core/match_config.gd`)
 `MatchConfig` adds the configurable reserve capacity:
@@ -79,7 +79,7 @@ When a player's turn enters the `ACQUISITION` phase:
    ```
 3. **Execution Logic**:
    - If `has_placeable_tile_in_reserve(player_id)` is `false`:
-     - Collect all catalog definitions where `def.placement_cost <= player.gold` and `is_definition_placeable_on_board(player_id, def_id)` is `true` into `placeable_defs`.
+     - Collect all catalog definitions where `def.placement_cost <= player.gold` and `is_definition_placeable_on_board(player_id, def_id)` is `true` into `placeable_defs`. In I03, `placement_cost` is a temporary affordability proxy for the guarantee. All acquisitions and placements are free. I04 paid acquisition needs its own acquisition cost, distinct from placement cost.
      - If `placeable_defs.size() > 0`:
        - Uniformly select one guaranteed placeable definition from `placeable_defs`: $G \in \text{placeable\_defs}$ using `_rng`.
        - Select the remaining $N-1$ proposals uniformly without replacement from `all_catalog_defs \ {G}` using `_rng`.
@@ -136,15 +136,16 @@ func is_definition_placeable_on_board(player_id: int, definition_id: StringName)
 
 ### 4.2 Placement Commands from Reserve
 ```gdscript
-func can_place_from_reserve(player_id: int, expected_turn_id: int, coords: Vector2i, slot_index: int, expected_definition_id: StringName = &"") -> bool
-func get_placement_diagnostics_from_reserve(player_id: int, expected_turn_id: int, coords: Vector2i, slot_index: int, expected_definition_id: StringName = &"") -> PlacementDiagnostics
-func try_place_from_reserve(player_id: int, expected_turn_id: int, coords: Vector2i, slot_index: int, expected_definition_id: StringName = &"") -> bool
+func can_place_from_reserve(player_id: int, expected_turn_id: int, coords: Vector2i, slot_index: int, expected_revision: int, expected_definition_id: StringName = &"") -> bool
+func get_placement_diagnostics_from_reserve(player_id: int, expected_turn_id: int, coords: Vector2i, slot_index: int, expected_revision: int, expected_definition_id: StringName = &"") -> PlacementDiagnostics
+func try_place_from_reserve(player_id: int, expected_turn_id: int, coords: Vector2i, slot_index: int, expected_revision: int, expected_definition_id: StringName = &"") -> bool
 ```
-- Rejects if: `_turn_phase != TurnPhase.ACTIONS` (no placement before acquisition resolution).
+- Gameplay diagnostics, eligibility and commands require an active match, the active player, the action phase, a current turn token and an owned definition. Reserve-slot queries and all placement commands also require the revision captured at selection time. The optional definition check is supplementary.
+- `is_definition_placeable_on_board` remains a hypothetical topology check for drafting and ignores current inventory, phase and allowance.
 - Rejects if: `slot_index < 0` or `slot_index >= player.reserve.size()` (empty slot).
 - Executes placement:
   - Spawns `TileInstance` with `definition_id = player.reserve[slot_index]`.
-  - Removes entry at `slot_index` via `player.reserve.remove_at(slot_index)`.
+  - Removes entry at `slot_index` through `PlayerState.remove_from_reserve(slot_index)`, which increments the revision.
   - Decrements `player.placement_allowance -= 1`.
   - Emits `state_changed`.
 
@@ -156,12 +157,13 @@ func try_place_from_reserve(player_id: int, expected_turn_id: int, coords: Vecto
 - Root node: `ColorRect` overlay (full screen 1920 × 1080) with dark semi-transparent backdrop (`Color(0.06, 0.05, 0.04, 0.8)`).
 - `mouse_filter = MOUSE_FILTER_STOP` to block board clicks.
 - Child `PanelContainer` centered on screen:
-  - Header: Title `Choisissez une tuile`.
-  - `HBoxContainer`: Three `ProposalCard` instances side-by-side.
+  - The header shows the active player, acquisition title and reserve count.
+  - The `HBoxContainer` presents the ordered proposal snapshot, including short and empty drafts.
+  - `MatchScreen` initializes the modal and evaluates compatibility once per acquisition turn. Cancellation restores the same cards.
   - Action bar: `Passer l'acquisition` button.
-- `ProposalCard`:
+- Each card uses the reusable `TileInformation` component, also used for the incoming replacement tile.
   - 128 × 128 `TextureRect` portrait.
-  - `Label` name (e.g. `Route droite`).
+  - Localized name and gameplay description using keys on the catalog definition.
   - `Label` production (`0 Or / tour` / `+1 Or / tour`).
   - `Label` cost (`Coût : Gratuit`).
   - Compatibility badge (`Placement possible` / `Placement actuellement impossible`).
@@ -170,13 +172,15 @@ func try_place_from_reserve(player_id: int, expected_turn_id: int, coords: Vecto
 ### 5.2 Dedicated Replacement Modal (`src/scenes/match/replacement_modal.tscn`)
 - Opened when clicking `Remplacer` on a proposal while reserve is full.
 - Shows the candidate proposal card on the left.
-- Shows the 6 existing reserve slots in a grid on the right.
+- Shows existing reserve entries in a scrollable three-column grid. The default capacity forms two rows. A translated slot number distinguishes duplicates.
 - Clicking a slot marks it as the discard target.
 - Action buttons: « `Confirmer le remplacement` » (disabled until a slot is selected) and « `Annuler` ».
 - Clicking « `Annuler` » closes the replacement modal and restores the `AcquisitionModal` with original proposals.
 
 ### 5.3 Construction Panel & Reserve Grid (`src/scenes/match/construction_panel.tscn`)
-- The panel is refactored from the open catalog into the player's personal reserve:
+I03-P03 keeps the legacy catalog for browsing during the action phase. The construction toggle uses only definitions held in the active player's reserve and captures its revision. Acquisition and replacement suspend board highlighting, edge scroll, SubViewport input forwarding and underlying controls. Escape cancels replacement and leaves acquisition unresolved. A successful turn transition suppresses duplicate modal clicks. Victory takes precedence.
+
+In I03-P04 the panel will be refactored from the open catalog into the player's personal reserve:
   - Header: « `Réserve (X/6)` ».
   - `GridContainer` (2 rows × 3 columns): 6 `ReserveSlot` buttons.
     - Empty slot: dashed border, muted style.
@@ -191,13 +195,14 @@ func try_place_from_reserve(player_id: int, expected_turn_id: int, coords: Vecto
 
 ### 6.1 Localization Implementation
 - Format: RFC 4180 CSV translation file at `res://src/i18n/translations.csv`.
-- Columns: `id,fr,en`.
+- The UTF-8 header is `keys,fr,en`.
 - Compiled by Godot into `translations.fr.translation` and `translations.en.translation`.
 - Configured in `project.godot`:
   ```ini
   [internationalization]
   locale/translations=PackedStringArray("res://src/i18n/translations.fr.translation", "res://src/i18n/translations.en.translation")
+  locale/translations.editor=PackedStringArray()
   locale/fallback="en"
   ```
 - Runtime usage: GDScript calls `tr("KEY")` or `tr("KEY").format({"param": value})`. Controls with text set in `.tscn` automatically translate via `tr()`.
-- Active locale defaults to French (`TranslationServer.set_locale("fr")`).
+- The editor feature override prevents translation loads before a first import has generated the resources. The `GameLocale` autoload registers the imported translations when the project runs with the editor binary. The Windows template uses the ordinary configured translation list. The autoload sets French once at startup and formatted labels update on translation change.

@@ -2,6 +2,8 @@
 
 This document establishes the authoritative, measurable acceptance criteria for Iteration `I03` (`v0.3.0`). All criteria must be verified through automated tests, visual inspection, or playtesting before milestone completion.
 
+I03-P03 verification recorded **44 complete and 11 pending criteria**. Replacement cancellation, acquisition buttons, explicit turn completion, victory suppression and restart are covered by scene tests that dispatch input through the production match. Full HD evidence covers the acquisition and replacement modals.
+
 ---
 
 ## 1. Tile Acquisition & Proposal Generation Criteria
@@ -37,7 +39,7 @@ This document establishes the authoritative, measurable acceptance criteria for 
 - [x] **AC-RES-05 (Acquisition Blocked on Full Reserve)**: Standard acquisition into an open slot is rejected when all 6 slots are occupied.
 
 ### 2.2 Voluntary Replacement Workflow
-- [ ] **AC-RES-06 (Replacement Modal Trigger)**: Attempting to acquire a tile while holding a full reserve (6/6 slots) transitions to the dedicated replacement modal ([D064](../../decisions.md#d064-dedicated-reserve-replacement-modal)). *(UI modal pending I03-P03)*.
+- [x] **AC-RES-06 (Replacement Modal Trigger)**: Attempting to acquire a tile while holding a full reserve (6/6 slots) transitions to the dedicated replacement modal ([D064](../../decisions.md#d064-dedicated-reserve-replacement-modal)).
 - [x] **AC-RES-07 (Replacement Cancellation)**: Canceling replacement returns to the acquisition state with original proposals unchanged without mutating the reserve.
 - [x] **AC-RES-08 (Atomic Confirmed Replacement)**: Selecting an occupied slot and activating confirmation replaces the selected slot's definition with the newly acquired tile, closes the modal, and transitions to the action phase.
 - [x] **AC-RES-09 (Zero Discard Compensation)**: Discarding a reserve tile during replacement grants zero gold or resources ([D045](../../decisions.md#d045-full-reserve-replacement), [D064](../../decisions.md#d064-dedicated-reserve-replacement-modal)).
@@ -48,12 +50,12 @@ This document establishes the authoritative, measurable acceptance criteria for 
 
 ### 3.1 Direct Placement from Reserve
 - [x] **AC-PLACE-01 (Phase Gating)**: Board placement commands submitted during the `ACQUISITION` phase are rejected.
-- [x] **AC-PLACE-02 (Direct Placement Activation)**: Selecting an occupied reserve slot during the action phase activates placement mode if placement allowance remains $> 0$ ([D067](../../decisions.md#d067-immediate-placement-activation)).
-- [x] **AC-PLACE-03 (Reserve Slot Switching)**: Selecting a different occupied reserve slot switches the active placement candidate without consuming allowance.
+- [ ] **AC-PLACE-02 (Direct Placement Activation)**: Selecting an occupied reserve slot during the action phase activates placement mode if placement allowance remains $> 0$ ([D067](../../decisions.md#d067-immediate-placement-activation)).
+- [ ] **AC-PLACE-03 (Reserve Slot Switching)**: Selecting a different occupied reserve slot switches the active placement candidate without consuming allowance.
 - [x] **AC-PLACE-04 (Topology Validation Preserved)**: Placement from reserve strictly enforces friendly territorial adjacency and 4-edge compatibility across all occupied neighbors ([D034](../../decisions.md#d034-strict-edge-matching), [D036](../../decisions.md#d036-compatibility-with-all-neighbors)).
 - [x] **AC-PLACE-05 (Failed Placement Inventory Preservation)**: An invalid or cancelled placement attempt does not remove the tile from the reserve slot or consume placement allowance.
-- [x] **AC-PLACE-06 (Atomic Successful Placement)**: Confirming placement on a legal cell places the tile on the board, removes the instance from that exact reserve slot, and consumes one placement allowance.
-- [x] **AC-PLACE-07 (Reserve Consultation)**: When placement allowance is 0, selecting reserve slots displays tile details in the sidebar without activating placement mode or rendering board highlights ([D066](../../decisions.md#d066-reserve-consultation-after-placement)).
+- [ ] **AC-PLACE-06 (Atomic Successful Placement)**: Confirming placement on a legal cell places the tile on the board, removes the instance from that exact reserve slot, and consumes one placement allowance. The domain is verified. Exact-slot UI confirmation is pending I03-P04.
+- [ ] **AC-PLACE-07 (Reserve Consultation)**: When placement allowance is 0, selecting reserve slots displays tile details in the sidebar without activating placement mode or rendering board highlights ([D066](../../decisions.md#d066-reserve-consultation-after-placement)).
 - [x] **AC-PLACE-08 (Removal of Open Catalog Bypass)**: Bypassing the personal reserve to place tiles directly from the catalog in production gameplay is eliminated.
 
 ### 3.2 Turn Lifecycle & Victory
@@ -68,32 +70,32 @@ This document establishes the authoritative, measurable acceptance criteria for 
 ## 4. User Interface & Ergonomics Criteria
 
 ### 4.1 Acquisition Modal
-- [ ] **AC-UI-07 (Modal Presentation)**: Central acquisition modal opens automatically upon entering the acquisition phase and displays three distinct proposal cards side-by-side ([D060](../../decisions.md#d060-modal-acquisition-interface)).
-- [ ] **AC-UI-08 (Complete Proposal Cards)**: Each proposal card displays localized name, 128 × 128 illustration, production stats, cost (`Gratuit`), and real-time compatibility badge directly without tooltips ([D061](../../decisions.md#d061-complete-and-concise-tile-information)).
-- [ ] **AC-UI-09 (Dedicated Buttons)**: Each card has an explicit `Acquérir` button (or `Remplacer` if reserve full). Clicking the image or text does not acquire the tile ([D062](../../decisions.md#d062-individual-acquisition-buttons)).
-- [ ] **AC-UI-10 (Compatibility Indicator Accuracy)**: Proposal badge displays `Placement possible` if $\ge 1$ legal cell exists on the board, and `Placement actuellement impossible` if 0 legal cells exist ([D065](../../decisions.md#d065-current-placement-compatibility-indicator)).
-- [ ] **AC-UI-11 (Explicit Skip Button)**: A clearly visible `Passer l'acquisition` button is available at the bottom of the modal.
-- [ ] **AC-UI-12 (Modal Input Isolation)**: The acquisition and replacement modals consume all mouse clicks and keyboard shortcuts, preventing clicks from leaking to the board underneath.
+- [x] **AC-UI-07 (Modal Presentation)**: Central acquisition modal opens automatically upon entering the acquisition phase and displays three distinct proposal cards side-by-side ([D060](../../decisions.md#d060-modal-acquisition-interface)).
+- [x] **AC-UI-08 (Complete Proposal Cards)**: Each proposal card displays localized name, 128 × 128 illustration, production stats, cost (`Gratuit`), and real-time compatibility badge directly without tooltips ([D061](../../decisions.md#d061-complete-and-concise-tile-information)).
+- [x] **AC-UI-09 (Dedicated Buttons)**: Each card has an explicit `Acquérir` button (or `Remplacer` if reserve full). Clicking the image or text does not acquire the tile ([D062](../../decisions.md#d062-individual-acquisition-buttons)).
+- [x] **AC-UI-10 (Compatibility Indicator Accuracy)**: Proposal badge displays `Placement possible` if $\ge 1$ legal cell exists on the board, and `Placement actuellement impossible` if 0 legal cells exist ([D065](../../decisions.md#d065-current-placement-compatibility-indicator)).
+- [x] **AC-UI-11 (Explicit Skip Button)**: A clearly visible `Passer l'acquisition` button is available at the bottom of the modal.
+- [x] **AC-UI-12 (Modal Input Isolation)**: The acquisition and replacement modals consume all mouse clicks and keyboard shortcuts, preventing clicks from leaking to the board underneath.
 
 ### 4.2 Sidebar & Reserve Grid
 - [ ] **AC-UI-13 (Reserve Grid Layout)**: The sidebar displays a 2 × 3 grid of six reserve slots with an occupancy counter (e.g. `Réserve (3/6)`). Empty slots are visually distinct from occupied slots ([D059](../../decisions.md#d059-fixed-reserve-slots)).
 - [ ] **AC-UI-14 (Tile Details & Redundant Button Removal)**: Selecting a reserve slot displays enlarged illustration, localized name, production, cost, and edge layout in the sidebar. The redundant `Construire` toggle button is removed ([D067](../../decisions.md#d067-immediate-placement-activation)).
-- [ ] **AC-UI-15 (Full HD Layout Integrity)**: The interface renders at 1920 × 1080 without element overlap, clipping, or text truncation.
+- [ ] **AC-UI-15 (Full HD Layout Integrity)**: The interface renders at 1920 × 1080 without element overlap, clipping, or text truncation. Both modals were inspected in French and English. The complete I03 interface remains to be reviewed after I03-P04.
 
 ---
 
 ## 5. Internationalization Criteria ([D063](../../decisions.md#d063-game-internationalization))
 
-- [ ] **AC-I18N-01 (Native Godot Localization)**: Translations are loaded and managed via Godot's native `TranslationServer` using CSV/translation resources.
-- [ ] **AC-I18N-02 (French and English Support)**: Complete French (`fr`) and English (`en`) translations are provided for all newly introduced UI labels, buttons, and status messages.
-- [ ] **AC-I18N-03 (Localized Tile Metadata)**: Tile names (`Maison` / `House`, `Route droite` / `Straight Road`, etc.) and descriptions translate dynamically according to the active locale.
-- [ ] **AC-I18N-04 (Fallback & Integrity)**: Default locale is French (`fr`) with English (`en`) fallback. No untranslated translation keys or placeholder tokens appear in the user interface.
+- [x] **AC-I18N-01 (Native Godot Localization)**: Translations are loaded and managed via Godot's native `TranslationServer` using CSV/translation resources.
+- [x] **AC-I18N-02 (French and English Support)**: Complete French (`fr`) and English (`en`) translations are provided for all newly introduced UI labels, buttons, and status messages.
+- [x] **AC-I18N-03 (Localized Tile Metadata)**: Tile names (`Maison` / `House`, `Route droite` / `Straight Road`, etc.) and descriptions translate dynamically according to the active locale.
+- [x] **AC-I18N-04 (Fallback & Integrity)**: Default locale is French (`fr`) with English (`en`) fallback. No untranslated translation keys or placeholder tokens appear in the user interface.
 
 ---
 
 ## 6. Pipeline & Iteration Delivery Criteria
 
-- [ ] **AC-PIPE-10 (Unified Automated Validation)**: `tools/validation/validate.ps1 -RequireAll` passes completely with exit code 0.
+- [x] **AC-PIPE-10 (Unified Automated Validation)**: `tools/validation/validate.ps1 -RequireAll` passes completely with exit code 0.
 - [ ] **AC-PIPE-11 (Remote CI Workflow)**: GitHub Actions validation workflow passes on the resulting release revision.
 - [ ] **AC-PIPE-12 (Standalone Windows Executable v0.3.0)**: `tools/build/build_windows.ps1` produces a standalone executable at `build/windows/Triumvirat.exe` with verified provenance manifest recording version `0.3.0`.
 - [ ] **AC-PIPE-13 (End-to-End Playable Match)**: A complete two-player match is playable from acquisition through victory and restart via the standalone executable.

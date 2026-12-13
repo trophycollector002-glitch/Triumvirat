@@ -1,0 +1,124 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/scenes/match/replacement_modal.gd" id="1"]
+
+[node name="ReplacementModal" type="ColorRect"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+color = Color(0.0627, 0.0510, 0.0431, 0.76)
+script = ExtResource("1")
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Surface" type="PanelContainer" parent="Center"]
+layout_mode = 2
+theme_type_variation = &"DecisionSurface"
+
+[node name="Content" type="VBoxContainer" parent="Center/Surface"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Title" type="Label" parent="Center/Surface/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 38
+horizontal_alignment = 1
+text = "REPLACEMENT_TITLE"
+
+[node name="Instructions" type="Label" parent="Center/Surface/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
+text = "REPLACEMENT_INSTRUCTIONS"
+
+[node name="Body" type="HBoxContainer" parent="Center/Surface/Content"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 18
+
+[node name="Incoming" type="PanelContainer" parent="Center/Surface/Content/Body"]
+layout_mode = 2
+theme_type_variation = &"TileOffer"
+size_flags_vertical = 0
+
+[node name="IncomingContent" type="VBoxContainer" parent="Center/Surface/Content/Body/Incoming"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(292, 0)
+theme_override_constants/separation = 12
+
+[node name="IncomingTitle" type="Label" parent="Center/Surface/Content/Body/Incoming/IncomingContent"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 19
+horizontal_alignment = 1
+text = "REPLACEMENT_NEW_TILE"
+theme_type_variation = &"LabelMuted"
+
+[node name="Reserve" type="VBoxContainer" parent="Center/Surface/Content/Body"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Capacity" type="Label" parent="Center/Surface/Content/Body/Reserve"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
+
+[node name="Scroll" type="ScrollContainer" parent="Center/Surface/Content/Body/Reserve"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(632, 330)
+follow_focus = true
+horizontal_scroll_mode = 0
+
+[node name="Slots" type="GridContainer" parent="Center/Surface/Content/Body/Reserve/Scroll"]
+unique_name_in_owner = true
+layout_mode = 2
+columns = 3
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 10
+
+[node name="Feedback" type="Label" parent="Center/Surface/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+horizontal_alignment = 1
+text = "STATUS_ACQUISITION_REJECTED"
+visible = false
+modulate = Color(1, 0.72, 0.61, 1)
+
+[node name="Actions" type="HBoxContainer" parent="Center/Surface/Content"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 14
+
+[node name="Cancel" type="Button" parent="Center/Surface/Content/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(260, 48)
+size_flags_horizontal = 4
+text = "BTN_CANCEL"
+
+[node name="Confirm" type="Button" parent="Center/Surface/Content/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(324, 48)
+size_flags_horizontal = 4
+theme_type_variation = &"PrimaryAction"
+text = "REPLACEMENT_CONFIRM"

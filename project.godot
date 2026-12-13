@@ -11,6 +11,10 @@ config/version="0.2.0"
 run/main_scene="res://src/scenes/main/main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
+[autoload]
+
+GameLocale="*res://src/i18n/game_locale.gd"
+
 [display]
 
 window/size/viewport_width=1920
@@ -19,6 +23,12 @@ window/size/mode=3
 window/size/resizable=true
 window/stretch/mode="canvas_items"
 window/stretch/aspect="keep"
+
+[internationalization]
+
+locale/fallback="en"
+locale/translations.editor=PackedStringArray()
+locale/translations=PackedStringArray("res://src/i18n/translations.fr.translation", "res://src/i18n/translations.en.translation")
 
 [rendering]
 

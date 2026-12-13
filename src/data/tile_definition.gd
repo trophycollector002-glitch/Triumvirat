@@ -35,6 +35,8 @@ const OPPOSITE_DIRECTIONS: Array[int] = [
 
 @export var id: StringName
 @export var display_name: String
+@export var name_key: StringName
+@export var description_key: StringName
 @export var texture_path: String
 @export var base_gold_production: int = 0
 @export var placement_cost: int = 0

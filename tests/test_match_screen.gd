@@ -53,9 +53,9 @@ func test_hud_and_card_use_authoritative_initial_state() -> void:
 	assert_eq(_hud.get_node("%PlayerTwo/Content/Row/Color").color, _engine.get_player(2).color)
 	assert_ne(_hud.get_node("%PlayerOne").get_theme_stylebox(&"panel").border_color,
 		_hud.get_node("%PlayerTwo").get_theme_stylebox(&"panel").border_color)
-	assert_false(_selection.disabled)
-	assert_false(_end_turn.disabled)
-	assert_false(_panel_quit.disabled)
+	assert_true(_selection.disabled)
+	assert_true(_end_turn.disabled)
+	assert_true(_panel_quit.disabled)
 	assert_eq(_panel_quit.text, "Quitter le jeu")
 	assert_eq(_modal_quit.text, "Quitter le jeu")
 	assert_false(_modal.visible)
@@ -64,7 +64,7 @@ func test_hud_and_card_use_authoritative_initial_state() -> void:
 
 
 func test_catalog_uses_all_definitions_and_switches_active_preview() -> void:
-	await _tree.process_frame
+	await _prepare_construction_fixture()
 	var definitions: Array[TileDefinition] = _engine.get_all_tile_definitions()
 	var catalog: VBoxContainer = _panel.get_node("%Catalog")
 	assert_eq(catalog.get_child_count(), 4)
@@ -108,7 +108,7 @@ func test_catalog_uses_all_definitions_and_switches_active_preview() -> void:
 
 
 func test_road_network_and_economic_victory_through_production_ui() -> void:
-	await _tree.process_frame
+	await _prepare_construction_fixture()
 	var rejected_cell := Vector2i(1, 5)
 	_click_control(_panel._catalog_buttons[&"straight_road"])
 	_click_control(_selection)
@@ -149,16 +149,17 @@ func test_road_network_and_economic_victory_through_production_ui() -> void:
 		await _tree.process_frame
 		_assert_hud(index + 1, "Tour du joueur 2", index + 1, index + 1)
 		assert_eq(_panel.get_building_id(), id)
+		await _prepare_construction_fixture()
 		_click_control(_end_turn)
-		await _tree.process_frame
+		await _prepare_construction_fixture()
 
 	_assert_hud(5, "Tour du joueur 1", 6, 4)
 	_click_control(_panel._catalog_buttons[&"road_end"])
 	for cycle: int in range(7):
 		_click_control(_end_turn)
-		await _tree.process_frame
+		await _prepare_construction_fixture()
 		_click_control(_end_turn)
-		await _tree.process_frame
+		await _prepare_construction_fixture()
 	_assert_hud(12, "Partie terminée", 20, 11)
 	assert_eq(_engine.get_winner_id(), 1)
 	assert_true(_modal.visible)
@@ -170,14 +171,14 @@ func test_road_network_and_economic_victory_through_production_ui() -> void:
 	assert_eq(_panel.get_building_id(), TileCatalog.HOUSE_ID)
 	assert_true(_panel._catalog_buttons[TileCatalog.HOUSE_ID].button_pressed)
 	assert_false(_panel._catalog_buttons[&"road_end"].button_pressed)
-	assert_false(_panel._catalog_buttons[&"road_end"].disabled)
+	assert_true(_panel._catalog_buttons[&"road_end"].disabled)
 	_assert_hud(1, "Tour du joueur 1", 1, 0)
 	assert_eq(_engine.get_player_tiles(1).size(), 1)
 	assert_false(_modal.visible)
 
 
 func test_gui_selection_placement_and_end_turn() -> void:
-	await _tree.process_frame
+	await _prepare_construction_fixture()
 	_click_control(_selection)
 	await _tree.process_frame
 	assert_true(_board.is_constructing())
@@ -206,15 +207,18 @@ func test_gui_selection_placement_and_end_turn() -> void:
 	_click_control(_end_turn)
 	await _tree.process_frame
 	_assert_hud(1, "Tour du joueur 2", 1, 1)
+	assert_true(_selection.disabled)
+	await _prepare_construction_fixture()
 	assert_false(_selection.disabled)
 	assert_eq(_panel.get_node("%Feedback").text, "")
 
 
 func test_escape_and_double_click_do_not_leave_stale_selection_or_skip_turn() -> void:
-	await _tree.process_frame
+	await _prepare_construction_fixture()
 	_click_control(_selection)
 	await _tree.process_frame
 	assert_true(_board.is_constructing())
+	var reserve: Array[StringName] = _engine.get_player_reserve(1)
 	var cancel_event := InputEventAction.new()
 	cancel_event.action = &"ui_cancel"
 	cancel_event.pressed = true
@@ -222,6 +226,8 @@ func test_escape_and_double_click_do_not_leave_stale_selection_or_skip_turn() ->
 	await _tree.process_frame
 	assert_false(_board.is_constructing())
 	assert_false(_selection.button_pressed)
+	assert_eq(_engine.get_player_reserve(1), reserve)
+	assert_eq(_engine.get_player(1).placement_allowance, 1)
 
 	_click_control(_selection)
 	_click_control(_end_turn)
@@ -231,6 +237,7 @@ func test_escape_and_double_click_do_not_leave_stale_selection_or_skip_turn() ->
 	_assert_hud(1, "Tour du joueur 2", 1, 1)
 	assert_false(_board.is_constructing())
 	assert_false(_selection.button_pressed)
+	await _prepare_construction_fixture()
 	_click_control(_end_turn)
 	await _tree.process_frame
 	_assert_hud(2, "Tour du joueur 1", 2, 1)
@@ -252,6 +259,7 @@ func test_complete_matches_and_restart_through_production_controls() -> void:
 	_assert_restart(terminal_token)
 
 	await _advance_five_rounds(false)
+	await _prepare_construction_fixture()
 	_click_control(_end_turn)
 	await _tree.process_frame
 	_assert_victory(2, 6, 21, 1, 6)
@@ -262,7 +270,7 @@ func test_complete_matches_and_restart_through_production_controls() -> void:
 
 
 func test_quit_game_controls_and_input_isolation() -> void:
-	await _tree.process_frame
+	await _prepare_construction_fixture()
 	var quit_count: Array[int] = [0]
 	_screen.quit_handler = func() -> void: quit_count[0] += 1
 
@@ -304,6 +312,7 @@ func test_quit_game_controls_and_input_isolation() -> void:
 func _advance_five_rounds(both_build: bool) -> void:
 	var gold: Array[int] = [1, 3, 6, 10, 15]
 	for round_index: int in range(5):
+		await _prepare_construction_fixture()
 		assert_eq(_engine.get_active_player_id(), 1)
 		assert_eq(_engine.get_round_number(), round_index + 1)
 		assert_eq(_engine.get_player(1).gold, gold[round_index] if both_build else round_index + 1)
@@ -316,6 +325,7 @@ func _advance_five_rounds(both_build: bool) -> void:
 		await _tree.process_frame
 		assert_eq(_engine.get_active_player_id(), 2)
 		assert_eq(_engine.get_player(2).gold, gold[round_index])
+		await _prepare_construction_fixture()
 		_click_control(_selection)
 		_click_board(Vector2i(10 - round_index, 5))
 		await _tree.process_frame
@@ -360,8 +370,8 @@ func _assert_restart(old_turn: int) -> void:
 	assert_eq(_engine.get_tile(Vector2i(0, 5)).owner_id, 1)
 	assert_eq(_engine.get_tile(Vector2i(11, 5)).owner_id, 2)
 	assert_false(_modal.visible)
-	assert_false(_selection.disabled)
-	assert_false(_end_turn.disabled)
+	assert_true(_selection.disabled)
+	assert_true(_end_turn.disabled)
 	assert_false(_board.is_constructing())
 
 
@@ -376,7 +386,6 @@ func _click_board(grid_cell: Vector2i, mouse_button: MouseButton = MOUSE_BUTTON_
 
 
 func _click_at(point: Vector2, double_click: bool = false, mouse_button: MouseButton = MOUSE_BUTTON_LEFT) -> void:
-	_ensure_turn_action_ready()
 	for pressed: bool in [true, false]:
 		var event := InputEventMouseButton.new()
 		event.button_index = mouse_button
@@ -387,11 +396,18 @@ func _click_at(point: Vector2, double_click: bool = false, mouse_button: MouseBu
 		_tree.root.push_input(event, true)
 
 
-func _ensure_turn_action_ready() -> void:
-	if _engine != null and _engine.get_state() == MatchController.State.PLAYER_TURN \
-			and _engine.get_turn_phase() == MatchController.TurnPhase.ACQUISITION:
-		var pid: int = _engine.get_active_player_id()
-		var tid: int = _engine.get_turn_id()
-		_engine.resolve_acquisition_skip(pid, tid)
-		for def_id: StringName in [&"house", &"straight_road", &"road_curve", &"road_end"]:
-			_engine._players[pid].add_to_reserve(def_id, 6)
+func _prepare_construction_fixture() -> void:
+	await _tree.process_frame
+	if _engine.get_state() != MatchController.State.PLAYER_TURN \
+			or _engine.get_turn_phase() != MatchController.TurnPhase.ACQUISITION:
+		return
+	# Existing construction regressions use a fixed stock so they can play exact road sequences.
+	var pid: int = _engine.get_active_player_id()
+	var player: PlayerState = _engine._players[pid]
+	for def_id: StringName in [&"house", &"straight_road", &"road_curve", &"road_end"]:
+		if def_id not in player.reserve:
+			player.add_to_reserve(def_id, _engine.get_reserve_capacity())
+	await _tree.process_frame
+	_click_control(_screen._acquisition.get_node("%Skip"))
+	await _tree.process_frame
+	assert_eq(_engine.get_turn_phase(), MatchController.TurnPhase.ACTIONS)

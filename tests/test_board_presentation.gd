@@ -57,7 +57,7 @@ func test_initial_tile_and_ownership_observations_refresh_after_restart() -> voi
 	var before_restart: Vector2 = _camera.position
 	assert_ne(before_restart, Vector2(0, 464))
 	_ensure_turn_action_ready()
-	assert_true(_match.try_place_tile(1, _match.get_turn_id(), Vector2i(1, 5), &"house"))
+	assert_true(_match.try_place_tile(1, _match.get_turn_id(), Vector2i(1, 5), &"house", _match.get_reserve_revision(1)))
 	assert_true(_board._refresh_pending)
 	await _tree.process_frame
 	assert_false(_board._refresh_pending)

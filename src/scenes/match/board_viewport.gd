@@ -2,6 +2,7 @@ class_name BoardViewport
 extends SubViewportContainer
 
 var _match: MatchController
+var input_blocked: bool = false
 
 @onready var _viewport: SubViewport = $Viewport
 @onready var _board: BoardView = $Viewport/Board
@@ -26,15 +27,16 @@ func get_board_view() -> BoardView:
 
 func _process(delta: float) -> void:
 	var pointer := Vector2(BoardView.NO_CELL)
-	if is_visible_in_tree() and get_window().has_focus() and get_viewport().gui_get_hovered_control() == self:
+	if _allows_board_input() and get_window().has_focus() and get_viewport().gui_get_hovered_control() == self:
 		pointer = get_local_mouse_position()
-		if _match != null and _match.get_state() == MatchController.State.PLAYER_TURN:
-			_camera.scroll_at(pointer, delta)
+		_camera.scroll_at(pointer, delta)
 	_board.update_preview(pointer)
 
 
 func _gui_input(event: InputEvent) -> void:
-	if not event is InputEventMouseButton or not event.pressed or not get_window().has_focus():
+	if not _allows_board_input() or not get_window().has_focus():
+		return
+	if not event is InputEventMouseButton or not event.pressed:
 		return
 	if event.button_index == MOUSE_BUTTON_LEFT and _board.is_constructing():
 		_board.confirm_placement(event.position)
@@ -42,6 +44,16 @@ func _gui_input(event: InputEvent) -> void:
 	elif event.button_index == MOUSE_BUTTON_RIGHT and _board.is_constructing():
 		_board.cancel_construction()
 		accept_event()
+
+
+func _propagate_input_event(_event: InputEvent) -> bool:
+	return _allows_board_input()
+
+
+func _allows_board_input() -> bool:
+	return not input_blocked and is_visible_in_tree() and _match != null \
+		and _match.get_state() == MatchController.State.PLAYER_TURN \
+		and _match.get_turn_phase() == MatchController.TurnPhase.ACTIONS
 
 
 func _on_board_reset(house_center: Vector2) -> void:

@@ -72,6 +72,7 @@ func show_turn(playing: bool, selected: bool, available: bool) -> void:
 	_selection.set_pressed_no_signal(selected)
 	_selection.text = "Annuler la construction" if selected else "Construire"
 	_end_turn.disabled = not playing
+	_quit_button.disabled = not playing
 
 
 func show_placement_result(_cell: Vector2i, accepted: bool) -> void:

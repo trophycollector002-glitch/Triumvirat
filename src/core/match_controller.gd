@@ -90,6 +90,11 @@ func get_player_reserve(player_id: int) -> Array[StringName]:
 	return player.get_reserve() if player != null else []
 
 
+func get_reserve_revision(player_id: int) -> int:
+	var player: PlayerState = _players.get(player_id)
+	return player.reserve_revision if player != null else -1
+
+
 func get_acquisition_proposals() -> Array[StringName]:
 	return _current_proposals.duplicate()
 
@@ -101,6 +106,7 @@ func get_player(player_id: int) -> PlayerState:
 		return null
 	var snapshot := PlayerState.new(player.id, player.color, player.gold)
 	snapshot.placement_allowance = player.placement_allowance
+	snapshot.reserve_revision = player.reserve_revision
 	snapshot.reserve = player.get_reserve()
 	return snapshot
 
@@ -220,7 +226,7 @@ func resolve_acquisition_skip(player_id: int, expected_turn_id: int) -> bool:
 # --- Placement Commands & Diagnostics ---
 
 func get_placement_diagnostics_from_reserve(player_id: int, expected_turn_id: int, coords: Vector2i,
-		slot_index: int, expected_definition_id: StringName = &"") -> PlacementDiagnostics:
+		slot_index: int, expected_revision: int, expected_definition_id: StringName = &"") -> PlacementDiagnostics:
 	var diag := PlacementDiagnostics.new()
 	if _notifying:
 		diag.not_reentrant = false
@@ -234,6 +240,7 @@ func get_placement_diagnostics_from_reserve(player_id: int, expected_turn_id: in
 		diag.is_player_active = false
 
 	var player: PlayerState = _players.get(player_id)
+	diag.is_reserve_revision_valid = player != null and expected_revision == player.reserve_revision
 	var definition: TileDefinition = null
 	if player == null or slot_index < 0 or slot_index >= player.reserve.size():
 		diag.is_definition_valid = false
@@ -247,7 +254,8 @@ func get_placement_diagnostics_from_reserve(player_id: int, expected_turn_id: in
 				diag.is_definition_valid = false
 
 	if not diag.not_reentrant or not diag.is_match_active or not diag.is_action_phase \
-			or not diag.is_turn_valid or not diag.is_player_active or not diag.is_definition_valid:
+			or not diag.is_turn_valid or not diag.is_player_active or not diag.is_definition_valid \
+			or not diag.is_reserve_revision_valid:
 		diag.is_valid = false
 		return diag
 
@@ -255,14 +263,14 @@ func get_placement_diagnostics_from_reserve(player_id: int, expected_turn_id: in
 
 
 func can_place_from_reserve(player_id: int, expected_turn_id: int, coords: Vector2i,
-		slot_index: int, expected_definition_id: StringName = &"") -> bool:
+		slot_index: int, expected_revision: int, expected_definition_id: StringName = &"") -> bool:
 	return get_placement_diagnostics_from_reserve(player_id, expected_turn_id, coords,
-		slot_index, expected_definition_id).is_valid
+		slot_index, expected_revision, expected_definition_id).is_valid
 
 
 func try_place_from_reserve(player_id: int, expected_turn_id: int, coords: Vector2i,
-		slot_index: int, expected_definition_id: StringName = &"") -> bool:
-	if not can_place_from_reserve(player_id, expected_turn_id, coords, slot_index, expected_definition_id):
+		slot_index: int, expected_revision: int, expected_definition_id: StringName = &"") -> bool:
+	if not can_place_from_reserve(player_id, expected_turn_id, coords, slot_index, expected_revision, expected_definition_id):
 		return false
 	var player: PlayerState = _players[player_id]
 	var def_id: StringName = player.reserve[slot_index]
@@ -276,52 +284,23 @@ func try_place_from_reserve(player_id: int, expected_turn_id: int, coords: Vecto
 
 func get_placement_diagnostics(player_id: int, expected_turn_id: int, coords: Vector2i,
 		definition_id: StringName) -> PlacementDiagnostics:
-	var diag := PlacementDiagnostics.new()
-	if _notifying:
-		diag.not_reentrant = false
-	if _state != State.PLAYER_TURN:
-		diag.is_match_active = false
-	if expected_turn_id != _turn_id:
-		diag.is_turn_valid = false
-	if player_id != _active_player_id:
-		diag.is_player_active = false
-
-	var definition: TileDefinition = _catalog.get_definition(definition_id)
-	if definition == null or not definition.is_valid_definition():
-		diag.is_definition_valid = false
-
-	if not diag.not_reentrant or not diag.is_match_active or not diag.is_turn_valid \
-			or not diag.is_player_active or not diag.is_definition_valid:
-		diag.is_valid = false
-		return diag
-
-	return PlacementValidator.validate_placement(_board, _players[player_id], coords, definition, _catalog)
+	var player: PlayerState = _players.get(player_id)
+	var slot: int = player.reserve.find(definition_id) if player != null else -1
+	return get_placement_diagnostics_from_reserve(player_id, expected_turn_id, coords, slot,
+		get_reserve_revision(player_id), definition_id)
 
 
 func can_place_tile(player_id: int, expected_turn_id: int, coords: Vector2i,
 		definition_id: StringName) -> bool:
-	if _turn_phase != TurnPhase.ACTIONS:
-		return false
-	var player: PlayerState = _players.get(player_id)
-	if player == null:
-		return false
-	var slot_index: int = player.reserve.find(definition_id)
-	if slot_index == -1:
-		return false
-	return can_place_from_reserve(player_id, expected_turn_id, coords, slot_index, definition_id)
+	return get_placement_diagnostics(player_id, expected_turn_id, coords, definition_id).is_valid
 
 
+## Transitional selection by definition. The caller must capture the revision at selection time.
 func try_place_tile(player_id: int, expected_turn_id: int, coords: Vector2i,
-		definition_id: StringName) -> bool:
-	if _turn_phase != TurnPhase.ACTIONS:
-		return false
+		definition_id: StringName, expected_revision: int) -> bool:
 	var player: PlayerState = _players.get(player_id)
-	if player == null:
-		return false
-	var slot_index: int = player.reserve.find(definition_id)
-	if slot_index == -1:
-		return false
-	return try_place_from_reserve(player_id, expected_turn_id, coords, slot_index, definition_id)
+	var slot: int = player.reserve.find(definition_id) if player != null else -1
+	return try_place_from_reserve(player_id, expected_turn_id, coords, slot, expected_revision, definition_id)
 
 
 func end_turn(expected_turn_id: int) -> bool:
@@ -390,6 +369,7 @@ func _generate_proposals() -> void:
 		var active_player: PlayerState = _players[_active_player_id]
 		for def_id: StringName in all_ids:
 			var def: TileDefinition = _catalog.get_definition(def_id)
+			# Temporary anti-blocking affordability proxy. I03 acquisitions are free.
 			if def != null and def.placement_cost <= active_player.gold:
 				if is_definition_placeable_on_board(_active_player_id, def_id):
 					placeable_ids.append(def_id)

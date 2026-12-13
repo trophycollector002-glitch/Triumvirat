@@ -6,6 +6,8 @@
 script = ExtResource("1")
 id = &"road_curve"
 display_name = "Virage"
+name_key = &"TILE_ROAD_CURVE_NAME"
+description_key = &"TILE_ROAD_CURVE_DESC"
 texture_path = "res://assets/tiles/road_curve.png"
 base_gold_production = 0
 placement_cost = 0
