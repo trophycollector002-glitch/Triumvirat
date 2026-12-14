@@ -441,13 +441,19 @@ func test_fresh_selection_required_for_multiple_allowances_and_stale_rejection()
 
 
 func test_genuine_end_to_end_user_driven_match() -> void:
+	# Start with a House offer so Player 1 can build with zero starting gold.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	_engine.set_rng(rng)
+	assert_true(_engine.restart_match())
 	await _tree.process_frame
 	# Turn 1: Player 1 in Acquisition phase via visible modal
 	assert_true(_screen._acquisition.visible)
 	assert_eq(_engine.get_active_player_id(), 1)
 	assert_eq(_engine.get_player_reserve(1).size(), 0)
 
-	# P1 clicks first offer button (genuine UI button click)
+	# P1 chooses the House through the first visible offer button.
+	assert_eq(_engine.get_draw_proposals()[0], &"house")
 	var p1_offer_0: Button = _screen._acquisition._offers.get_child(0).get_child(0).get_child(1)
 	_click_control(p1_offer_0)
 	await _tree.process_frame
@@ -464,14 +470,11 @@ func test_genuine_end_to_end_user_driven_match() -> void:
 	assert_eq(_panel.get_selected_slot(), 0)
 	assert_true(_board.is_constructing())
 
-	# P1 places tile at (1, 5) if legal, or cancels if road
-	if _board._eligible.has(Vector2i(1, 5)):
-		_click_board(Vector2i(1, 5))
-		await _tree.process_frame
-		assert_false(_board.is_constructing())
-	else:
-		_click_board(Vector2i(1, 5), MOUSE_BUTTON_RIGHT)
-		await _tree.process_frame
+	# P1 places the House next to the starting tile through board input.
+	assert_true(_board._eligible.has(Vector2i(1, 5)))
+	_click_board(Vector2i(1, 5))
+	await _tree.process_frame
+	assert_false(_board.is_constructing())
 
 	# P1 ends turn
 	_click_control(_end_turn)

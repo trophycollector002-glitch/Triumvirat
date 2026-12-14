@@ -75,6 +75,27 @@ python tools/assets/create_board_preview.py --roads-dir assets/tiles --output-di
 
 The ignored `build/previews/i02-p03/` folder contains `road_board_12x12_100.png` and `road_board_12x12_50.png`, `road_detail_100.png` and `road_detail_50.png`, and the enlarged `road_contacts_300.png`. The separate `src/scenes/review/asset_review.tscn` scene shows the production textures at native size, including a neutral empty cell south of the curve. Visual inspection found continuous occupied road joins. This technical and visual review leaves artwork approval to the Product Owner.
 
+### I04 economic tile preparation
+
+The Product Owner supplied the AI-generated `assets/raw/bank.png` and `assets/raw/trading_post.png` as 1254 × 1254 RGB PNGs. The generation tool is unspecified. The original bytes are preserved in those paths.
+
+1. Normalize the illustrations with the I02 Lanczos reduction and save opaque 128 × 128 RGBA textures under `assets/tiles/`.
+2. Blend the Bank's four edges and the Trading Post's North, East and West edges into the approved grassland. The blend covers the outer 12 pixels with exact grassland pixels at the boundary. The Bank keeps its authored building and interior terrain.
+3. Gradually widen and center the Trading Post approach below the entrance using a local bicubic mesh. Apply the I02 eight-pixel feather using the approved Straight Road West profile at South x=48–79 and approved grass outside that span. The building keeps its supplied orientation.
+4. Reference the dedicated textures from the Bank and Trading Post definitions. Use Godot's lossless 2D import without mipmaps and the existing nearest filtering.
+
+Regenerate the textures and review compositions from the repository root.
+
+```powershell
+python tools/assets/prepare_i04_economic_tiles.py
+python tools/assets/create_board_preview.py --economic-dir assets/tiles --output-dir build/previews/i04-p04
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/validation/validate.ps1 -RequireAll
+```
+
+In the ignored `build/previews/i04-p04/` directory, `economic_board_{100,200}.png` shows Banks alongside Houses and one another, both buildings in context, and an empty cell south of the Trading Post. `technical_road_connection_{100,200}.png` and `technical_road_seam_{100,200}.png` show the join with a Straight Road texture rotated 90° counterclockwise. The technical images are labeled because all six production definitions have a Grass North edge and the Trading Post cannot earn its connected yield in a production match. The rotated reference exists only in those previews.
+
+The Godot scene `src/scenes/review/asset_review.tscn` displays the production board composition at native tile size. Python tests check that the economic PNGs are opaque RGBA and that the five previously approved production PNGs match their I04-P03 SHA-256 digests. Godot tests check dedicated texture references, size, opacity, and exact grass and road contact pixels. Product Owner visual approval remains pending.
+
 ## 5. Illustrative Reference Kit
 
 The following set serves as an initial conceptual reference collection to establish artistic anchors:

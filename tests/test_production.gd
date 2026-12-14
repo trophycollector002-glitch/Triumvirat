@@ -478,7 +478,7 @@ func test_road_textures_load_and_match_cardinal_contacts() -> void:
 	for offset: int in range(48, 80):
 		road_span.append(offset)
 
-	for id: StringName in [&"straight_road", &"road_curve", &"road_end"]:
+	for id: StringName in [&"straight_road", &"road_curve", &"road_end", &"trading_post", &"bank"]:
 		var definition: TileDefinition = catalog.get_definition(id)
 		assert_eq(definition.texture_path, "res://assets/tiles/%s.png" % id)
 		var texture := load(definition.texture_path) as Texture2D

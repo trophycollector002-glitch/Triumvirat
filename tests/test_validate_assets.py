@@ -4,7 +4,9 @@ Automated Unit Tests for Technical Asset Validator (validate_assets.py).
 Tests various synthetic PNG fixtures generated with Pillow.
 """
 
+import hashlib
 import os
+from pathlib import Path
 import shutil
 import tempfile
 import unittest
@@ -136,6 +138,31 @@ class TestAssetValidator(unittest.TestCase):
         )
         self.assertFalse(result.valid)
         self.assertTrue(any("strict 32-bit 'RGBA'" in e for e in result.errors))
+
+
+class TestProductionTileAssets(unittest.TestCase):
+    ASSET_ROOT = Path(__file__).resolve().parents[1] / "assets"
+
+    def test_economic_pngs_are_opaque_rgba(self):
+        for name in ("bank", "trading_post"):
+            with self.subTest(tile=name), Image.open(self.ASSET_ROOT / "tiles" / f"{name}.png") as image:
+                self.assertEqual(image.format, "PNG")
+                self.assertEqual(image.size, (128, 128))
+                self.assertEqual(image.mode, "RGBA")
+                self.assertEqual(image.getchannel("A").getextrema(), (255, 255))
+
+    def test_approved_pngs_match_i04_p03_bytes(self):
+        approved = {
+            "ground": "46b6a6caae594bceb2b0b25df86e59f698e48676795221d4c28253e8b80e0e49",
+            "house": "4fd1b45f94af3cf3554603e14d2600ef7eae0e538508c26c116d75d0d03a4ae8",
+            "road_curve": "bd903640e7ffca6fee259ae010f3f9acc71f5172856bfcfd840fd10cfdceb0a9",
+            "road_end": "f91ec55aa28e0118b53d8c28dc7553a56c35c540e8d1050257f57b4965803cbf",
+            "straight_road": "38590921f8dfa72ee04472b43f1fc083362b44b6e628c99fb71f5006f84a16a3",
+        }
+        for name, digest in approved.items():
+            with self.subTest(tile=name):
+                data = (self.ASSET_ROOT / "tiles" / f"{name}.png").read_bytes()
+                self.assertEqual(hashlib.sha256(data).hexdigest(), digest)
 
 
 if __name__ == "__main__":

@@ -10,8 +10,8 @@ This backlog tracks the tasks required to implement and deliver the fourth playa
 | :--- | :--- | :--- | :--- |
 | **`I04-P01`** | Economy, target turn lifecycle & updated roadmap specifications | **Reviewed and approved** (CI 49154016442) | [prompts/I04-P01.md](prompts/I04-P01.md) |
 | **`I04-P02`** | Economy and turn lifecycle domain | **Reviewed and approved** (CI 49379230441) | [prompts/I04-P02.md](prompts/I04-P02.md) |
-| **`I04-P03`** | Conditional and periodic production domain | **Implemented** (in review) | [prompts/I04-P03.md](prompts/I04-P03.md) |
-| **`I04-P04`** | Economic tile assets (Trading Post & Bank) | Planned | [prompts/I04-P04.md](prompts/I04-P04.md) |
+| **`I04-P03`** | Conditional and periodic production domain | **Reviewed and approved** (CI 49385599719) | [prompts/I04-P03.md](prompts/I04-P03.md) |
+| **`I04-P04`** | Economic tile assets (Trading Post & Bank) | **Technically verified** (Product Owner visual review pending) | [prompts/I04-P04.md](prompts/I04-P04.md) |
 | **`I04-P05`** | Economy interface and inspection | Planned | [prompts/I04-P05.md](prompts/I04-P05.md) |
 | **`I04-P06`** | Resource feedback and complete playable integration | Planned | [prompts/I04-P06.md](prompts/I04-P06.md) |
 | **`I04-REL01`** | Iteration closure and v0.4.0 release versioning | Planned | — |
@@ -53,16 +53,17 @@ This backlog tracks the tasks required to implement and deliver the fourth playa
   - Implement deterministic compounding interest with integer half-up rounding ([D080](../../decisions.md#d080-interest-calculation-base), [D081](../../decisions.md#d081-multiplicative-interest-and-placement-order), [D082](../../decisions.md#d082-integer-resources-and-rounding)).
   - Implement shared pure calculation function producing `ProductionResolutionResult` and read-only income forecast ([D096](../../decisions.md#d096-predicted-end-of-turn-production)).
 - **Deliverables**: Domain extension and unit tests covering compounding boundary cases.
-- **Status**: Planned.
+- **Status**: Reviewed and approved. Commit `73cfdbc53ddba94944d5603aabd82e4b1e8df91e` passed [CI #49385599719](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49385599719).
 
 ### I04-P04: Economic Tile Assets
 - **Scope**:
-  - Author and integrate `trading_post.png` (128 × 128 PNG RGBA, 32px South road seam).
-  - Author and integrate `bank.png` (128 × 128 PNG RGBA, 4 Grass edges).
+  - Prepare and integrate the owner-supplied `trading_post.png` (128 × 128 opaque PNG RGBA, 32px South road seam).
+  - Prepare and integrate the owner-supplied `bank.png` (128 × 128 opaque PNG RGBA, four Grass edges).
   - Preserve existing palette, medieval pixel-art direction, and grass tile density.
   - Run Pillow normalization and Python asset validation.
-- **Deliverables**: Two validated pixel-art tile assets and associated `.tres` resources.
-- **Status**: Planned.
+- **Deliverables**: Two validated tile assets and associated `.tres` texture references, deterministic preparation, review previews, and updated [asset pipeline](../../art/asset-pipeline.md#i04-economic-tile-preparation).
+- **Status**: Technically verified. Product Owner visual approval pending.
+- **Catalog limitation**: Every production definition has a Grass North edge, so the Trading Post cannot reach its +3 gold connected yield in a production match. The technical preview uses a rotated Straight Road texture.
 
 ### I04-P05: Economy Interface and Inspection
 - **Scope**:
@@ -75,6 +76,11 @@ This backlog tracks the tasks required to implement and deliver the fourth playa
   - Implement discrete square cycle indicators on Banks ([D091](../../decisions.md#d091-board-state-visualization-and-inspection)).
   - Complete French and English translations for all new elements.
 - **Deliverables**: Updated GUI scenes, localization table, and presentation tests.
+- **Deferred P03 review findings**:
+  - `P03-F01` Detach returned `TileInstance` snapshots and replace `BoardView` restart detection based on object identity.
+  - `P03-F02` Guarantee arithmetic safety for configurable interest rates.
+  - `P03-T01` Simplify the legacy Variant-based production API.
+  - `P03-T02` Derive localized economic presentation values from definition metadata.
 - **Status**: Planned.
 
 ### I04-P06: Resource Feedback and Complete Playable Integration

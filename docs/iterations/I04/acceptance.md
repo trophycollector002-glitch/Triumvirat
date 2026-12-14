@@ -2,10 +2,10 @@
 
 This document establishes the authoritative, measurable acceptance criteria for Iteration `I04` (`v0.4.0`). All criteria must be verified through automated tests, visual inspection, or playtesting before milestone completion.
 
-As of `I04-P03` (Conditional & Periodic Production Phase), **26 of 45 criteria are completed and verified**:
+As of `I04-P04` (Economic Tile Assets), **27 of 45 criteria are completed and verified**:
 - Completed in `I04-P02`: `AC-DRAW-01`, `AC-DRAW-02`, `AC-DRAW-03`, `AC-DRAW-04`, `AC-DRAW-05`, `AC-DRAW-06`, `AC-ECON-01`, `AC-ECON-02`, `AC-ECON-04`, `AC-ECON-05`, `AC-TURN-01`, `AC-TURN-02`, `AC-TURN-07`, `AC-TURN-08`, `AC-PIPE-01`, `AC-PIPE-05`.
 - Completed in `I04-P03`: `AC-TURN-03`, `AC-TILE-01`, `AC-TILE-02`, `AC-TILE-03`, `AC-TILE-04`, `AC-TILE-05`, `AC-TILE-06`, `AC-TILE-07`, `AC-TILE-08`, `AC-UI-04`.
-- Pending in `I04-P04`: `AC-PIPE-02`.
+- Technically verified in `I04-P04`: `AC-PIPE-02`. Product Owner visual review is pending.
 - Pending in `I04-P05`: `AC-ECON-03`, `AC-UI-01`, `AC-UI-02`, `AC-UI-03`, `AC-UI-05`, `AC-UI-06`, `AC-UI-07`, `AC-UI-08`, `AC-I18N-01`, `AC-I18N-02`, `AC-I18N-03`.
 - Pending in `I04-P06`: `AC-ECON-06`, `AC-TURN-04`, `AC-TURN-05`, `AC-TURN-06`, `AC-PIPE-03`, `AC-PIPE-04`.
 - Pending in `I04-REL01`: `AC-PIPE-06`.
@@ -51,6 +51,7 @@ As of `I04-P03` (Conditional & Periodic Production Phase), **26 of 45 criteria a
 
 - [x] **AC-TILE-01 (Six Production Definitions)**: Catalog contains exactly House, Straight Road, Road Curve, Road End, Trading Post, and Bank with configured costs and stats ([D078](../../decisions.md#d078-i04-economic-catalog)).
 - [x] **AC-TILE-02 (Trading Post Connected Yield)**: A placed Trading Post produces +3 gold if its South road edge directly connects to an adjacent occupied road edge belonging to ANY owner ([D089](../../decisions.md#d089-definition-specific-production-conditions), [D090](../../decisions.md#d090-configurable-neighbor-ownership)).
+  - Domain verification uses a test-only North-road definition. All six production definitions have a Grass North edge, so this yield is unreachable in the current production catalog.
 - [x] **AC-TILE-03 (Trading Post Disconnected Inactivity)**: A placed Trading Post produces 0 gold when its South road edge faces grass, empty space, or a non-road edge ([D089](../../decisions.md#d089-definition-specific-production-conditions)).
 - [x] **AC-TILE-04 (Bank Cycle Progression)**: A placed Bank advances its cycle by 1 on its placement turn and by 1 on each subsequent owner resolution phase ([D079](../../decisions.md#d079-individual-periodic-production-cycles)).
 - [x] **AC-TILE-05 (Bank Cycle Owner Isolation)**: A Bank's cycle does not advance during the opponent's turn ([D079](../../decisions.md#d079-individual-periodic-production-cycles)).
@@ -84,7 +85,7 @@ As of `I04-P03` (Conditional & Periodic Production Phase), **26 of 45 criteria a
 ## 7. Pipeline, Regression & Playable Delivery
 
 - [x] **AC-PIPE-01 (Unified Automated Validation)**: `tools/validation/validate.ps1 -RequireAll` passes completely with exit code 0.
-- [ ] **AC-PIPE-02 (Two Production Tile Assets)**: `trading_post.png` and `bank.png` adhere to 128 × 128 pixel-art standards, 32px road seam geometry, and pass Python asset validation.
+- [x] **AC-PIPE-02 (Two Production Tile Assets)**: `trading_post.png` and `bank.png` adhere to 128 × 128 pixel-art standards, 32px road seam geometry, and pass Python asset validation. Godot tests verify texture references, loading, opacity and exact contact pixels. Product Owner visual approval remains pending.
 - [ ] **AC-PIPE-03 (Standalone Windows Executable v0.4.0)**: `tools/build/build_windows.ps1` produces a standalone executable at `build/windows/Triumvirat.exe` with verified provenance manifest recording version `0.4.0`.
 - [ ] **AC-PIPE-04 (Complete User-Driven Playable Match)**: A complete two-player match is playable from draw through paid construction, interest resolution, victory, restart, and quit via the standalone executable.
 - [x] **AC-PIPE-05 (Regression Protection)**: All I01–I03 connectivity, camera, ownership, and reserve behaviors remain fully validated.

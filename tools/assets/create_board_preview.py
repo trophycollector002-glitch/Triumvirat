@@ -8,7 +8,7 @@ consistency, seamless repetition, and readability at 100% and 50% display scales
 import argparse
 import os
 import sys
-from PIL import Image
+from PIL import Image, ImageDraw
 
 def generate_board_preview(
     ground_path: str,
@@ -86,25 +86,32 @@ def generate_board_preview(
     detail_img.save(detail_path, "PNG")
     print(f"Saved focused 4x4 detail composition: {detail_path}")
 
-def generate_road_previews(ground_path, house_path, roads_dir, output_dir):
-    paths = {
-        "ground": ground_path, "house": house_path,
-        **{name: os.path.join(roads_dir, f"{name}.png")
-           for name in ("straight_road", "road_curve", "road_end")},
-    }
+def load_preview_tiles(paths):
     tiles = {}
     for name, path in paths.items():
         with Image.open(path) as source:
             if source.size != (128, 128):
                 raise ValueError(f"{path} must be 128x128")
             tiles[name] = source.convert("RGBA")
+    return tiles
 
-    def compose(width, height, layout):
-        image = Image.new("RGBA", (width * 128, height * 128))
-        for y in range(height):
-            for x in range(width):
-                image.paste(tiles[layout.get((x, y), "ground")], (x * 128, y * 128))
-        return image
+
+def compose_tile_grid(tiles, width, height, layout):
+    image = Image.new("RGBA", (width * 128, height * 128), (20, 23, 31, 255))
+    for y in range(height):
+        for x in range(width):
+            name = layout.get((x, y), "ground")
+            if name is not None:
+                image.paste(tiles[name], (x * 128, y * 128))
+    return image
+
+
+def generate_road_previews(ground_path, house_path, roads_dir, output_dir):
+    tiles = load_preview_tiles({
+        "ground": ground_path, "house": house_path,
+        **{name: os.path.join(roads_dir, f"{name}.png")
+           for name in ("straight_road", "road_curve", "road_end")},
+    })
 
     def save_scales(image, stem):
         image.save(os.path.join(output_dir, f"{stem}_100.png"))
@@ -118,7 +125,7 @@ def generate_road_previews(ground_path, house_path, roads_dir, output_dir):
         (4, 2): "road_end", (5, 2): "house",
         (0, 3): "house", (5, 4): "house", (6, 4): "house",
     }
-    detail = compose(7, 5, detail_layout)
+    detail = compose_tile_grid(tiles, 7, 5, detail_layout)
     save_scales(detail, "road_detail")
     seam = detail.crop((3 * 128 - 32, 2 * 128 + 36, 4 * 128 + 32, 2 * 128 + 92))
     seam.resize((seam.width * 3, seam.height * 3), Image.Resampling.NEAREST).save(
@@ -131,8 +138,44 @@ def generate_road_previews(ground_path, house_path, roads_dir, output_dir):
         (0, 5): "house", (11, 5): "house", (8, 2): "house", (9, 2): "house",
         (7, 7): "house", (3, 10): "house", (9, 10): "house", (10, 10): "house",
     }
-    save_scales(compose(12, 12, board_layout), "road_board_12x12")
+    save_scales(compose_tile_grid(tiles, 12, 12, board_layout), "road_board_12x12")
     print(f"Saved road composition previews: {output_dir}")
+
+
+def generate_economic_previews(tiles_dir, output_dir):
+    tiles = load_preview_tiles({
+        name: os.path.join(tiles_dir, f"{name}.png")
+        for name in ("ground", "house", "straight_road", "road_curve", "road_end", "bank", "trading_post")
+    })
+    os.makedirs(output_dir, exist_ok=True)
+
+    def save_scales(image, stem):
+        image.save(os.path.join(output_dir, f"{stem}_100.png"))
+        detail = image.resize((image.width * 2, image.height * 2), Image.Resampling.NEAREST)
+        detail.save(os.path.join(output_dir, f"{stem}_200.png"))
+
+    board = compose_tile_grid(tiles, 5, 4, {
+        (0, 0): "house", (1, 0): "road_curve", (2, 0): "straight_road",
+        (3, 0): "road_end", (4, 0): "house", (1, 1): None,
+        (0, 2): "house", (1, 2): "bank", (2, 2): "bank", (3, 2): "trading_post",
+        (1, 3): "bank", (2, 3): "house", (3, 3): None,
+    })
+    save_scales(board, "economic_board")
+
+    # All production North edges are Grass. Rotate the East contact onto North
+    # without reversing its profile. This reference is used only in the preview.
+    tiles["technical_north"] = tiles["straight_road"].transpose(Image.Transpose.ROTATE_90)
+    pair = compose_tile_grid(tiles, 1, 2, {(0, 0): "trading_post", (0, 1): "technical_north"})
+    for composition, stem in (
+        (pair, "technical_road_connection"),
+        (pair.crop((16, 104, 112, 152)), "technical_road_seam"),
+    ):
+        labeled = Image.new("RGBA", (composition.width, composition.height + 32), (20, 23, 31, 255))
+        labeled.paste(composition, (0, 32))
+        ImageDraw.Draw(labeled).multiline_text(
+            (4, 3), "TECHNICAL ONLY\nRotated road", fill="white", spacing=1
+        )
+        save_scales(labeled, stem)
 
 
 def main():
@@ -140,11 +183,15 @@ def main():
     parser.add_argument("--ground", default="assets/tiles/ground.png", help="Path to ground tile PNG")
     parser.add_argument("--house", default="assets/tiles/house.png", help="Path to house tile PNG")
     parser.add_argument("--output-dir", default="build/previews", help="Output directory for previews")
-    parser.add_argument("--roads-dir", help="Generate the I02 compositions from the road tiles in this directory")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--roads-dir", help="Generate the I02 compositions from the road tiles in this directory")
+    modes.add_argument("--economic-dir", help="Generate the I04 compositions from the production tiles in this directory")
     args = parser.parse_args()
 
     try:
-        if args.roads_dir:
+        if args.economic_dir:
+            generate_economic_previews(args.economic_dir, args.output_dir)
+        elif args.roads_dir:
             generate_road_previews(args.ground, args.house, args.roads_dir, args.output_dir)
         else:
             generate_board_preview(args.ground, args.house, args.output_dir)
