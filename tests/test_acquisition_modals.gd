@@ -257,7 +257,7 @@ func test_start_of_turn_victory_suppresses_acquisition_and_restart_reopens_it() 
 	await _settle()
 	var skip: Button = _acquisition.get_node("%Skip")
 	var end_turn: Button = _screen._construction.get_node("%EndTurn")
-	for ignored: int in range(2):
+	for ignored: int in range(3):
 		_click(skip)
 		await _settle()
 		_click(end_turn)

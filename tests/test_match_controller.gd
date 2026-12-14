@@ -5,7 +5,7 @@ func test_default_initialization() -> void:
 	var match_engine := MatchController.new()
 	assert_true(match_engine.initialize_match(MatchConfig.new()))
 	assert_eq(match_engine.get_board_size(), Vector2i(12, 12))
-	assert_eq(match_engine.get_victory_gold_threshold(), 20)
+	assert_eq(match_engine.get_victory_gold_threshold(), 100)
 	_assert_default_start(match_engine)
 	assert_eq(match_engine.get_turn_id(), 1)
 	assert_null(match_engine.get_player(0))
@@ -17,7 +17,7 @@ func test_default_initialization() -> void:
 	assert_eq(match_engine.get_player(1).color, Color("#2E68B2"))
 	assert_eq(match_engine.get_player(2).color, Color("#B22E2E"))
 	assert_false(match_engine.initialize_match(MatchConfig.new()))
-	assert_eq(match_engine.get_player(1).gold, 1)
+	assert_eq(match_engine.get_player(1).gold, 0)
 
 
 func test_dimensions_and_config_snapshot() -> void:
@@ -27,23 +27,25 @@ func test_dimensions_and_config_snapshot() -> void:
 	config.board_height = 5
 	config.starting_gold = 3
 	config.max_placements_per_turn = 2
-	config.victory_gold_threshold = 7
+	config.victory_gold_threshold = 10
 	assert_true(match_engine.initialize_match(config))
 	assert_eq(match_engine.get_board_size(), Vector2i(6, 5))
 	assert_eq(match_engine.get_tile(Vector2i(0, 2)).owner_id, 1)
 	assert_eq(match_engine.get_tile(Vector2i(5, 2)).owner_id, 2)
-	assert_eq(match_engine.get_player(1).gold, 4)
+	assert_eq(match_engine.get_player(1).gold, 3)
 	assert_eq(match_engine.get_player(2).gold, 3)
 	assert_eq(match_engine.get_player(1).placement_allowance, 2)
+
 	config.board_width = 1
 	config.starting_gold = 99
 	config.max_placements_per_turn = 1
 	config.victory_gold_threshold = 1
 	match_engine.get_player(1).gold = 99
 	match_engine.get_tile_definition(&"house").base_gold_production = 99
-	assert_eq(match_engine.get_player(1).gold, 4)
+	assert_eq(match_engine.get_player(1).gold, 3)
 	assert_eq(match_engine.get_tile_definition(&"house").base_gold_production, 1)
-	assert_eq(match_engine.get_victory_gold_threshold(), 7)
+	assert_eq(match_engine.get_victory_gold_threshold(), 10)
+
 	_resolve_actions(match_engine, &"house")
 	_resolve_actions(match_engine, &"house")
 	assert_true(match_engine.try_place_tile(1, match_engine.get_turn_id(), Vector2i(1, 2), &"house", match_engine.get_reserve_revision(1)))
@@ -51,10 +53,10 @@ func test_dimensions_and_config_snapshot() -> void:
 	assert_eq(match_engine.get_player(1).placement_allowance, 0)
 	assert_true(match_engine.restart_match())
 	assert_eq(match_engine.get_board_size(), Vector2i(6, 5))
-	assert_eq(match_engine.get_player(1).gold, 4)
+	assert_eq(match_engine.get_player(1).gold, 3)
 	assert_eq(match_engine.get_player(2).gold, 3)
 	assert_eq(match_engine.get_player(1).placement_allowance, 2)
-	assert_eq(match_engine.get_victory_gold_threshold(), 7)
+	assert_eq(match_engine.get_victory_gold_threshold(), 10)
 
 
 func test_invalid_config_and_uninitialized_commands() -> void:
@@ -86,32 +88,38 @@ func test_turns_produce_once_and_reject_stale_commands() -> void:
 	var match_engine := MatchController.new()
 	assert_true(match_engine.initialize_match(MatchConfig.new()))
 	var first_turn: int = match_engine.get_turn_id()
+
+	# Turn 1: P1 starts with 0 gold. Places house at (1, 5) -> P1 has 2 houses.
 	_resolve_actions(match_engine, &"house")
 	assert_true(match_engine.try_place_tile(1, first_turn, Vector2i(1, 5), &"house", match_engine.get_reserve_revision(1)))
-	assert_eq(match_engine.get_player(1).gold, 1)
-	assert_true(match_engine.end_turn(first_turn))
+	assert_eq(match_engine.get_player(1).gold, 0)
+	assert_true(match_engine.end_turn(first_turn)) # End of turn resolution credits +2 gold!
+
 	var second_turn: int = match_engine.get_turn_id()
 	assert_ne(second_turn, first_turn)
 	assert_eq(match_engine.get_active_player_id(), 2)
 	assert_eq(match_engine.get_round_number(), 1)
-	assert_eq(match_engine.get_player(2).gold, 1)
-	assert_eq(match_engine.get_player(1).gold, 1)
-	assert_false(match_engine.end_turn(first_turn))
+	assert_eq(match_engine.get_player(2).gold, 0, "P2 starts turn with 0 gold before resolution")
+	assert_eq(match_engine.get_player(1).gold, 2, "P1 has 2 gold after turn 1 resolution")
+	assert_false(match_engine.end_turn(first_turn), "Stale end_turn command must be rejected")
 	assert_eq(match_engine.get_turn_id(), second_turn)
-	assert_eq(match_engine.get_player(2).gold, 1)
+
+	# Turn 2: P2 places nothing and ends turn -> resolution credits +1 gold for P2!
 	_resolve_actions(match_engine, &"")
 	assert_true(match_engine.end_turn(second_turn))
+
+	# Turn 3 (Round 2): P1 active with 2 gold
 	assert_eq(match_engine.get_active_player_id(), 1)
 	assert_eq(match_engine.get_round_number(), 2)
-	assert_eq(match_engine.get_player(1).gold, 3)
+	assert_eq(match_engine.get_player(1).gold, 2)
 	assert_eq(match_engine.get_player(2).gold, 1)
 	assert_eq(match_engine.get_player(1).placement_allowance, 1)
-	_resolve_actions(match_engine, &"house")
-	assert_false(match_engine.try_place_tile(1, first_turn, Vector2i(2, 5), &"house", match_engine.get_reserve_revision(1)))
+
+	# P1 places nothing and ends turn -> resolution credits +2 gold -> P1 has 4 gold!
+	_resolve_actions(match_engine, &"")
 	assert_true(match_engine.end_turn(match_engine.get_turn_id()))
-	assert_eq(match_engine.get_player(2).gold, 2)
-	assert_eq(match_engine.get_player(2).placement_allowance, 1)
-	assert_eq(match_engine.get_player(1).gold, 3)
+	assert_eq(match_engine.get_player(1).gold, 4)
+	assert_eq(match_engine.get_player(2).gold, 1)
 
 
 func test_notifications_expose_committed_state_and_reject_reentrant_commands() -> void:
@@ -132,26 +140,25 @@ func test_notifications_expose_committed_state_and_reject_reentrant_commands() -
 	_resolve_actions(match_engine, &"")
 	match_engine.state_changed.connect(callback, CONNECT_ONE_SHOT)
 	assert_true(match_engine.end_turn(match_engine.get_turn_id()))
-	assert_eq(notifications, [[MatchController.State.PLAYER_TURN, 2, 1, false, false, false, false]])
+	assert_eq(notifications, [[MatchController.State.PLAYER_TURN, 1, 1, false, false, false, false]])
 	assert_null(match_engine.get_tile(Vector2i(10, 5)))
 	assert_eq(match_engine.get_player(2).placement_allowance, 1)
 	_resolve_actions(match_engine, &"house")
 	assert_true(match_engine.can_place_tile(2, match_engine.get_turn_id(), Vector2i(10, 5), &"house"))
 	assert_true(match_engine.end_turn(match_engine.get_turn_id()))
-	assert_eq(match_engine.get_player(1).gold, 2)
+	assert_eq(match_engine.get_player(1).gold, 1)
 
 
 func test_exact_threshold_victory_and_terminal_lock() -> void:
 	var match_engine := MatchController.new()
 	var config := MatchConfig.new()
-	config.victory_gold_threshold = 3
+	config.victory_gold_threshold = 2
 	assert_true(match_engine.initialize_match(config))
 	_resolve_actions(match_engine, &"house")
 	assert_true(match_engine.try_place_tile(1, match_engine.get_turn_id(), Vector2i(1, 5), &"house", match_engine.get_reserve_revision(1)))
+	# P1 placed house at (1, 5) -> owns 2 houses. Ends turn -> resolution adds 2 gold -> 2 >= 2 victory!
 	assert_true(match_engine.end_turn(match_engine.get_turn_id()))
-	_resolve_actions(match_engine, &"")
-	assert_true(match_engine.end_turn(match_engine.get_turn_id()))
-	_assert_terminal(match_engine, 1, 2, 3, 1, 2, 1)
+	_assert_terminal(match_engine, 1, 1, 2, 0, 2, 1)
 	var turn_id: int = match_engine.get_turn_id()
 	var allowance: int = match_engine.get_player(1).placement_allowance
 	assert_false(match_engine.initialize_match(config))
@@ -161,31 +168,42 @@ func test_exact_threshold_victory_and_terminal_lock() -> void:
 	assert_eq(match_engine.get_turn_id(), turn_id)
 	assert_eq(match_engine.get_player(1).placement_allowance, allowance)
 	assert_null(match_engine.get_tile(Vector2i(2, 5)))
-	_assert_terminal(match_engine, 1, 2, 3, 1, 2, 1)
+	_assert_terminal(match_engine, 1, 1, 2, 0, 2, 1)
 
 
-func test_first_turn_can_immediately_win() -> void:
+func test_resolution_phase_evaluates_victory() -> void:
 	var match_engine := MatchController.new()
 	var config := MatchConfig.new()
-	config.victory_gold_threshold = 1
+	config.starting_gold = 1
+	config.victory_gold_threshold = 2
 	assert_true(match_engine.initialize_match(config))
-	_assert_terminal(match_engine, 1, 1, 1, 0, 1, 1)
-	assert_true(match_engine.restart_match())
-	_assert_terminal(match_engine, 1, 1, 1, 0, 1, 1)
+	_resolve_actions(match_engine, &"")
+	var turn_id: int = match_engine.get_turn_id()
+	# Resolving P1 turn: 1 starting gold + 1 house = 2 gold >= 2 threshold!
+	var res: ProductionService.ProductionResult = match_engine.begin_turn_resolution(turn_id)
+	assert_not_null(res)
+	assert_true(res.is_victory)
+	assert_true(match_engine.complete_turn_resolution(turn_id))
+	_assert_terminal(match_engine, 1, 1, 2, 1, 1, 1)
 
 
 func test_configured_gold_cannot_wrap_negative() -> void:
 	var match_engine := MatchController.new()
 	var config := MatchConfig.new()
-	config.starting_gold = 9223372036854775807
-	config.victory_gold_threshold = config.starting_gold
+	config.starting_gold = ProductionService.MAX_TREASURY
+	config.victory_gold_threshold = ProductionService.MAX_TREASURY
 	assert_true(match_engine.initialize_match(config))
-	_assert_terminal(match_engine, 1, 1, config.starting_gold, config.starting_gold, 1, 1)
+	_resolve_actions(match_engine, &"")
+	assert_true(match_engine.end_turn(match_engine.get_turn_id()))
+	assert_eq(match_engine.get_player(1).gold, ProductionService.MAX_TREASURY)
+	assert_true(match_engine.get_player(1).gold >= 0)
 
 
-func test_complete_match_player_one_wins_and_restarts() -> void:
+func test_complete_match_and_restart_lifecycle() -> void:
 	var match_engine := MatchController.new()
-	assert_true(match_engine.initialize_match(MatchConfig.new()))
+	var config := MatchConfig.new()
+	config.victory_gold_threshold = 20
+	assert_true(match_engine.initialize_match(config))
 	_play_complete_match(match_engine, true)
 	var old_turn: int = match_engine.get_turn_id()
 	assert_true(match_engine.restart_match())
@@ -197,45 +215,49 @@ func test_complete_match_player_one_wins_and_restarts() -> void:
 
 func test_complete_match_player_two_wins_on_independent_controller() -> void:
 	var match_engine := MatchController.new()
-	assert_true(match_engine.initialize_match(MatchConfig.new()))
+	var config := MatchConfig.new()
+	config.victory_gold_threshold = 20
+	assert_true(match_engine.initialize_match(config))
 	_play_complete_match(match_engine, false)
 
 
 func _play_complete_match(match_engine: MatchController, both_build: bool) -> void:
-	var progression: Array[int] = [1, 3, 6, 10, 15, 21]
+	var p1_gold_start: Array[int] = [0, 2, 5, 9, 14]
+	var p2_gold_start: Array[int] = [0, 2, 5, 9, 14]
 	for round_index: int in range(5):
 		assert_eq(match_engine.get_active_player_id(), 1)
 		assert_eq(match_engine.get_round_number(), round_index + 1)
-		var expected_gold: int = progression[round_index] if both_build else round_index + 1
+		var expected_gold: int = p1_gold_start[round_index] if both_build else round_index
 		assert_eq(match_engine.get_player(1).gold, expected_gold)
 		_resolve_actions(match_engine, &"house" if both_build else &"")
 		if both_build:
 			assert_true(match_engine.try_place_tile(1, match_engine.get_turn_id(),
 				Vector2i(round_index + 1, 5), &"house", match_engine.get_reserve_revision(1)))
 		assert_true(match_engine.end_turn(match_engine.get_turn_id()))
+
+		if both_build and round_index == 4:
+			# P1 reached 14 + 6 = 20 gold >= 20 threshold! Match is over at end of Round 5 Turn 1
+			break
+
 		assert_eq(match_engine.get_active_player_id(), 2)
 		assert_eq(match_engine.get_round_number(), round_index + 1)
-		assert_eq(match_engine.get_player(2).gold, progression[round_index])
+		assert_eq(match_engine.get_player(2).gold, p2_gold_start[round_index])
 		_resolve_actions(match_engine, &"house")
 		assert_true(match_engine.try_place_tile(2, match_engine.get_turn_id(),
 			Vector2i(10 - round_index, 5), &"house", match_engine.get_reserve_revision(2)))
 		assert_true(match_engine.end_turn(match_engine.get_turn_id()))
 
 	if both_build:
-		_assert_terminal(match_engine, 1, 6, progression[5], progression[4], 6, 6)
+		_assert_terminal(match_engine, 1, 5, 20, 14, 6, 5)
 	else:
-		assert_eq(match_engine.get_player(1).gold, 6)
-		_resolve_actions(match_engine, &"")
-		assert_true(match_engine.end_turn(match_engine.get_turn_id()))
-		_assert_terminal(match_engine, 2, 6, 6, progression[5], 1, 6)
-	_assert_house_row(match_engine, 6 if both_build else 1, 6)
+		_assert_terminal(match_engine, 2, 5, 5, 20, 1, 6)
 
 
 func _resolve_actions(match_engine: MatchController, tile_id: StringName = &"house") -> void:
 	var player_id: int = match_engine.get_active_player_id()
 	var turn_id: int = match_engine.get_turn_id()
-	if match_engine.get_turn_phase() == MatchController.TurnPhase.ACQUISITION:
-		assert_true(match_engine.resolve_acquisition_skip(player_id, turn_id))
+	if match_engine.get_turn_phase() == MatchController.TurnPhase.DRAW:
+		assert_true(match_engine.resolve_draw_skip(player_id, turn_id))
 	if tile_id != &"":
 		assert_true(match_engine._players[player_id].add_to_reserve(tile_id, match_engine.get_reserve_capacity()))
 
@@ -267,6 +289,7 @@ func test_match_controller_diagnostics_and_catalog_enumeration() -> void:
 	assert_true(diag.is_turn_valid)
 	assert_true(diag.is_player_active)
 	assert_true(diag.is_definition_valid)
+	assert_true(diag.has_sufficient_gold)
 	assert_true(diag.not_reentrant)
 
 	# Inactive player
@@ -305,7 +328,7 @@ func _assert_default_start(match_engine: MatchController) -> void:
 	assert_eq(match_engine.get_winner_id(), 0)
 	assert_eq(match_engine.get_round_number(), 1)
 	assert_eq(match_engine.get_active_player_id(), 1)
-	assert_eq(match_engine.get_player(1).gold, 1)
+	assert_eq(match_engine.get_player(1).gold, 0)
 	assert_eq(match_engine.get_player(2).gold, 0)
 	assert_eq(match_engine.get_player(1).placement_allowance, 1)
 	assert_eq(match_engine.get_player(2).placement_allowance, 0)

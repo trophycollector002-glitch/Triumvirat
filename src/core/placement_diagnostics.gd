@@ -5,6 +5,7 @@ var is_valid: bool = false
 var is_in_bounds: bool = false
 var is_empty: bool = false
 var has_allowance: bool = false
+var has_sufficient_gold: bool = true
 var has_friendly_neighbor: bool = false
 var is_match_active: bool = true
 var is_action_phase: bool = true
@@ -22,6 +23,7 @@ func copy() -> PlacementDiagnostics:
 	dup.is_in_bounds = is_in_bounds
 	dup.is_empty = is_empty
 	dup.has_allowance = has_allowance
+	dup.has_sufficient_gold = has_sufficient_gold
 	dup.has_friendly_neighbor = has_friendly_neighbor
 	dup.is_match_active = is_match_active
 	dup.is_action_phase = is_action_phase

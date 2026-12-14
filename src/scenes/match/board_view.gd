@@ -61,6 +61,9 @@ func can_select_reserve_slot(slot_index: int) -> bool:
 	if slot_index < 0 or slot_index >= player.reserve.size():
 		return false
 	var def_id: StringName = player.reserve[slot_index]
+	var def: TileDefinition = _match.get_tile_definition(def_id)
+	if def == null or player.gold < def.placement_cost:
+		return false
 	return _get_texture(def_id) != null
 
 

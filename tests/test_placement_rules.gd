@@ -82,7 +82,7 @@ func test_placement_is_free_and_keeps_turn_open() -> void:
 	assert_true(match_engine.can_place_tile(1, turn_id, target, &"house"))
 	assert_true(match_engine.try_place_tile(1, turn_id, target, &"house", match_engine.get_reserve_revision(1)))
 	assert_eq(_match_values(match_engine),
-		[MatchController.State.PLAYER_TURN, MatchController.TurnPhase.ACTIONS, 1, 1, turn_id, 0, 1, 0, 0, 0])
+		[MatchController.State.PLAYER_TURN, MatchController.TurnPhase.ACTIONS, 1, 1, turn_id, 0, 0, 0, 0, 0])
 	assert_eq(match_engine.get_player_tiles(1).size(), 2)
 	assert_eq(match_engine.get_player_tiles(2).size(), 1)
 	_assert_rejected(match_engine, 1, turn_id, Vector2i(2, 5), &"house")

@@ -36,7 +36,7 @@ func test_review_instantiates_board_and_fixed_controls() -> void:
 	assert_eq(viewport.get_node("Viewport").size, Vector2i(viewport.size))
 	assert_eq(review.get_node("%Status").get_viewport(), _tree.root)
 	assert_eq(review.get_node("%EndTurn").get_viewport(), _tree.root)
-	assert_true(review.get_node("%Status").text.contains("J1 1 or"))
+	assert_true(review.get_node("%Status").text.contains("J1 0 or"))
 	assert_true(review.get_node("%Status").text.contains("J2 0 or"))
 	review.free()
 
@@ -207,13 +207,18 @@ func test_selection_clears_on_cancel_turn_restart_and_victory() -> void:
 	assert_eq(_board._selected_id, &"")
 	_ensure_turn_action_ready()
 	assert_true(_board.select_building(&"house"))
-	assert_true(_match.end_turn(_match.get_turn_id()))
+	assert_true(_match.end_turn(_match.get_turn_id())) # P1 ends turn 1 -> P1 gold = 1
 	assert_false(_board.confirm_placement(_point_for_cell(Vector2i(1, 5))))
 	await _tree.process_frame
 	assert_eq(_board._selected_id, &"")
 	_ensure_turn_action_ready()
 	assert_true(_board.select_building(&"house"))
-	assert_true(_match.end_turn(_match.get_turn_id()))
+	assert_true(_match.end_turn(_match.get_turn_id())) # P2 ends turn 2 -> P2 gold = 1
+	await _tree.process_frame
+	assert_eq(_board._selected_id, &"")
+	_ensure_turn_action_ready()
+	assert_true(_board.select_building(&"house"))
+	assert_true(_match.end_turn(_match.get_turn_id())) # P1 ends turn 3 -> P1 gold = 2 >= 2 -> Victory!
 	await _tree.process_frame
 	assert_eq(_match.get_state(), MatchController.State.MATCH_OVER)
 	assert_false(_board.is_constructing())

@@ -2,42 +2,48 @@
 
 This document establishes the authoritative, measurable acceptance criteria for Iteration `I04` (`v0.4.0`). All criteria must be verified through automated tests, visual inspection, or playtesting before milestone completion.
 
-As of `I04-P01` (Specification Phase), **0 of 45 criteria are completed**; all criteria remain pending implementation.
+As of `I04-P02` (Foundational Domain Phase), **16 of 45 criteria are completed and verified**:
+- Completed in `I04-P02`: `AC-DRAW-01`, `AC-DRAW-02`, `AC-DRAW-03`, `AC-DRAW-04`, `AC-DRAW-05`, `AC-DRAW-06`, `AC-ECON-01`, `AC-ECON-02`, `AC-ECON-04`, `AC-ECON-05`, `AC-TURN-01`, `AC-TURN-02`, `AC-TURN-07`, `AC-TURN-08`, `AC-PIPE-01`, `AC-PIPE-05`.
+- Pending in `I04-P03`: `AC-TILE-01` through `AC-TILE-08`, `AC-TURN-03`.
+- Pending in `I04-P04`: `AC-PIPE-02`.
+- Pending in `I04-P05`: `AC-ECON-03`, `AC-UI-01`, `AC-UI-02`, `AC-UI-03`, `AC-UI-04`, `AC-UI-05`, `AC-UI-06`, `AC-UI-07`, `AC-UI-08`, `AC-I18N-01`, `AC-I18N-02`, `AC-I18N-03`.
+- Pending in `I04-P06`: `AC-ECON-06`, `AC-TURN-04`, `AC-TURN-05`, `AC-TURN-06`, `AC-PIPE-03`, `AC-PIPE-04`.
+- Pending in `I04-REL01`: `AC-PIPE-06`.
 
 ---
 
 ## 1. Drawing Phase & Randomness
 
-- [ ] **AC-DRAW-01 (Free Tile Drawing)**: Drawing any proposed tile from the central modal consumes strictly 0 gold, regardless of the tile's construction cost or the player's current treasury balance ([D070](../../decisions.md#d070-free-drawing-and-paid-placement)).
-- [ ] **AC-DRAW-02 (Drawing Independent of Affordability)**: Unaffordable tiles (`placement_cost > current_gold`) remain fully selectable during the draw phase ([D076](../../decisions.md#d076-drawing-independent-of-affordability)).
-- [ ] **AC-DRAW-03 (Removal of Anti-Blocking Guarantee)**: Tile drawing uses pure uniform random sampling without replacement from accessible catalog definitions, with no override based on board geometry, reserve contents, or affordability ([D099](../../decisions.md#d099-remove-anti-blocking-guarantee)).
-- [ ] **AC-DRAW-04 (Distinct Offers)**: All three proposals offered in a draw phase represent distinct tile definitions whenever the accessible catalog contains at least 3 definitions ([D055](../../decisions.md#d055-distinct-acquisition-proposals)).
-- [ ] **AC-DRAW-05 (Full Reserve Replacement)**: Drawing with a full reserve (6/6) opens the dedicated replacement modal; selecting a slot and confirming replaces only that slot without financial compensation or loss ([D064](../../decisions.md#d064-dedicated-reserve-replacement-modal), [D100](../../decisions.md#d100-discard-only-through-full-reserve-replacement)).
-- [ ] **AC-DRAW-06 (Explicit Skip)**: Clicking « `Passer la pioche` » resolves the draw phase without adding a tile to the reserve or consuming placement allowance ([D058](../../decisions.md#d058-optional-acquisition-with-explicit-resolution), [D070](../../decisions.md#d070-free-drawing-and-paid-placement)).
+- [x] **AC-DRAW-01 (Free Tile Drawing)**: Drawing any proposed tile from the central modal consumes strictly 0 gold, regardless of the tile's construction cost or the player's current treasury balance ([D070](../../decisions.md#d070-free-drawing-and-paid-placement)).
+- [x] **AC-DRAW-02 (Drawing Independent of Affordability)**: Unaffordable tiles (`placement_cost > current_gold`) remain fully selectable during the draw phase ([D076](../../decisions.md#d076-drawing-independent-of-affordability)).
+- [x] **AC-DRAW-03 (Removal of Anti-Blocking Guarantee)**: Tile drawing uses pure uniform random sampling without replacement from accessible catalog definitions, with no override based on board geometry, reserve contents, or affordability ([D099](../../decisions.md#d099-remove-anti-blocking-guarantee)).
+- [x] **AC-DRAW-04 (Distinct Offers)**: All three proposals offered in a draw phase represent distinct tile definitions whenever the accessible catalog contains at least 3 definitions ([D055](../../decisions.md#d055-distinct-acquisition-proposals)).
+- [x] **AC-DRAW-05 (Full Reserve Replacement)**: Drawing with a full reserve (6/6) opens the dedicated replacement modal; selecting a slot and confirming replaces only that slot without financial compensation or loss ([D064](../../decisions.md#d064-dedicated-reserve-replacement-modal), [D100](../../decisions.md#d100-discard-only-through-full-reserve-replacement)).
+- [x] **AC-DRAW-06 (Explicit Skip)**: Clicking « `Passer la pioche` » resolves the draw phase without adding a tile to the reserve or consuming placement allowance ([D058](../../decisions.md#d058-optional-acquisition-with-explicit-resolution), [D070](../../decisions.md#d070-free-drawing-and-paid-placement)).
 
 ---
 
 ## 2. Paid Construction & Placement Economics
 
-- [ ] **AC-ECON-01 (Starting Gold)**: Both players begin the match with exactly 0 gold ([D075](../../decisions.md#d075-starting-gold)).
-- [ ] **AC-ECON-02 (No Initial Production)**: No resource collection occurs prior to the first player's initial draw phase ([D075](../../decisions.md#d075-starting-gold)).
+- [x] **AC-ECON-01 (Starting Gold)**: Both players begin the match with exactly 0 gold ([D075](../../decisions.md#d075-starting-gold)).
+- [x] **AC-ECON-02 (No Initial Production)**: No resource collection occurs prior to the first player's initial draw phase ([D075](../../decisions.md#d075-starting-gold)).
 - [ ] **AC-ECON-03 (Affordability Gating on Placement Mode)**: Selecting an unaffordable reserve tile displays its cost in red and localized insufficient-gold feedback without activating placement mode, legal-cell highlights, or ghost previews on the board ([D087](../../decisions.md#d087-unaffordable-reserve-tile-consultation)).
-- [ ] **AC-ECON-04 (Atomic Construction Payment)**: Confirming placement of a tile with cost $C$ on a legal cell places the tile, removes the specific instance from reserve, decrements placement allowance by 1, and deducts exactly $C$ gold from the player's treasury atomically ([D077](../../decisions.md#d077-configurable-base-construction-cost)).
-- [ ] **AC-ECON-05 (Free Construction Cost Zero)**: Confirming placement of a tile with cost 0 (House, Roads) deducts 0 gold and generates no spending feedback pop.
+- [x] **AC-ECON-04 (Atomic Construction Payment)**: Confirming placement of a tile with cost $C$ on a legal cell places the tile, removes the specific instance from reserve, decrements placement allowance by 1, and deducts exactly $C$ gold from the player's treasury atomically ([D077](../../decisions.md#d077-configurable-base-construction-cost)).
+- [x] **AC-ECON-05 (Free Construction Cost Zero)**: Confirming placement of a tile with cost 0 (House, Roads) deducts 0 gold and generates no spending feedback pop.
 - [ ] **AC-ECON-06 (Construction Spending Feedback)**: Confirming placement of a paid tile (Trading Post, Bank) displays a floating negative integer pop (`-4`, `-8`) that rises and fades out above the placed cell, with progressive treasury deduction in the HUD ([D097](../../decisions.md#d097-construction-spending-feedback)).
 
 ---
 
 ## 3. Turn Lifecycle & Production Resolution
 
-- [ ] **AC-TURN-01 (Three-Phase Sequence)**: A turn progresses strictly in order: `DRAW` $\to$ `ACTIONS` $\to$ `RESOLUTION` ([D046](../../decisions.md#d046-target-turn-lifecycle)).
-- [ ] **AC-TURN-02 (Immediate Production Eligibility)**: Tiles constructed during turn $T$ participate in Step 1 and Step 2 of end-of-turn resolution on turn $T$ ([D047](../../decisions.md#d047-immediate-production-eligibility)).
+- [x] **AC-TURN-01 (Three-Phase Sequence)**: A turn progresses strictly in order: `DRAW` $\to$ `ACTIONS` $\to$ `RESOLUTION` ([D046](../../decisions.md#d046-target-turn-lifecycle)).
+- [x] **AC-TURN-02 (Immediate Production Eligibility)**: Tiles constructed during turn $T$ participate in Step 1 and Step 2 of end-of-turn resolution on turn $T$ ([D047](../../decisions.md#d047-immediate-production-eligibility)).
 - [ ] **AC-TURN-03 (Resolution Ordering by Category)**: End-of-turn resolution executes ordinary production first (oldest to newest), then interest on the running treasury (oldest to newest), then victory evaluation ([D080](../../decisions.md#d080-interest-calculation-base), [D093](../../decisions.md#d093-chronological-resolution-by-category)).
 - [ ] **AC-TURN-04 (Production Pop Animation)**: Each tile generating positive resources displays a floating positive integer pop (`+1`, `+3`, etc.) that rises and fades out above the tile ([D085](../../decisions.md#d085-production-pop-and-fade-out)). Inactive tiles display no pops.
 - [ ] **AC-TURN-05 (Progressive Treasury Interpolation)**: The HUD treasury balance counts up progressively during resolution, accelerating for large sums ([D086](../../decisions.md#d086-animated-end-of-turn-resolution)).
 - [ ] **AC-TURN-06 (Read-Only Input During Resolution)**: During resolution presentation, camera movement and tile inspection remain active, while gameplay commands and duplicate end-turn clicks are strictly blocked ([D094](../../decisions.md#d094-read-only-interaction-during-resolution)).
-- [ ] **AC-TURN-07 (Economic Victory Evaluation)**: Victory is evaluated at the end of resolution against the 100 gold threshold ([D084](../../decisions.md#d084-configurable-victory-threshold)). Reaching $\ge 100$ gold triggers the victory modal immediately after presentation.
-- [ ] **AC-TURN-08 (No Defeat on Territorial Blockage)**: Inability to place additional tiles does not end the match; blocked players continue drawing, reserving, and producing ([D101](../../decisions.md#d101-continue-when-territorially-blocked)).
+- [x] **AC-TURN-07 (Economic Victory Evaluation)**: Victory is evaluated at the end of resolution against the 100 gold threshold ([D084](../../decisions.md#d084-configurable-victory-threshold)). Reaching $\ge 100$ gold triggers the victory modal immediately after presentation.
+- [x] **AC-TURN-08 (No Defeat on Territorial Blockage)**: Inability to place additional tiles does not end the match; blocked players continue drawing, reserving, and producing ([D101](../../decisions.md#d101-continue-when-territorially-blocked)).
 
 ---
 
@@ -77,9 +83,9 @@ As of `I04-P01` (Specification Phase), **0 of 45 criteria are completed**; all c
 
 ## 7. Pipeline, Regression & Playable Delivery
 
-- [ ] **AC-PIPE-01 (Unified Automated Validation)**: `tools/validation/validate.ps1 -RequireAll` passes completely with exit code 0.
+- [x] **AC-PIPE-01 (Unified Automated Validation)**: `tools/validation/validate.ps1 -RequireAll` passes completely with exit code 0.
 - [ ] **AC-PIPE-02 (Two Production Tile Assets)**: `trading_post.png` and `bank.png` adhere to 128 × 128 pixel-art standards, 32px road seam geometry, and pass Python asset validation.
 - [ ] **AC-PIPE-03 (Standalone Windows Executable v0.4.0)**: `tools/build/build_windows.ps1` produces a standalone executable at `build/windows/Triumvirat.exe` with verified provenance manifest recording version `0.4.0`.
 - [ ] **AC-PIPE-04 (Complete User-Driven Playable Match)**: A complete two-player match is playable from draw through paid construction, interest resolution, victory, restart, and quit via the standalone executable.
-- [ ] **AC-PIPE-05 (Regression Protection)**: All I01–I03 connectivity, camera, ownership, and reserve behaviors remain fully validated.
+- [x] **AC-PIPE-05 (Regression Protection)**: All I01–I03 connectivity, camera, ownership, and reserve behaviors remain fully validated.
 - [ ] **AC-PIPE-06 (Product Owner Sign-Off)**: Product Owner performs hands-on playtest on the standalone executable and approves milestone closure.

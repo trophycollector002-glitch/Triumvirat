@@ -5,12 +5,12 @@ extends RefCounted
 signal state_changed
 
 enum State { UNINITIALIZED, PLAYER_TURN, MATCH_OVER }
-enum TurnPhase { ACQUISITION, ACTIONS }
+enum TurnPhase { DRAW = 0, ACTIONS = 1, RESOLUTION = 2, ACQUISITION = 0 }
 
-const _MAX_GOLD: int = 9223372036854775807
+const _MAX_GOLD: int = 2147483647
 
 var _state: State = State.UNINITIALIZED
-var _turn_phase: TurnPhase = TurnPhase.ACQUISITION
+var _turn_phase: TurnPhase = TurnPhase.DRAW
 var _config: MatchConfig
 var _catalog := TileCatalog.new()
 var _board: BoardState
@@ -19,6 +19,8 @@ var _active_player_id: int = 0
 var _winner_id: int = 0
 var _round_number: int = 0
 var _turn_id: int = 0
+var _resolution_turn_id: int = 0
+var _resolution_result: ProductionService.ProductionResult = null
 var _notifying: bool = false
 var _current_proposals: Array[StringName] = []
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -99,6 +101,14 @@ func get_acquisition_proposals() -> Array[StringName]:
 	return _current_proposals.duplicate()
 
 
+func get_draw_proposals() -> Array[StringName]:
+	return _current_proposals.duplicate()
+
+
+func get_resolution_result() -> ProductionService.ProductionResult:
+	return _resolution_result
+
+
 ## Returns a detached view of the player so UI updates cannot change the match.
 func get_player(player_id: int) -> PlayerState:
 	var player: PlayerState = _players.get(player_id)
@@ -135,6 +145,7 @@ func has_tile_definition(definition_id: StringName) -> bool:
 	return _catalog.has_definition(definition_id)
 
 
+## Evaluates pure geometric placement compatibility on the board, independent of player treasury or allowances.
 func is_definition_placeable_on_board(player_id: int, definition_id: StringName) -> bool:
 	if _board == null or not _players.has(player_id):
 		return false
@@ -168,10 +179,12 @@ func has_placeable_tile_in_reserve(player_id: int) -> bool:
 	return false
 
 
-# --- Acquisition Commands ---
+# --- Drawing Commands (Free selection, D070) ---
 
-func resolve_acquisition_pick(player_id: int, expected_turn_id: int, proposal_index: int) -> bool:
-	if _notifying or _state != State.PLAYER_TURN or _turn_phase != TurnPhase.ACQUISITION:
+func resolve_draw_pick(player_id: int, expected_turn_id: int, proposal_index: int) -> bool:
+	if _notifying or _state != State.PLAYER_TURN:
+		return false
+	if _turn_phase != TurnPhase.DRAW:
 		return false
 	if expected_turn_id != _turn_id or player_id != _active_player_id:
 		return false
@@ -189,9 +202,11 @@ func resolve_acquisition_pick(player_id: int, expected_turn_id: int, proposal_in
 	return true
 
 
-func resolve_acquisition_replace(player_id: int, expected_turn_id: int, proposal_index: int,
+func resolve_draw_replace(player_id: int, expected_turn_id: int, proposal_index: int,
 		discard_slot_index: int) -> bool:
-	if _notifying or _state != State.PLAYER_TURN or _turn_phase != TurnPhase.ACQUISITION:
+	if _notifying or _state != State.PLAYER_TURN:
+		return false
+	if _turn_phase != TurnPhase.DRAW:
 		return false
 	if expected_turn_id != _turn_id or player_id != _active_player_id:
 		return false
@@ -211,8 +226,10 @@ func resolve_acquisition_replace(player_id: int, expected_turn_id: int, proposal
 	return true
 
 
-func resolve_acquisition_skip(player_id: int, expected_turn_id: int) -> bool:
-	if _notifying or _state != State.PLAYER_TURN or _turn_phase != TurnPhase.ACQUISITION:
+func resolve_draw_skip(player_id: int, expected_turn_id: int) -> bool:
+	if _notifying or _state != State.PLAYER_TURN:
+		return false
+	if _turn_phase != TurnPhase.DRAW:
 		return false
 	if expected_turn_id != _turn_id or player_id != _active_player_id:
 		return false
@@ -223,7 +240,21 @@ func resolve_acquisition_skip(player_id: int, expected_turn_id: int) -> bool:
 	return true
 
 
-# --- Placement Commands & Diagnostics ---
+# Compatibility aliases for I03 APIs
+func resolve_acquisition_pick(player_id: int, expected_turn_id: int, proposal_index: int) -> bool:
+	return resolve_draw_pick(player_id, expected_turn_id, proposal_index)
+
+
+func resolve_acquisition_replace(player_id: int, expected_turn_id: int, proposal_index: int,
+		discard_slot_index: int) -> bool:
+	return resolve_draw_replace(player_id, expected_turn_id, proposal_index, discard_slot_index)
+
+
+func resolve_acquisition_skip(player_id: int, expected_turn_id: int) -> bool:
+	return resolve_draw_skip(player_id, expected_turn_id)
+
+
+# --- Placement Commands & Diagnostics (Paid construction, D077) ---
 
 func get_placement_diagnostics_from_reserve(player_id: int, expected_turn_id: int, coords: Vector2i,
 		slot_index: int, expected_revision: int, expected_definition_id: StringName = &"") -> PlacementDiagnostics:
@@ -250,8 +281,12 @@ func get_placement_diagnostics_from_reserve(player_id: int, expected_turn_id: in
 			diag.is_definition_valid = false
 		else:
 			definition = _catalog.get_definition(def_id)
-			if definition == null or not definition.is_valid_definition():
+			if definition == null or not definition.is_valid_definition() or definition.placement_cost < 0:
 				diag.is_definition_valid = false
+
+	if player != null and definition != null:
+		if player.gold < definition.placement_cost:
+			diag.has_sufficient_gold = false
 
 	if not diag.not_reentrant or not diag.is_match_active or not diag.is_action_phase \
 			or not diag.is_turn_valid or not diag.is_player_active or not diag.is_definition_valid \
@@ -259,7 +294,11 @@ func get_placement_diagnostics_from_reserve(player_id: int, expected_turn_id: in
 		diag.is_valid = false
 		return diag
 
-	return PlacementValidator.validate_placement(_board, player, coords, definition, _catalog)
+	var validation_diag: PlacementDiagnostics = PlacementValidator.validate_placement(_board, player, coords, definition, _catalog)
+	validation_diag.has_sufficient_gold = diag.has_sufficient_gold
+	if not validation_diag.has_sufficient_gold:
+		validation_diag.is_valid = false
+	return validation_diag
 
 
 func can_place_from_reserve(player_id: int, expected_turn_id: int, coords: Vector2i,
@@ -274,8 +313,12 @@ func try_place_from_reserve(player_id: int, expected_turn_id: int, coords: Vecto
 		return false
 	var player: PlayerState = _players[player_id]
 	var def_id: StringName = player.reserve[slot_index]
+	var def: TileDefinition = _catalog.get_definition(def_id)
+	if def == null or def.placement_cost < 0 or player.gold < def.placement_cost:
+		return false
 	if not _board.place_tile(TileInstance.new(def_id, player_id, coords)):
 		return false
+	player.gold -= def.placement_cost
 	player.remove_from_reserve(slot_index)
 	player.placement_allowance -= 1
 	_notify_state_changed()
@@ -303,23 +346,73 @@ func try_place_tile(player_id: int, expected_turn_id: int, coords: Vector2i,
 	return try_place_from_reserve(player_id, expected_turn_id, coords, slot, expected_revision, definition_id)
 
 
-func end_turn(expected_turn_id: int) -> bool:
-	if _notifying or _state != State.PLAYER_TURN or expected_turn_id != _turn_id:
+# --- End-of-Turn Resolution & Victory (D046, D047, D084, D093) ---
+
+func begin_turn_resolution(expected_turn_id: int) -> ProductionService.ProductionResult:
+	if _notifying or _state != State.PLAYER_TURN or _turn_phase != TurnPhase.ACTIONS:
+		return null
+	if expected_turn_id != _turn_id:
+		return null
+
+	_turn_phase = TurnPhase.RESOLUTION
+	_resolution_turn_id = _turn_id
+
+	var player: PlayerState = _players[_active_player_id]
+	player.placement_allowance = 0
+
+	var result: ProductionService.ProductionResult = ProductionService.resolve_production(
+		_board, player.id, player.gold, _config.victory_gold_threshold, _catalog
+	)
+	player.gold = result.resulting_gold
+	if result.is_victory:
+		_winner_id = player.id
+
+	_resolution_result = result
+	_notify_state_changed()
+	return result
+
+
+func complete_turn_resolution(expected_turn_id: int) -> bool:
+	if _notifying or _state != State.PLAYER_TURN or _turn_phase != TurnPhase.RESOLUTION:
 		return false
-	if _turn_phase == TurnPhase.ACQUISITION:
+	if expected_turn_id != _turn_id or expected_turn_id != _resolution_turn_id:
 		return false
-	_players[_active_player_id].placement_allowance = 0
+	if _resolution_result == null:
+		return false
+
+	var was_victory: bool = _resolution_result.is_victory
+	_resolution_turn_id = 0
+	_resolution_result = null
+
+	if was_victory:
+		_state = State.MATCH_OVER
+		_current_proposals.clear()
+		_notify_state_changed()
+		return true
+
+	# Advance to next player
 	if _active_player_id == 2:
 		_active_player_id = 1
 		_round_number += 1
 	else:
 		_active_player_id = 2
+
 	_start_turn()
 	_notify_state_changed()
 	return true
 
 
+## Synchronous presentation adapter executing begin and complete resolution sequentially.
+func end_turn(expected_turn_id: int) -> bool:
+	var res := begin_turn_resolution(expected_turn_id)
+	if res == null:
+		return false
+	return complete_turn_resolution(expected_turn_id)
+
+
 func _reset_match() -> void:
+	_resolution_turn_id = 0
+	_resolution_result = null
 	_board = BoardState.new(Vector2i(_config.board_width, _config.board_height))
 	_players = {
 		1: PlayerState.new(1, Color("#2E68B2"), _config.starting_gold),
@@ -339,18 +432,12 @@ func _start_turn() -> void:
 	_turn_id += 1
 	var player: PlayerState = _players[_active_player_id]
 	player.placement_allowance = _config.max_placements_per_turn
-	var production: int = ProductionService.calculate_turn_production(_board, player.id, _catalog)
-	player.gold += mini(production, _MAX_GOLD - player.gold)
-	if player.gold >= _config.victory_gold_threshold:
-		_winner_id = player.id
-		_state = State.MATCH_OVER
-		_current_proposals.clear()
-	else:
-		_state = State.PLAYER_TURN
-		_turn_phase = TurnPhase.ACQUISITION
-		_generate_proposals()
+	_state = State.PLAYER_TURN
+	_turn_phase = TurnPhase.DRAW
+	_generate_proposals()
 
 
+## Uniform random sampling without replacement from all accessible definitions (D099).
 func _generate_proposals() -> void:
 	_current_proposals.clear()
 	var all_defs: Array[TileDefinition] = _catalog.get_all_definitions()
@@ -362,35 +449,6 @@ func _generate_proposals() -> void:
 		return
 
 	var needed_count: int = mini(_config.proposal_count, all_ids.size())
-	var player_has_placeable: bool = has_placeable_tile_in_reserve(_active_player_id)
-
-	if not player_has_placeable:
-		var placeable_ids: Array[StringName] = []
-		var active_player: PlayerState = _players[_active_player_id]
-		for def_id: StringName in all_ids:
-			var def: TileDefinition = _catalog.get_definition(def_id)
-			# Temporary anti-blocking affordability proxy. I03 acquisitions are free.
-			if def != null and def.placement_cost <= active_player.gold:
-				if is_definition_placeable_on_board(_active_player_id, def_id):
-					placeable_ids.append(def_id)
-
-		if not placeable_ids.is_empty():
-			var guaranteed_idx: int = _rng.randi_range(0, placeable_ids.size() - 1)
-			var guaranteed_def: StringName = placeable_ids[guaranteed_idx]
-
-			var remaining_pool: Array[StringName] = []
-			for id: StringName in all_ids:
-				if id != guaranteed_def:
-					remaining_pool.append(id)
-
-			var remaining_needed: int = needed_count - 1
-			var sampled: Array[StringName] = _sample_without_replacement(remaining_pool, remaining_needed)
-			var proposals: Array[StringName] = [guaranteed_def]
-			proposals.append_array(sampled)
-			_shuffle_array(proposals)
-			_current_proposals = proposals
-			return
-
 	_current_proposals = _sample_without_replacement(all_ids, needed_count)
 
 

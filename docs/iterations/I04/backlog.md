@@ -8,8 +8,8 @@ This backlog tracks the tasks required to implement and deliver the fourth playa
 
 | Identifier | Description | Status | Reference |
 | :--- | :--- | :--- | :--- |
-| **`I04-P01`** | Economy, target turn lifecycle & updated roadmap specifications | **In Progress** | [prompts/I04-P01.md](prompts/I04-P01.md) |
-| **`I04-P02`** | Economy and turn lifecycle domain | Planned | [prompts/I04-P02.md](prompts/I04-P02.md) |
+| **`I04-P01`** | Economy, target turn lifecycle & updated roadmap specifications | **Reviewed and approved** (CI 49154016442) | [prompts/I04-P01.md](prompts/I04-P01.md) |
+| **`I04-P02`** | Economy and turn lifecycle domain | **Implemented** (in review) | [prompts/I04-P02.md](prompts/I04-P02.md) |
 | **`I04-P03`** | Conditional and periodic production domain | Planned | [prompts/I04-P03.md](prompts/I04-P03.md) |
 | **`I04-P04`** | Economic tile assets (Trading Post & Bank) | Planned | [prompts/I04-P04.md](prompts/I04-P04.md) |
 | **`I04-P05`** | Economy interface and inspection | Planned | [prompts/I04-P05.md](prompts/I04-P05.md) |

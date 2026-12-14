@@ -7,12 +7,12 @@ This document provides a concise operational status of the **Triumvirat** projec
 ## 1. Project Snapshot
 
 - **Current Iteration**: `I04 — Economy & Target Turn Lifecycle`
-- **Project State**: Specification phase (Iteration I04 architectural design and task specifications)
+- **Project State**: Implementation phase (Foundational domain complete in I04-P02, awaiting Product Owner review)
 - **Current Version**: `0.3.0` (Tagged milestone `v0.3.0` approved and closed; preparing `0.4.0`)
 - **Playable Build**: **Available** (`build/windows/Triumvirat.exe`, standalone `v0.3.0` clean release build matching tag `v0.3.0`, verified with provenance manifest, passing smoke test and remote CI).
-- **Last Implemented Task**: `[I03-REL01] Final tile information refinement, regression coverage and v0.3.0 release`
-- **Current Review Status**: Iteration I03 formally approved and closed with tag `v0.3.0`. Remote CI run [#49136650100](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49136650100) verified (conclusion: success). Task `I04-P01` in progress to register D070–D101, update roadmap, and specify the economic model and target turn lifecycle.
-- **Next Planned Task**: `[I04-P02] Economy and Turn Lifecycle Domain`
+- **Last Implemented Task**: `[I04-P02] Economy and Turn Lifecycle Domain`
+- **Current Review Status**: Task `I04-P01` formally approved (commit `a962dd7a6e444f7ef465ca7460278fdc55c622c5`, remote CI run [#49154016442](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49154016442) verified). Task `I04-P02` implemented and validated (80 GDScript tests, 2,064 assertions, 12 Python asset tests, 16/45 criteria verified). In review awaiting Product Owner commit authorization.
+- **Next Planned Task**: `[I04-P03] Conditional and Periodic Production Domain`
 - **Known Blockers**: None
 
 ---
@@ -149,10 +149,16 @@ This document provides a concise operational status of the **Triumvirat** projec
   *Deferred regression observation*: `test_genuine_end_to_end_user_driven_match()` in `tests/test_match_screen.gd` verifies accumulation and replacement through UI interactions, but terminates after replacement rather than continuing through victory, restart and quit. Completion of the full user-driven end-to-end match loop is scheduled for I04 implementation, adapted to the new target turn lifecycle.
 
 ### Active Iteration Backlog (I04)
+- **Economy, Turn Lifecycle & Roadmap Specifications (I04-P01, Reviewed & Approved)**:
+  Consolidated Product Owner decisions D070 through D101 in `docs/decisions.md`. Reconciled historical decisions (D028, D029, D037, D039, D046, D047, D052, D057, D069). Authored complete iteration documentation suite (`scope.md`, `functional-specification.md`, `technical-specification.md`, `acceptance.md` with 45 criteria, and `backlog.md`). Extended `ROADMAP.md` through Final v1.0.0 and post-release. Remote CI run [#49154016442](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49154016442) completed successfully. Product Owner approved.
+
+- **Economy and Turn Lifecycle Domain (I04-P02, Implemented & Validated, In Review)**:
+  Implemented foundational domain architecture for Iteration I04. Replaced binary acquisition/actions with canonical 3-phase turn lifecycle (`TurnPhase.DRAW`, `TurnPhase.ACTIONS`, `TurnPhase.RESOLUTION`). Shifted production to end-of-turn resolution with immediate eligibility for tiles constructed in the current turn ([D046](docs/decisions.md#d046-target-turn-lifecycle), [D047](docs/decisions.md#d047-immediate-production-eligibility), [D093](docs/decisions.md#d093-chronological-resolution-by-category)). Replaced anti-blocking override with pure uniform random sampling without replacement ([D099](docs/decisions.md#d099-remove-anti-blocking-guarantee)). Made drawing completely free ([D070](docs/decisions.md#d070-free-drawing-and-paid-placement), [D076](docs/decisions.md#d076-drawing-independent-of-affordability)). Implemented atomic paid construction in `try_place_from_reserve` ([D077](docs/decisions.md#d077-configurable-base-construction-cost)) and extended `PlacementDiagnostics` with `has_sufficient_gold`. Separated hypothetical geometric compatibility from solvency ([D065](docs/decisions.md#d065-draw-card-compatibility-indicator), [D087](docs/decisions.md#d087-unaffordable-reserve-tile-consultation)). Configured default starting gold to 0 and victory threshold to 100 ([D075](docs/decisions.md#d075-starting-gold), [D084](docs/decisions.md#d084-configurable-victory-threshold)). Added authoritative two-step resolution contract (`begin_turn_resolution`, `complete_turn_resolution`) with bounded integer overflow protection. Adapted all test suites (80 GDScript tests, 2,064 assertions, 12 Python asset tests, all passing). Canonical v0.3.0 executable strictly preserved.
+
 | Task ID | Description | Status |
 | :--- | :--- | :--- |
-| `I04-P01` | Economy, target turn lifecycle & updated roadmap specifications | **In Progress** |
-| `I04-P02` | Economy and turn lifecycle domain | Planned |
+| `I04-P01` | Economy, target turn lifecycle & updated roadmap specifications | **Reviewed and approved** (CI 49154016442) |
+| `I04-P02` | Economy and turn lifecycle domain | **Implemented** (in review) |
 | `I04-P03` | Conditional and periodic production domain | Planned |
 | `I04-P04` | Economic tile assets (Trading Post & Bank) | Planned |
 | `I04-P05` | Economy interface and inspection | Planned |

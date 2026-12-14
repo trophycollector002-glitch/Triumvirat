@@ -38,7 +38,7 @@ func after_each() -> void:
 
 func test_hud_and_reserve_sidebar_use_authoritative_initial_state() -> void:
 	await _tree.process_frame
-	_assert_hud(1, "Tour du joueur 1", 1, 0)
+	_assert_hud(1, "Tour du joueur 1", 0, 0)
 	assert_eq(_panel.get_building_id(), &"")
 	assert_eq(_panel.get_selected_slot(), -1)
 	assert_eq(_panel.get_node("%Title").text, "Réserve (0/6)")
@@ -313,9 +313,10 @@ func test_double_click_protection_on_end_turn_button() -> void:
 
 
 func test_complete_matches_and_restart_through_production_controls() -> void:
+	_engine._config.victory_gold_threshold = 20
 	await _tree.process_frame
 	await _advance_five_rounds(true)
-	_assert_victory(1, 21, 15, 6, 6)
+	_assert_victory(1, 20, 14, 6, 5)
 	var terminal_token: int = _engine.get_turn_id()
 	_click_control(_end_turn)
 	_click_board(Vector2i(5, 4))
@@ -327,11 +328,9 @@ func test_complete_matches_and_restart_through_production_controls() -> void:
 	await _tree.process_frame
 	_assert_restart(terminal_token)
 
+	_engine._config.victory_gold_threshold = 20
 	await _advance_five_rounds(false)
-	await _prepare_construction_fixture()
-	_click_control(_end_turn)
-	await _tree.process_frame
-	_assert_victory(2, 6, 21, 1, 6)
+	_assert_victory(2, 5, 20, 1, 6)
 	terminal_token = _engine.get_turn_id()
 	_click_control(_restart)
 	await _tree.process_frame
@@ -369,8 +368,9 @@ func test_quit_game_controls_and_input_isolation() -> void:
 	assert_eq(quit_count[0], 1, "Escape outside construction must not invoke quit handler")
 
 	# Victory modal quit button
+	_engine._config.victory_gold_threshold = 20
 	await _advance_five_rounds(true)
-	_assert_victory(1, 21, 15, 6, 6)
+	_assert_victory(1, 20, 14, 6, 5)
 	assert_true(_modal.visible)
 	_click_control(_modal_quit)
 	await _tree.process_frame
@@ -614,12 +614,14 @@ func test_genuine_end_to_end_user_driven_match() -> void:
 
 
 func _advance_five_rounds(both_build: bool) -> void:
-	var gold: Array[int] = [1, 3, 6, 10, 15]
+	var p1_gold_start: Array[int] = [0, 2, 5, 9, 14]
+	var p2_gold_start: Array[int] = [0, 2, 5, 9, 14]
 	for round_index: int in range(5):
 		await _prepare_construction_fixture()
 		assert_eq(_engine.get_active_player_id(), 1)
 		assert_eq(_engine.get_round_number(), round_index + 1)
-		assert_eq(_engine.get_player(1).gold, gold[round_index] if both_build else round_index + 1)
+		var expected_gold: int = p1_gold_start[round_index] if both_build else round_index
+		assert_eq(_engine.get_player(1).gold, expected_gold)
 		if both_build:
 			var slot_house_p1: int = _find_slot_for_def(1, &"house")
 			assert_true(slot_house_p1 >= 0)
@@ -629,8 +631,13 @@ func _advance_five_rounds(both_build: bool) -> void:
 			await _tree.process_frame
 		_click_control(_end_turn)
 		await _tree.process_frame
+
+		if both_build and round_index == 4:
+			# P1 reached 20 gold upon resolution of Round 5 Turn 1 -> Victory!
+			break
+
 		assert_eq(_engine.get_active_player_id(), 2)
-		assert_eq(_engine.get_player(2).gold, gold[round_index])
+		assert_eq(_engine.get_player(2).gold, p2_gold_start[round_index])
 		await _prepare_construction_fixture()
 		var slot_house_p2: int = _find_slot_for_def(2, &"house")
 		assert_true(slot_house_p2 >= 0)
@@ -656,12 +663,13 @@ func _assert_hud(round_number: int, turn: String, p1_gold: int, p2_gold: int) ->
 
 
 func _assert_victory(winner: int, p1_gold: int, p2_gold: int, p1_tiles: int, p2_tiles: int) -> void:
-	_assert_hud(6, "Partie terminée", p1_gold, p2_gold)
+	var threshold: int = _engine.get_victory_gold_threshold()
+	_assert_hud(_engine.get_round_number(), "Partie terminée", p1_gold, p2_gold)
 	assert_true(_modal.visible)
 	assert_eq(_modal.mouse_filter, Control.MOUSE_FILTER_STOP)
 	assert_eq(_modal.get_node("%WinnerTitle").text, "Victoire du joueur %d" % winner)
-	assert_eq(_modal.get_node("%WinnerGold").text, "21 or")
-	assert_eq(_modal.get_node("%FinalRound").text, "Manche 6")
+	assert_eq(_modal.get_node("%WinnerGold").text, "%d or" % (p1_gold if winner == 1 else p2_gold))
+	assert_eq(_modal.get_node("%FinalRound").text, "Manche %d" % _engine.get_round_number())
 	assert_eq(_modal.get_node("%WinnerColor").color, _engine.get_player(winner).color)
 	assert_eq(_engine.get_winner_id(), winner)
 	assert_eq(_engine.get_player_tiles(1).size(), p1_tiles)
@@ -669,12 +677,12 @@ func _assert_victory(winner: int, p1_gold: int, p2_gold: int, p1_tiles: int, p2_
 	assert_true(_end_turn.disabled)
 	var card: String = "%PlayerOne" if winner == 1 else "%PlayerTwo"
 	var progress: ProgressBar = _hud.get_node(card + "/Content/Progress")
-	assert_eq(progress.value, 20.0)
-	assert_eq(progress.max_value, 20.0)
+	assert_eq(progress.value, float(threshold))
+	assert_eq(progress.max_value, float(threshold))
 
 
 func _assert_restart(old_turn: int) -> void:
-	_assert_hud(1, "Tour du joueur 1", 1, 0)
+	_assert_hud(1, "Tour du joueur 1", 0, 0)
 	assert_ne(_engine.get_turn_id(), old_turn)
 	assert_eq(_engine.get_winner_id(), 0)
 	assert_eq(_engine.get_player_tiles(1).size(), 1)

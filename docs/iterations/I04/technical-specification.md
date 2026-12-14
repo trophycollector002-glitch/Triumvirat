@@ -77,7 +77,7 @@ var definition_id: StringName
 var owner_id: int
 var placement_turn: int = 0
 var placement_sequence: int = 0  # Monotonically increasing sequence number per match
-var periodic_cycle_progress: int = 0  # 0..N turns; 1 upon placement turn
+var periodic_cycle_progress: int = 0  # 0..N turns; 0 upon placement, first owner resolution advances it to 1
 ```
 
 ### 2.3 TurnPhase Enumeration (`src/core/match_controller.gd`)
@@ -146,11 +146,7 @@ func calculate_turn_production(player_id: int, current_treasury: int, is_forecas
     for tile in player_tiles:
         var def: TileDefinition = _catalog.get_definition(tile.definition_id)
         if def.is_periodic:
-            var progress: int = tile.periodic_cycle_progress
-            if not is_forecast:
-                progress += 1 # Advance cycle on actual resolution
-            else:
-                progress = tile.periodic_cycle_progress + 1 # Projected next state
+            var progress: int = tile.periodic_cycle_progress + 1 # First owner resolution advances 0 -> 1
 
             if progress >= def.periodic_cycle_turns:
                 # Due turn: calculate integer half-up interest on running treasury (D082)
@@ -163,7 +159,7 @@ func calculate_turn_production(player_id: int, current_treasury: int, is_forecas
                     "is_interest": true,
                     "sequence": tile.placement_sequence
                 })
-                result.updated_cycle_progress[tile.grid_coords] = 0 if not is_forecast else progress
+                result.updated_cycle_progress[tile.grid_coords] = 0 # Both actual and forecast project reset to 0
             else:
                 result.updated_cycle_progress[tile.grid_coords] = progress
 
@@ -212,8 +208,9 @@ func _is_road_connected(tile: TileInstance, edge_dir: int, ownership: int) -> bo
      - For each gain record: triggers floating text pop `+X` rising 32px over 0.5s and fading out.
      - Progressively tweens HUD treasury from `initial_treasury` to `final_treasury`.
 5. Upon animation sequence completion:
-   - If `result.is_victory`: opens `VictoryModal`.
-   - If not victory: calls `_match.conclude_turn_resolution()` which resets placement allowance, advances active player, and enters next player's `DRAW` phase.
+   - Both victory and normal turn advancement are finalized through the authoritative `complete_turn_resolution(turn_id)` domain contract:
+     - If `result.is_victory`: `complete_turn_resolution()` sets state to `MATCH_OVER`, preserves winner, and presentation opens `VictoryModal`.
+     - If not victory: `complete_turn_resolution()` advances to the next player, resets placement allowance, and enters the next player's `DRAW` phase.
 
 ### 4.2 Resource Pops & Fade Out (`src/scenes/match/board_view.gd`)
 - Reusable floating label spawned in canvas layer space above `tile.grid_coords`:
@@ -222,12 +219,16 @@ func _is_road_connected(tile: TileInstance, edge_dir: int, ownership: int) -> bo
   - Tween: Moves upward $\Delta y = -36\text{px}$, moduler fade $\alpha \to 0$ over $0.55\text{s}$, freed on completion.
 
 ### 4.3 Board Visualization States
-- **Desaturation**: Placed Trading Posts without a valid road connection render desaturated via shader or self-modulate `Color(0.7, 0.7, 0.7, 1.0)`, while player ownership markers remain vibrant `#4d88ff` / `#ff4d4d`.
+- **Desaturation**: Placed Trading Posts without a valid road connection render desaturated via actual shader desaturation (grayscale luminance conversion, not merely darkening RGB values), while player ownership markers remain vibrant `#4d88ff` / `#ff4d4d`.
 - **Periodic Square Indicators**:
   - Banks render three 8 × 8 square pips on tile bottom-right:
   - Outline: `#2b241e`, Filled: `#b7ed83` (completed cycle step) or `#3b322a` (empty step).
 
-### 4.4 HUD Extensions (`src/scenes/match/match_hud.gd`)
+### 4.4 Draw Card Solvency & Affordability ([D065](../../decisions.md#d065-draw-card-compatibility-indicator), [D098](../../decisions.md#d098-draw-card-affordability-feedback))
+- Geometric draw compatibility remains strictly independent of solvency or player treasury.
+- Unaffordable cards display cost in red text only; no additional insufficient-funds notice or modal is added to draw cards.
+
+### 4.5 HUD Extensions (`src/scenes/match/match_hud.gd`)
 - Treasury label formats predicted revenue: `42 / 100 (+9)`.
 - Progress bar:
   - Primary fill: Current gold (solid `#d9cbaa`).

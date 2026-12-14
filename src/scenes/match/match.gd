@@ -68,7 +68,7 @@ func _on_slot_selected(slot_index: int) -> void:
 	_construction.clear_feedback()
 	var pid: int = _match.get_active_player_id()
 	var player: PlayerState = _match.get_player(pid)
-	if player != null and player.placement_allowance > 0:
+	if player != null and player.placement_allowance > 0 and _board.can_select_reserve_slot(slot_index):
 		_board.select_reserve_slot(slot_index)
 	else:
 		_board.cancel_construction()
@@ -95,7 +95,7 @@ func _on_board_construction_selection_changed() -> void:
 
 func _is_acquiring() -> bool:
 	return _match.get_state() == MatchController.State.PLAYER_TURN \
-		and _match.get_turn_phase() == MatchController.TurnPhase.ACQUISITION
+		and (_match.get_turn_phase() == MatchController.TurnPhase.DRAW or _match.get_turn_phase() == MatchController.TurnPhase.ACQUISITION)
 
 
 func _allows_actions() -> bool:

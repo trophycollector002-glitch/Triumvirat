@@ -20,7 +20,7 @@ func test_project_entry_point_launches_the_production_match() -> void:
 		assert_eq(viewport.get_board_view().get_board_pixel_size(), Vector2i(1536, 1536))
 		assert_eq(match_screen._match.get_active_player_id(), 1)
 		assert_eq(match_screen._match.get_round_number(), 1)
-		assert_eq(match_screen._match.get_player(1).gold, 1)
+		assert_eq(match_screen._match.get_player(1).gold, 0)
 		assert_eq(match_screen._match.get_player(2).gold, 0)
 		assert_eq(match_screen._match.get_tile(Vector2i(0, 5)).owner_id, 1)
 		assert_eq(match_screen._match.get_tile(Vector2i(11, 5)).owner_id, 2)
