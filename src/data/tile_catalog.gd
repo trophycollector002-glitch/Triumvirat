@@ -49,6 +49,10 @@ func _register_definition(source: TileDefinition) -> void:
 		return
 	if _definitions.has(source.id):
 		return
-	var definition: TileDefinition = source.duplicate()
+	if not source.orientation_textures.is_empty():
+		for orientation: int in source.get_allowed_orientations():
+			if not ResourceLoader.exists(source.get_texture_path(orientation), "Texture2D"):
+				return
+	var definition: TileDefinition = source.duplicate(true)
 	_definitions[definition.id] = definition
 	_ordered_definitions.append(definition)

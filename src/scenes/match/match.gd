@@ -26,6 +26,7 @@ func _ready() -> void:
 	_board.placement_result.connect(_on_board_placement_result)
 	_board.board_reset.connect(_on_board_reset)
 	_construction.slot_selected.connect(_on_slot_selected)
+	_construction.rotation_requested.connect(_on_rotation_requested)
 	_construction.end_turn_requested.connect(_on_end_turn_requested)
 	_construction.quit_requested.connect(_on_panel_quit_requested)
 	_acquisition.offer_requested.connect(_on_offer_requested)
@@ -57,6 +58,10 @@ func _input(event: InputEvent) -> void:
 		_board.cancel_construction()
 		_construction.clear_selection()
 		get_viewport().set_input_as_handled()
+	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_R \
+			and not (event.ctrl_pressed or event.alt_pressed or event.meta_pressed):
+		if _on_rotation_requested(-1 if event.shift_pressed else 1):
+			get_viewport().set_input_as_handled()
 	elif _construction.is_end_turn_double_click(event):
 		# Suppress the platform's second press before BaseButton handles it.
 		get_viewport().set_input_as_handled()
@@ -79,6 +84,10 @@ func _on_end_turn_requested() -> void:
 		_match.end_turn(_displayed_turn_id)
 
 
+func _on_rotation_requested(step: int) -> bool:
+	return _allows_actions() and _board.rotate_selection(step)
+
+
 func _on_board_placement_result(cell: Vector2i, accepted: bool) -> void:
 	_construction.show_placement_result(cell, accepted)
 	if accepted:
@@ -90,6 +99,7 @@ func _on_board_construction_selection_changed() -> void:
 		var active_player: PlayerState = _match.get_player(_match.get_active_player_id())
 		if active_player != null and active_player.placement_allowance > 0:
 			_construction.clear_selection()
+	_construction.show_construction_orientation(_board.get_selected_orientation(), _board.can_rotate_selection())
 	_queue_refresh()
 
 
@@ -229,7 +239,7 @@ func _refresh() -> void:
 			if def != null:
 				reserve_defs.append(def)
 
-	var can_act: bool = playing and not acquiring
+	var can_act: bool = playing and _match.get_turn_phase() == MatchController.TurnPhase.ACTIONS
 	_construction.update_reserve(reserve_defs, _match.get_reserve_capacity(), allowance, can_act, acquiring)
 
 	if winner_id != 0:

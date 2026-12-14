@@ -44,6 +44,12 @@ func _gui_input(event: InputEvent) -> void:
 	elif event.button_index == MOUSE_BUTTON_RIGHT and _board.is_constructing():
 		_board.cancel_construction()
 		accept_event()
+	elif event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] \
+			and _board.pick_cell(event.position) != BoardView.NO_CELL and _board.can_rotate_selection():
+		_board.update_preview(event.position)
+		var step: int = 1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1
+		_board.rotate_selection(step * maxi(1, roundi(event.factor)))
+		accept_event()
 
 
 func _propagate_input_event(_event: InputEvent) -> bool:

@@ -615,6 +615,105 @@ func test_genuine_end_to_end_user_driven_match() -> void:
 	assert_eq(_engine.get_player_reserve(2).size(), 6)
 
 
+func test_rotation_shortcuts_update_preview_and_sidebar_in_place() -> void:
+	await _prepare_construction_fixture()
+	var player := _engine.get_player(1)
+	var house := MatchConfig.new().get_initial_house_coords(1)
+	var north := house + Vector2i.UP
+	var east := house + Vector2i.RIGHT
+	var info: TileInformation = _panel.get_node("%SelectedTileInfo")
+	var clockwise: Button = info.get_node("%RotateClockwise")
+	var counterclockwise: Button = info.get_node("%RotateCounterclockwise")
+	var illustration: TextureRect = info.get_node("%Illustration")
+	_click_control(_panel.get_slot_button(_find_slot_for_def(1, &"house")))
+	assert_false(clockwise.is_visible_in_tree())
+	_press_rotation_key()
+	_click_board(east, MOUSE_BUTTON_WHEEL_UP)
+	assert_eq(_board.get_selected_orientation(), 0)
+
+	var straight_slot := _find_slot_for_def(1, &"straight_road")
+	_click_control(_panel.get_slot_button(straight_slot))
+	await _tree.process_frame
+	assert_true(clockwise.is_visible_in_tree())
+	var east_local := (Vector2(east) + Vector2(0.5, 0.5)) * BoardView.CELL_SIZE
+	_board.update_preview(_board.get_global_transform_with_canvas() * east_local)
+	assert_true(_board._eligible.has(north))
+	assert_false(_board._eligible.has(east))
+	assert_eq(_board._preview_diagnostics.mismatched_directions, [TileDefinition.Direction.WEST])
+	_press_rotation_key()
+	assert_eq(_board.get_selected_orientation(), 1)
+	assert_true(illustration.texture.resource_path.ends_with("straight_road_90.png"))
+	assert_eq(_board._preview_cell, east)
+	assert_true(_board._preview_diagnostics.is_valid)
+	assert_true(_board._get_mismatch_segments().is_empty())
+	assert_true(_board._eligible.has(east))
+	assert_false(_board._eligible.has(north))
+	_press_rotation_key(false, true)
+	assert_eq(_board.get_selected_orientation(), 1, "Keyboard echo must not rotate")
+	_press_rotation_key(true)
+	assert_eq(_board.get_selected_orientation(), 0)
+	_click_control(clockwise)
+	assert_eq(_board.get_selected_orientation(), 1)
+	_click_control(counterclockwise)
+	assert_eq(_board.get_selected_orientation(), 0)
+	_click_at(clockwise.get_global_rect().get_center(), false, MOUSE_BUTTON_WHEEL_UP)
+	assert_eq(_board.get_selected_orientation(), 0, "Sidebar wheel must not rotate")
+	_click_board(east, MOUSE_BUTTON_WHEEL_UP)
+	assert_eq(_board.get_selected_orientation(), 1)
+	_click_board(east, MOUSE_BUTTON_WHEEL_DOWN)
+	assert_eq(_board.get_selected_orientation(), 0)
+	_click_board(east, MOUSE_BUTTON_WHEEL_UP)
+	assert_eq(_engine.get_player(1).gold, player.gold)
+	assert_eq(_engine.get_player(1).placement_allowance, player.placement_allowance)
+	assert_eq(_engine.get_player_reserve(1), player.reserve)
+	assert_eq(_engine.get_reserve_revision(1), player.reserve_revision)
+	_click_board(east, MOUSE_BUTTON_RIGHT)
+	assert_false(_board.is_constructing())
+	assert_eq(_board.get_selected_orientation(), 0)
+
+	_click_control(_panel.get_slot_button(_find_slot_for_def(1, &"road_curve")))
+	_press_rotation_key(true)
+	assert_eq(_board.get_selected_orientation(), 3)
+	_click_board(east, MOUSE_BUTTON_WHEEL_UP)
+	assert_eq(_board.get_selected_orientation(), 0)
+	_press_rotation_key()
+	_click_control(_panel.get_slot_button(straight_slot))
+	assert_eq(_board.get_selected_orientation(), 0)
+	_press_rotation_key()
+	var cancel := InputEventAction.new()
+	cancel.action = &"ui_cancel"
+	cancel.pressed = true
+	_tree.root.push_input(cancel)
+	assert_false(_board.is_constructing())
+	assert_eq(_board.get_selected_orientation(), 0)
+
+	_click_control(_panel.get_slot_button(straight_slot))
+	_press_rotation_key()
+	_click_board(east)
+	var placed := _engine.get_tile(east)
+	assert_not_null(placed)
+	if placed != null:
+		assert_eq(placed.orientation, 1)
+	assert_false(_board.is_constructing())
+	assert_eq(_board.get_selected_orientation(), 0)
+	assert_true(_engine.end_turn(_engine.get_turn_id()))
+	await _tree.process_frame
+	assert_true(_screen._acquisition.visible)
+	_press_rotation_key()
+	_click_board(east, MOUSE_BUTTON_WHEEL_UP)
+	assert_eq(_board.get_selected_orientation(), 0)
+	assert_false(clockwise.is_visible_in_tree())
+
+
+func _press_rotation_key(shift: bool = false, echo: bool = false) -> void:
+	var event := InputEventKey.new()
+	event.keycode = KEY_R
+	event.pressed = true
+	event.shift_pressed = shift
+	event.echo = echo
+	_tree.root.push_input(event)
+
+
 func _advance_five_rounds(both_build: bool) -> void:
 	var p1_gold_start: Array[int] = [0, 2, 5, 9, 14]
 	var p2_gold_start: Array[int] = [0, 2, 5, 9, 14]

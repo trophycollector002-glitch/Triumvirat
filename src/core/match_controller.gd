@@ -19,6 +19,7 @@ var _active_player_id: int = 0
 var _winner_id: int = 0
 var _round_number: int = 0
 var _turn_id: int = 0
+var _match_generation: int = 0
 var _next_placement_sequence: int = 1
 var _resolution_turn_id: int = 0
 var _resolution_result: ProductionService.ProductionResult = null
@@ -69,6 +70,10 @@ func get_round_number() -> int:
 
 func get_turn_id() -> int:
 	return _turn_id
+
+
+func get_match_generation() -> int:
+	return _match_generation
 
 
 func get_victory_gold_threshold() -> int:
@@ -139,22 +144,27 @@ func get_player(player_id: int) -> PlayerState:
 
 
 func get_tile(coords: Vector2i) -> TileInstance:
-	return _board.get_tile(coords) if _board != null else null
+	var tile: TileInstance = _board.get_tile(coords) if _board != null else null
+	return tile.copy() if tile != null else null
 
 
 func get_player_tiles(player_id: int) -> Array[TileInstance]:
-	return _board.get_player_tiles(player_id) if _board != null else []
+	var snapshots: Array[TileInstance] = []
+	if _board != null:
+		for tile: TileInstance in _board.get_player_tiles(player_id):
+			snapshots.append(tile.copy())
+	return snapshots
 
 
 func get_tile_definition(definition_id: StringName) -> TileDefinition:
 	var definition: TileDefinition = _catalog.get_definition(definition_id)
-	return definition.duplicate() if definition != null else null
+	return definition.duplicate(true) if definition != null else null
 
 
 func get_all_tile_definitions() -> Array[TileDefinition]:
 	var result: Array[TileDefinition] = []
 	for definition: TileDefinition in _catalog.get_all_definitions():
-		result.append(definition.duplicate())
+		result.append(definition.duplicate(true))
 	return result
 
 
@@ -171,14 +181,16 @@ func is_definition_placeable_on_board(player_id: int, definition_id: StringName)
 		return false
 	var test_player := PlayerState.new(player_id, _players[player_id].color, _players[player_id].gold)
 	test_player.placement_allowance = 1
+	var orientations := definition.get_allowed_orientations()
 	var board_size: Vector2i = _board.get_size()
 	for y: int in range(board_size.y):
 		for x: int in range(board_size.x):
 			var coords := Vector2i(x, y)
 			if not _board.is_cell_occupied(coords):
-				var diag := PlacementValidator.validate_placement(_board, test_player, coords, definition, _catalog)
-				if diag.is_valid:
-					return true
+				for orientation: int in orientations:
+					if PlacementValidator.validate_placement(
+							_board, test_player, coords, definition, _catalog, orientation).is_valid:
+						return true
 	return false
 
 
@@ -274,7 +286,8 @@ func resolve_acquisition_skip(player_id: int, expected_turn_id: int) -> bool:
 # --- Placement Commands & Diagnostics (Paid construction, D077) ---
 
 func get_placement_diagnostics_from_reserve(player_id: int, expected_turn_id: int, coords: Vector2i,
-		slot_index: int, expected_revision: int, expected_definition_id: StringName = &"") -> PlacementDiagnostics:
+		slot_index: int, expected_revision: int, expected_definition_id: StringName = &"",
+		orientation: int = 0) -> PlacementDiagnostics:
 	var diag := PlacementDiagnostics.new()
 	if _notifying:
 		diag.not_reentrant = false
@@ -311,7 +324,7 @@ func get_placement_diagnostics_from_reserve(player_id: int, expected_turn_id: in
 		diag.is_valid = false
 		return diag
 
-	var validation_diag: PlacementDiagnostics = PlacementValidator.validate_placement(_board, player, coords, definition, _catalog)
+	var validation_diag := PlacementValidator.validate_placement(_board, player, coords, definition, _catalog, orientation)
 	validation_diag.has_sufficient_gold = diag.has_sufficient_gold
 	if not validation_diag.has_sufficient_gold:
 		validation_diag.is_valid = false
@@ -319,14 +332,17 @@ func get_placement_diagnostics_from_reserve(player_id: int, expected_turn_id: in
 
 
 func can_place_from_reserve(player_id: int, expected_turn_id: int, coords: Vector2i,
-		slot_index: int, expected_revision: int, expected_definition_id: StringName = &"") -> bool:
+		slot_index: int, expected_revision: int, expected_definition_id: StringName = &"",
+		orientation: int = 0) -> bool:
 	return get_placement_diagnostics_from_reserve(player_id, expected_turn_id, coords,
-		slot_index, expected_revision, expected_definition_id).is_valid
+		slot_index, expected_revision, expected_definition_id, orientation).is_valid
 
 
 func try_place_from_reserve(player_id: int, expected_turn_id: int, coords: Vector2i,
-		slot_index: int, expected_revision: int, expected_definition_id: StringName = &"") -> bool:
-	if not can_place_from_reserve(player_id, expected_turn_id, coords, slot_index, expected_revision, expected_definition_id):
+		slot_index: int, expected_revision: int, expected_definition_id: StringName = &"",
+		orientation: int = 0) -> bool:
+	if not can_place_from_reserve(player_id, expected_turn_id, coords, slot_index,
+			expected_revision, expected_definition_id, orientation):
 		return false
 	var player: PlayerState = _players[player_id]
 	var def_id: StringName = player.reserve[slot_index]
@@ -334,7 +350,7 @@ func try_place_from_reserve(player_id: int, expected_turn_id: int, coords: Vecto
 	if def == null or def.placement_cost < 0 or player.gold < def.placement_cost:
 		return false
 
-	var new_tile := TileInstance.new(def_id, player_id, coords)
+	var new_tile := TileInstance.new(def_id, player_id, coords, orientation)
 	new_tile.placement_sequence = _next_placement_sequence
 	new_tile.periodic_cycle_progress = 0
 	if not _board.place_tile(new_tile):
@@ -349,24 +365,24 @@ func try_place_from_reserve(player_id: int, expected_turn_id: int, coords: Vecto
 
 
 func get_placement_diagnostics(player_id: int, expected_turn_id: int, coords: Vector2i,
-		definition_id: StringName) -> PlacementDiagnostics:
+		definition_id: StringName, orientation: int = 0) -> PlacementDiagnostics:
 	var player: PlayerState = _players.get(player_id)
 	var slot: int = player.reserve.find(definition_id) if player != null else -1
 	return get_placement_diagnostics_from_reserve(player_id, expected_turn_id, coords, slot,
-		get_reserve_revision(player_id), definition_id)
+		get_reserve_revision(player_id), definition_id, orientation)
 
 
 func can_place_tile(player_id: int, expected_turn_id: int, coords: Vector2i,
-		definition_id: StringName) -> bool:
-	return get_placement_diagnostics(player_id, expected_turn_id, coords, definition_id).is_valid
+		definition_id: StringName, orientation: int = 0) -> bool:
+	return get_placement_diagnostics(player_id, expected_turn_id, coords, definition_id, orientation).is_valid
 
 
 ## Transitional selection by definition. The caller must capture the revision at selection time.
 func try_place_tile(player_id: int, expected_turn_id: int, coords: Vector2i,
-		definition_id: StringName, expected_revision: int) -> bool:
+		definition_id: StringName, expected_revision: int, orientation: int = 0) -> bool:
 	var player: PlayerState = _players.get(player_id)
 	var slot: int = player.reserve.find(definition_id) if player != null else -1
-	return try_place_from_reserve(player_id, expected_turn_id, coords, slot, expected_revision, definition_id)
+	return try_place_from_reserve(player_id, expected_turn_id, coords, slot, expected_revision, definition_id, orientation)
 
 
 # --- End-of-Turn Resolution & Victory (D046, D047, D084, D093) ---
@@ -439,6 +455,7 @@ func end_turn(expected_turn_id: int) -> bool:
 
 
 func _reset_match() -> void:
+	_match_generation += 1
 	_next_placement_sequence = 1
 	_resolution_turn_id = 0
 	_resolution_result = null

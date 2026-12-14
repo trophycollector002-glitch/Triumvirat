@@ -16,11 +16,12 @@ const _MISMATCH := Color("#e84a4a")
 const _MISMATCH_WIDTH: float = 4.0
 
 var _match: MatchController
-var _player_one_house: TileInstance
+var _match_generation: int = -1
 var _refresh_pending: bool = false
-var _textures: Dictionary[StringName, Texture2D] = {}
+var _textures: Dictionary[String, Texture2D] = {}
 var _selected_slot_index: int = -1
 var _selected_id: StringName = &""
+var _selected_orientation: int = 0
 var _selected_player_id: int = 0
 var _selected_turn_id: int = 0
 var _selected_reserve_revision: int = -1
@@ -35,7 +36,7 @@ func bind_match(match_engine: MatchController) -> void:
 	if _match != null:
 		_match.state_changed.disconnect(_queue_refresh)
 	_match = match_engine
-	_player_one_house = null
+	_match_generation = -1
 	_textures.clear()
 	cancel_construction()
 	if _match != null:
@@ -74,6 +75,9 @@ func select_reserve_slot(slot_index: int) -> bool:
 	var player: PlayerState = _match.get_player(pid)
 	if not is_constructing():
 		_preview_cell = NO_CELL
+		_selected_orientation = 0
+	elif _selected_slot_index != slot_index:
+		_selected_orientation = 0
 	_selected_slot_index = slot_index
 	_selected_player_id = pid
 	_selected_turn_id = _match.get_turn_id()
@@ -90,6 +94,27 @@ func get_selected_slot() -> int:
 
 func get_selected_building_id() -> StringName:
 	return _selected_id
+
+
+func get_selected_orientation() -> int:
+	return _selected_orientation if is_constructing() else 0
+
+
+func can_rotate_selection() -> bool:
+	if not is_constructing():
+		return false
+	var definition := _match.get_tile_definition(_selected_id)
+	return definition != null and not definition.orientation_textures.is_empty()
+
+
+func rotate_selection(step: int) -> bool:
+	if step == 0 or not can_rotate_selection():
+		return false
+	var definition := _match.get_tile_definition(_selected_id)
+	_selected_orientation = definition.next_orientation(_selected_orientation, step)
+	_refresh_eligibility()
+	construction_selection_changed.emit()
+	return true
 
 
 ## Compatibility facade delegating to reserve-slot selection.
@@ -125,6 +150,7 @@ func cancel_construction() -> void:
 		return
 	_selected_slot_index = -1
 	_selected_id = &""
+	_selected_orientation = 0
 	_selected_player_id = 0
 	_selected_turn_id = 0
 	_selected_reserve_revision = -1
@@ -178,7 +204,7 @@ func confirm_placement(viewport_position: Vector2) -> bool:
 	var target_rev: int = _selected_reserve_revision
 	var target_id: StringName = _selected_id
 	var accepted: bool = _match.try_place_from_reserve(
-		_selected_player_id, _selected_turn_id, cell, target_slot, target_rev, target_id)
+		_selected_player_id, _selected_turn_id, cell, target_slot, target_rev, target_id, _selected_orientation)
 	if accepted:
 		cancel_construction()
 	placement_result.emit(cell, accepted)
@@ -198,16 +224,11 @@ func _refresh() -> void:
 	else:
 		_refresh_eligibility()
 
-	var first_house: TileInstance
-	if _match != null and _match.get_state() != MatchController.State.UNINITIALIZED:
+	if _match != null and _match.get_match_generation() != _match_generation:
+		_match_generation = _match.get_match_generation()
 		var houses: Array[TileInstance] = _match.get_player_tiles(1)
 		if not houses.is_empty():
-			first_house = houses[0]
-	# The initial tile survives normal turns. A restart recreates every tile.
-	if first_house != _player_one_house:
-		_player_one_house = first_house
-		if first_house != null:
-			board_reset.emit(_cell_rect(first_house.grid_coords).get_center())
+			board_reset.emit(_cell_rect(houses[0].grid_coords).get_center())
 	queue_redraw()
 
 
@@ -222,7 +243,7 @@ func _refresh_eligibility() -> void:
 		for x: int in range(size.x):
 			var cell := Vector2i(x, y)
 			if _match.can_place_from_reserve(_selected_player_id, _selected_turn_id, cell,
-					_selected_slot_index, _selected_reserve_revision, _selected_id):
+					_selected_slot_index, _selected_reserve_revision, _selected_id, _selected_orientation):
 				_eligible[cell] = true
 	_refresh_preview_diagnostics()
 	queue_redraw()
@@ -233,17 +254,18 @@ func _refresh_preview_diagnostics() -> void:
 	if is_constructing() and _preview_cell != NO_CELL:
 		_preview_diagnostics = _match.get_placement_diagnostics_from_reserve(
 			_selected_player_id, _selected_turn_id, _preview_cell,
-			_selected_slot_index, _selected_reserve_revision, _selected_id)
+			_selected_slot_index, _selected_reserve_revision, _selected_id, _selected_orientation)
 
 
-func _get_texture(definition_id: StringName) -> Texture2D:
-	if _textures.has(definition_id):
-		return _textures[definition_id]
+func _get_texture(definition_id: StringName, orientation: int = 0) -> Texture2D:
+	var key := "%s:%d" % [definition_id, orientation]
+	if _textures.has(key):
+		return _textures[key]
 	var definition: TileDefinition = _match.get_tile_definition(definition_id)
-	if definition == null:
+	if definition == null or not definition.allows_orientation(orientation):
 		return null
-	var texture := load(definition.texture_path) as Texture2D
-	_textures[definition_id] = texture
+	var texture := load(definition.get_texture_path(orientation)) as Texture2D
+	_textures[key] = texture
 	return texture
 
 
@@ -258,7 +280,7 @@ func _draw() -> void:
 			draw_texture(_GROUND, rect.position)
 			var tile: TileInstance = _match.get_tile(cell)
 			if tile != null:
-				var texture := _get_texture(tile.definition_id)
+				var texture := _get_texture(tile.definition_id, tile.orientation)
 				if texture != null:
 					draw_texture(texture, rect.position)
 			draw_rect(rect, Color(0.07, 0.09, 0.08, 0.27), false, 1.0)
@@ -279,7 +301,7 @@ func _draw_construction() -> void:
 	var rect := _cell_rect(_preview_cell)
 	var valid: bool = _preview_diagnostics.is_valid
 	var feedback: Color = _VALID if valid else _INVALID
-	draw_texture(_get_texture(_selected_id), rect.position, Color(1.0, 1.0, 1.0, 0.55))
+	draw_texture(_get_texture(_selected_id, _selected_orientation), rect.position, Color(1.0, 1.0, 1.0, 0.55))
 	draw_rect(rect.grow(-6.0), _INK, false, 6.0)
 	draw_rect(rect.grow(-6.0), feedback, false, 3.0)
 	var marker := Rect2(rect.position + Vector2(102, 9), Vector2(17, 17))

@@ -2,6 +2,7 @@ class_name ConstructionPanel
 extends PanelContainer
 
 signal slot_selected(slot_index: int)
+signal rotation_requested(step: int)
 signal end_turn_requested
 signal quit_requested
 signal selection_requested(building_id: StringName)
@@ -10,6 +11,8 @@ signal catalog_entry_requested(building_id: StringName)
 var _reserve_definitions: Array[TileDefinition] = []
 var _capacity: int = 6
 var _selected_slot: int = -1
+var _orientation: int = 0
+var _can_rotate: bool = false
 var _allowance: int = 1
 var _is_active_turn: bool = false
 var _is_acquiring: bool = false
@@ -64,6 +67,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	_selected_tile_info.rotation_requested.connect(func(step: int) -> void: rotation_requested.emit(step))
 	_end_turn.pressed.connect(func() -> void: end_turn_requested.emit())
 	_quit_button.pressed.connect(func() -> void: quit_requested.emit())
 	_rebuild_grid_if_needed()
@@ -88,6 +92,9 @@ func update_reserve(definitions: Array[TileDefinition], capacity: int, allowance
 func select_slot(index: int) -> bool:
 	if index < 0 or index >= _reserve_definitions.size():
 		return false
+	if index != _selected_slot:
+		_orientation = 0
+		_can_rotate = false
 	_selected_slot = index
 	_feedback.text = ""
 	_update_display()
@@ -97,7 +104,17 @@ func select_slot(index: int) -> bool:
 
 func clear_selection() -> void:
 	_selected_slot = -1
+	_orientation = 0
+	_can_rotate = false
 	_update_display()
+
+
+func show_construction_orientation(orientation: int, can_rotate: bool) -> void:
+	_orientation = orientation
+	_can_rotate = can_rotate
+	var definition := get_selected_definition()
+	if definition != null:
+		_selected_tile_info.show_tile(definition, _orientation, _can_rotate)
 
 
 func get_selected_slot() -> int:
@@ -222,7 +239,7 @@ func _update_display() -> void:
 		var def: TileDefinition = _reserve_definitions[_selected_slot]
 		_empty_selection.hide()
 		_selected_tile_info.show()
-		_selected_tile_info.show_tile(def)
+		_selected_tile_info.show_tile(def, _orientation, _can_rotate and _is_active_turn)
 		if _allowance > 0:
 			_help.text = tr(&"PLACEMENT_HELP")
 		else:

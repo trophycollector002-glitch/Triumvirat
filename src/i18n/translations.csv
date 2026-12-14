@@ -38,3 +38,5 @@ TEST_FIXTURE_DESC,Effet spécial : produit de l’or supplémentaire si adjacent
 PROD_GOLD_PER_TURN,Production : +{amount} or / tour,Production: +{amount} gold / turn
 PROD_NONE,Aucune production,No production
 ACQUISITION_COST_FREE,Acquisition : gratuite,Acquisition: free
+ROTATE_COUNTERCLOCKWISE,Rotation antihoraire (Maj+R),Rotate counterclockwise (Shift+R)
+ROTATE_CLOCKWISE,Rotation horaire (R),Rotate clockwise (R)

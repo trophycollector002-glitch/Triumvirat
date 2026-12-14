@@ -11,6 +11,7 @@ In accordance with the [Gameplay First](../../WORKFLOW.md#41-gameplay-first) pri
 4. Enabling **immediate production eligibility** for tiles constructed during the turn ([D047](../../decisions.md#d047-immediate-production-eligibility)).
 5. Introducing **board tile inspection**, **visual condition indicators**, and **read-only income forecasting** in the HUD ([D091](../../decisions.md#d091-board-state-visualization-and-inspection), [D092](../../decisions.md#d092-sidebar-tile-inspection), [D096](../../decisions.md#d096-predicted-end-of-turn-production)).
 6. Providing punchy **resource gain and spending animations** with bounded treasury interpolation ([D085](../../decisions.md#d085-production-pop-and-fade-out), [D086](../../decisions.md#d086-animated-end-of-turn-resolution), [D097](../../decisions.md#d097-construction-spending-feedback)).
+7. Enabling selective pre-placement rotation for the three production roads, including a vertical Straight Road connection to the fixed Trading Post ([D102](../../decisions.md#d102-selective-pre-placement-rotation)–[D107](../../decisions.md#d107-draw-compatibility-across-orientations)).
 
 ---
 
@@ -59,6 +60,7 @@ Implemented specifically in Iteration `I04` ([D070](../../decisions.md#d070-free
 - **Two New Production Pixel-Art Assets**:
   - `trading_post.png` (128 × 128 PNG RGBA, centered 32px South road seam).
   - `bank.png` (128 × 128 PNG RGBA, all 4 Grass edges).
+- **Seven Prebuilt Orientation Textures**: One additional Straight Road, three Road Curves and three Road Ends. All six catalog entries retain their base illustrations and sampling weights.
 - **Match Parameters**:
   - Starting gold: 0 per player ([D075](../../decisions.md#d075-starting-gold)); no production before the first draw.
   - Economic victory threshold: 100 gold ([D084](../../decisions.md#d084-configurable-victory-threshold)).

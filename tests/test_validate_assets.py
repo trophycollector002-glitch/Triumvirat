@@ -17,6 +17,7 @@ from PIL import Image
 import sys
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "tools", "assets")))
 from validate_assets import validate_image_file, validate_path
+from prepare_i04_road_rotations import prepare_rotations
 
 
 class TestAssetValidator(unittest.TestCase):
@@ -151,13 +152,52 @@ class TestProductionTileAssets(unittest.TestCase):
                 self.assertEqual(image.mode, "RGBA")
                 self.assertEqual(image.getchannel("A").getextrema(), (255, 255))
 
-    def test_approved_pngs_match_i04_p03_bytes(self):
+    def test_rotation_pngs_match_contacts_and_preserve_ground_orientation(self):
+        tile_dir = self.ASSET_ROOT / "tiles"
+        ground = Image.open(tile_dir / "ground.png")
+        straight = Image.open(tile_dir / "straight_road.png")
+        gravel = [straight.getpixel((0, offset)) for offset in range(48, 80)]
+        edges = {
+            "N": [(offset, 0) for offset in range(128)],
+            "E": [(127, offset) for offset in range(128)],
+            "S": [(offset, 127) for offset in range(128)],
+            "W": [(0, offset) for offset in range(128)],
+        }
+        contacts = {
+            "straight_road_90": "NS",
+            "road_curve_90": "SW",
+            "road_curve_180": "NW",
+            "road_curve_270": "NE",
+            "road_end_90": "N",
+            "road_end_180": "E",
+            "road_end_270": "S",
+        }
+        with tempfile.TemporaryDirectory() as output:
+            prepare_rotations(tile_dir, Path(output))
+            self.assertEqual({path.stem for path in Path(output).glob("*.png")}, set(contacts))
+            for name, road_sides in contacts.items():
+                with self.subTest(tile=name), Image.open(tile_dir / f"{name}.png") as image:
+                    self.assertEqual((image.format, image.size, image.mode), ("PNG", (128, 128), "RGBA"))
+                    self.assertEqual(image.getchannel("A").getextrema(), (255, 255))
+                    with Image.open(Path(output) / f"{name}.png") as generated:
+                        self.assertEqual(image.tobytes(), generated.tobytes())
+                    for side, points in edges.items():
+                        expected = [ground.getpixel(point) for point in points]
+                        if side in road_sides:
+                            expected[48:80] = gravel
+                        self.assertEqual([image.getpixel(point) for point in points], expected, side)
+                    for point in ((20, 20), (107, 20), (20, 107), (107, 107)):
+                        self.assertEqual(image.getpixel(point), ground.getpixel(point))
+
+    def test_approved_pngs_match_i04_p04_bytes(self):
         approved = {
             "ground": "46b6a6caae594bceb2b0b25df86e59f698e48676795221d4c28253e8b80e0e49",
             "house": "4fd1b45f94af3cf3554603e14d2600ef7eae0e538508c26c116d75d0d03a4ae8",
             "road_curve": "bd903640e7ffca6fee259ae010f3f9acc71f5172856bfcfd840fd10cfdceb0a9",
             "road_end": "f91ec55aa28e0118b53d8c28dc7553a56c35c540e8d1050257f57b4965803cbf",
             "straight_road": "38590921f8dfa72ee04472b43f1fc083362b44b6e628c99fb71f5006f84a16a3",
+            "bank": "e58cc64116ab4130874042463de5415208e992010c0285708bbe2c320cf4131f",
+            "trading_post": "49a703098475b5b6d089cef1b923af10b1e8a31ac67b7ef1cbbb82bd524a9234",
         }
         for name, digest in approved.items():
             with self.subTest(tile=name):

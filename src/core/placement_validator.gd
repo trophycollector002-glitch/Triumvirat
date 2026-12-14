@@ -7,9 +7,11 @@ static func validate_placement(
 	player: PlayerState,
 	coords: Vector2i,
 	definition: TileDefinition,
-	catalog: TileCatalog
+	catalog: TileCatalog,
+	orientation: int = 0
 ) -> PlacementDiagnostics:
 	var result := PlacementDiagnostics.new()
+	result.is_orientation_valid = definition != null and definition.allows_orientation(orientation)
 	if board == null or player == null:
 		return result
 
@@ -21,7 +23,7 @@ static func validate_placement(
 	result.has_allowance = player.placement_allowance > 0
 	result.is_definition_valid = definition != null and definition.is_valid_definition()
 
-	if not result.is_definition_valid or catalog == null:
+	if not result.is_definition_valid or not result.is_orientation_valid or catalog == null:
 		return result
 
 	for direction: int in TileDefinition.DIRECTIONS:
@@ -41,9 +43,9 @@ static func validate_placement(
 			result.mismatched_directions.append(direction)
 			continue
 
-		var candidate_edge: StringName = definition.get_edge(direction)
+		var candidate_edge: StringName = definition.get_edge(direction, orientation)
 		var opposite_dir: int = TileDefinition.get_opposite_direction(direction)
-		var neighbor_edge: StringName = neighbor_def.get_edge(opposite_dir)
+		var neighbor_edge: StringName = neighbor_def.get_edge(opposite_dir, neighbor_tile.orientation)
 
 		if candidate_edge != neighbor_edge:
 			result.mismatched_directions.append(direction)

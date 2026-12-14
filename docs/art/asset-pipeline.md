@@ -92,7 +92,7 @@ python tools/assets/create_board_preview.py --economic-dir assets/tiles --output
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/validation/validate.ps1 -RequireAll
 ```
 
-In the ignored `build/previews/i04-p04/` directory, `economic_board_{100,200}.png` shows Banks alongside Houses and one another, both buildings in context, and an empty cell south of the Trading Post. `technical_road_connection_{100,200}.png` and `technical_road_seam_{100,200}.png` show the join with a Straight Road texture rotated 90° counterclockwise. The technical images are labeled because all six production definitions have a Grass North edge and the Trading Post cannot earn its connected yield in a production match. The rotated reference exists only in those previews.
+In the ignored `build/previews/i04-p04/` directory, `economic_board_{100,200}.png` shows Banks alongside Houses and one another, both buildings in context, and an empty cell south of the Trading Post. `technical_road_connection_{100,200}.png` and `technical_road_seam_{100,200}.png` show the join with a Straight Road texture rotated 90° counterclockwise. These historical I04-P04 images used a rotated reference before I04-P04B integrated the dedicated vertical road texture.
 
 The Godot scene `src/scenes/review/asset_review.tscn` displays the production board composition at native tile size. Python tests check that the economic PNGs are opaque RGBA and that the five previously approved production PNGs match their I04-P03 SHA-256 digests. Godot tests check dedicated texture references, size, opacity, and exact grass and road contact pixels. Product Owner visual approval remains pending.
 
@@ -111,3 +111,11 @@ The following set serves as an initial conceptual reference collection to establ
 - `Forest`: Natural barrier / resource terrain.
 
 > *Disclaimer: This reference list is purely illustrative for artistic calibration and does not constitute the approved gameplay catalog. No graphical assets are generated during task `I00-P01`.*
+
+### I04 selective road rotations
+
+Run `py tools/assets/prepare_i04_road_rotations.py` from the repository root. The script writes seven opaque 128 × 128 RGBA variants and `build/previews/i04-p04b/road-orientations.png`. The contact sheet displays the ten road orientations at native size, plus a representative network connecting the Trading Post to the vertical Straight Road.
+
+The Pillow pipeline isolates road pixels from the approved composites, transforms the foreground, and composites it on the original grass orientation. Road End keeps its tents, fire, crates and clearing in their original perspective while the approach is recomposed from the existing gravel. The I02 contact feather restores the road profile at pixels 48–79 and matches the exact grass pixels at all other border positions. Automated checks compare regenerated pixels, contacts and untouched approved source hashes. Product Owner visual approval is pending.
+
+The same preview directory contains Full HD Godot captures of the invalid horizontal approach (`match-00-horizontal-fr.png`), its 90° valid preview (`match-90-vertical-fr.png` and `match-90-vertical-en.png`), and the completed connection (`match-connected-en.png`).

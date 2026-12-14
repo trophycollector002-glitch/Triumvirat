@@ -12,6 +12,7 @@ This backlog tracks the tasks required to implement and deliver the fourth playa
 | **`I04-P02`** | Economy and turn lifecycle domain | **Reviewed and approved** (CI 49379230441) | [prompts/I04-P02.md](prompts/I04-P02.md) |
 | **`I04-P03`** | Conditional and periodic production domain | **Reviewed and approved** (CI 49385599719) | [prompts/I04-P03.md](prompts/I04-P03.md) |
 | **`I04-P04`** | Economic tile assets (Trading Post & Bank) | **Technically verified** (Product Owner visual review pending) | [prompts/I04-P04.md](prompts/I04-P04.md) |
+| **`I04-P04B`** | Selective pre-placement rotation | **Technically verified** (Product Owner review pending) | [prompts/I04-P04B.md](prompts/I04-P04B.md) |
 | **`I04-P05`** | Economy interface and inspection | Planned | [prompts/I04-P05.md](prompts/I04-P05.md) |
 | **`I04-P06`** | Resource feedback and complete playable integration | Planned | [prompts/I04-P06.md](prompts/I04-P06.md) |
 | **`I04-REL01`** | Iteration closure and v0.4.0 release versioning | Planned | — |
@@ -63,7 +64,12 @@ This backlog tracks the tasks required to implement and deliver the fourth playa
   - Run Pillow normalization and Python asset validation.
 - **Deliverables**: Two validated tile assets and associated `.tres` texture references, deterministic preparation, review previews, and updated [asset pipeline](../../art/asset-pipeline.md#i04-economic-tile-preparation).
 - **Status**: Technically verified. Product Owner visual approval pending.
-- **Catalog limitation**: Every production definition has a Grass North edge, so the Trading Post cannot reach its +3 gold connected yield in a production match. The technical preview uses a rotated Straight Road texture.
+- **At I04-P04**: The six canonical orientations had Grass North edges. Its technical preview used a rotated Straight Road texture. I04-P04B resolves this with a production 90° orientation.
+
+### I04-P04B: Selective Pre-Placement Rotation
+
+- **Scope**: Road-only orientation metadata and seven prebuilt textures, rotation controls, effective edges for placement and production, draw compatibility across orientations, and the P03-F01 snapshot and restart correction.
+- **Deliverables**: Production-catalog Trading Post regression, orientation and camera regressions, contact sheet and standalone development candidate at `build/windows/Triumvirat.exe`. The previous stable executable and manifest are archived byte-for-byte in `build/windows/v0.3.0-stable/`.
 
 ### I04-P05: Economy Interface and Inspection
 - **Scope**:
@@ -77,7 +83,6 @@ This backlog tracks the tasks required to implement and deliver the fourth playa
   - Complete French and English translations for all new elements.
 - **Deliverables**: Updated GUI scenes, localization table, and presentation tests.
 - **Deferred P03 review findings**:
-  - `P03-F01` Detach returned `TileInstance` snapshots and replace `BoardView` restart detection based on object identity.
   - `P03-F02` Guarantee arithmetic safety for configurable interest rates.
   - `P03-T01` Simplify the legacy Variant-based production API.
   - `P03-T02` Derive localized economic presentation values from definition metadata.
@@ -97,7 +102,7 @@ This backlog tracks the tasks required to implement and deliver the fourth playa
 ### I04-REL01: Iteration Closure and v0.4.0 Release Versioning
 - **Scope**:
   - Execute full unified automated validation suite (`tools/validation/validate.ps1 -RequireAll`).
-  - Verify all 45 acceptance criteria in `docs/iterations/I04/acceptance.md`.
+  - Verify all acceptance criteria in `docs/iterations/I04/acceptance.md`.
   - Conduct Product Owner hands-on playtest on the standalone candidate.
   - Synchronize `develop` and `master` branches (fast-forward merge).
   - Create annotated Git tag `v0.4.0`.

@@ -93,6 +93,7 @@
     - Displayed in neutral/light color if affordable (`placement_cost <= current_gold`).
     - Displayed in **red** with insufficient-funds notice if unaffordable (`placement_cost > current_gold`).
   - Base production information.
+  - Show the canonical illustration. Evaluate all authorized orientations independently of gold, allowance and construction selection ([D107](../../decisions.md#d107-draw-compatibility-across-orientations)).
   - Real-time geometric placement compatibility badge (`Placement possible` / `Placement actuellement impossible`) ([D065](../../decisions.md#d065-current-placement-compatibility-indicator)).
   - Explicit action button: « `Choisir` » (or « `Remplacer` » if reserve is full).
 
@@ -123,6 +124,12 @@
   5. Clears active construction selection and board highlights.
   6. Displays localized success feedback (`Tuile placée.`).
   7. If `placement_cost > 0`, triggers negative floating spending animation (`-cost`) above the placed cell ([D097](../../decisions.md#d097-construction-spending-feedback)).
+
+### 5.1.1 Selective Rotation ([D102–D106](../../decisions.md#d102-selective-pre-placement-rotation))
+
+During active construction, Straight Road cycles between 0° and 90°. Road Curve and Road End cycle through all four quarter-turns. House, Trading Post and Bank stay at 0°. Buttons below the illustration, R / Shift+R and board wheel up / down cycle clockwise / counterclockwise. Right-click and Escape cancel.
+
+The current orientation controls the illustration, ghost, highlights and red contact lines. Rotating is free and does not change allowance or reserve. Each new selection starts at 0°. Cancellation, switching slots, placement, turn transition and restart clear the temporary orientation. A placed tile retains its final orientation.
 
 ### 5.2 Affordability Consultation ([D087](../../decisions.md#d087-unaffordable-reserve-tile-consultation))
 - If a reserve tile's construction cost exceeds the player's current gold balance (`current_gold < placement_cost`):

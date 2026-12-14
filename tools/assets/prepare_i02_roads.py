@@ -60,13 +60,16 @@ def apply_contact(image, ground, side, master_strip):
             return depth, offset
         if side == "E":
             return SIZE - 1 - depth, offset
+        if side == "N":
+            return offset, depth
         return offset, SIZE - 1 - depth
 
     for depth in range(FEATHER_DEPTH):
         weight = (FEATHER_DEPTH - depth) / FEATHER_DEPTH
         for offset in range(SIZE):
             point = coordinate(depth, offset)
-            target = master_strip.getpixel((depth, offset - START)) if START <= offset < STOP else ground.getpixel(point)
+            target = (master_strip.getpixel((depth, offset - START))
+                      if master_strip is not None and START <= offset < STOP else ground.getpixel(point))
             rgb = image.getpixel(point)
             image.putpixel(point, tuple(round(a + weight * (b - a)) for a, b in zip(rgb, target)))
 

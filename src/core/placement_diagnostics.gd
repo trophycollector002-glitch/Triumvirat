@@ -13,6 +13,7 @@ var is_turn_valid: bool = true
 var is_player_active: bool = true
 var is_reserve_revision_valid: bool = true
 var is_definition_valid: bool = true
+var is_orientation_valid: bool = true
 var not_reentrant: bool = true
 var mismatched_directions: Array[int] = []
 
@@ -31,6 +32,7 @@ func copy() -> PlacementDiagnostics:
 	dup.is_player_active = is_player_active
 	dup.is_reserve_revision_valid = is_reserve_revision_valid
 	dup.is_definition_valid = is_definition_valid
+	dup.is_orientation_valid = is_orientation_valid
 	dup.not_reentrant = not_reentrant
 	dup.mismatched_directions = mismatched_directions.duplicate()
 	return dup

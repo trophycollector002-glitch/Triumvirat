@@ -172,6 +172,7 @@ func calculate_turn_production(player_id: int, current_treasury: int, is_forecas
 ### 3.3 Road Connection Validation ([D089](../../decisions.md#d089-definition-specific-production-conditions), [D090](../../decisions.md#d090-configurable-neighbor-ownership))
 ```gdscript
 func _is_road_connected(tile: TileInstance, edge_dir: int, ownership: int) -> bool:
+    edge_dir = posmod(edge_dir + tile.orientation, 4)
     var neighbor_coords: Vector2i = tile.grid_coords + TileDefinition.get_direction_offset(edge_dir)
     if not _board.has_tile(neighbor_coords):
         return false
@@ -186,10 +187,16 @@ func _is_road_connected(tile: TileInstance, edge_dir: int, ownership: int) -> bo
     # Contacting edge matching
     var neighbor_def: TileDefinition = _catalog.get_definition(neighbor.definition_id)
     var opposite_edge_dir: int = TileDefinition.get_opposite_direction(edge_dir)
-    return neighbor_def.get_edge(opposite_edge_dir) == TileDefinition.EDGE_ROAD
+    return neighbor_def.get_edge(opposite_edge_dir, neighbor.orientation) == TileDefinition.EDGE_ROAD
 ```
 
 ---
+
+### 3.4 Placement Orientation and Snapshots ([D102–D107](../../decisions.md#d102-selective-pre-placement-rotation))
+
+`TileDefinition.texture_path` represents orientation 0. Additional clockwise quarter-turns map to distinct prebuilt textures in `orientation_textures`. Effective cardinal directions look up the canonical edge at `posmod(direction - orientation, 4)`. Placement APIs default to orientation 0 and validate the requested orientation and each occupied neighbor's stored orientation. The existing atomic placement transaction records orientation alongside the sequence and initial cycle progress. Draw compatibility searches the legal orientations using geometry only.
+
+`BoardView` tracks orientation in its temporary reserve selection and caches textures per definition and orientation. `MatchController.get_tile()` and `get_player_tiles()` return detached instance copies. The board resets camera on a changed match generation, which increments on initialization or restart.
 
 ## 4. Presentation & Interaction Architecture
 

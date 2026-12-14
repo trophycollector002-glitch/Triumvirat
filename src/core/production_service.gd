@@ -33,7 +33,8 @@ static func is_road_connected(
 ) -> bool:
 	if board == null or tile == null or def == null or catalog == null:
 		return false
-	var offset: Vector2i = TileDefinition.get_direction_offset(def.road_connection_edge)
+	var direction: int = posmod(def.road_connection_edge + tile.orientation, TileDefinition.DIRECTIONS.size())
+	var offset: Vector2i = TileDefinition.get_direction_offset(direction)
 	var neighbor_coords: Vector2i = tile.grid_coords + offset
 	if not board.is_within_bounds(neighbor_coords):
 		return false
@@ -55,7 +56,7 @@ static func is_road_connected(
 			return false
 
 	# Check that our configured edge is ROAD
-	var our_edge: StringName = def.get_edge(def.road_connection_edge)
+	var our_edge: StringName = def.get_edge(direction, tile.orientation)
 	if our_edge != TileDefinition.EDGE_ROAD:
 		return false
 
@@ -63,8 +64,8 @@ static func is_road_connected(
 	var neighbor_def: TileDefinition = catalog.get_definition(neighbor_tile.definition_id)
 	if neighbor_def == null or not neighbor_def.is_valid_definition():
 		return false
-	var opposite_dir: int = TileDefinition.get_opposite_direction(def.road_connection_edge)
-	var neighbor_edge: StringName = neighbor_def.get_edge(opposite_dir)
+	var opposite_dir: int = TileDefinition.get_opposite_direction(direction)
+	var neighbor_edge: StringName = neighbor_def.get_edge(opposite_dir, neighbor_tile.orientation)
 	return neighbor_edge == TileDefinition.EDGE_ROAD
 
 

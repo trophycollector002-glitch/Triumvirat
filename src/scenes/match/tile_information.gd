@@ -1,6 +1,8 @@
 class_name TileInformation
 extends VBoxContainer
 
+signal rotation_requested(step: int)
+
 var _definition: TileDefinition
 
 @onready var _illustration: TextureRect = %Illustration
@@ -8,11 +10,18 @@ var _definition: TileDefinition
 @onready var _description: Label = %Description
 @onready var _production: Label = %Production
 @onready var _compatibility: Label = %Compatibility
+@onready var _rotation_controls: HBoxContainer = %RotationControls
 
 
-func show_tile(definition: TileDefinition) -> void:
+func _ready() -> void:
+	%RotateCounterclockwise.pressed.connect(func() -> void: rotation_requested.emit(-1))
+	%RotateClockwise.pressed.connect(func() -> void: rotation_requested.emit(1))
+
+
+func show_tile(definition: TileDefinition, orientation: int = 0, can_rotate: bool = false) -> void:
 	_definition = definition
-	_illustration.texture = load(definition.texture_path) as Texture2D
+	_illustration.texture = load(definition.get_texture_path(orientation)) as Texture2D
+	_rotation_controls.visible = can_rotate and not definition.orientation_textures.is_empty()
 	_update_text()
 
 

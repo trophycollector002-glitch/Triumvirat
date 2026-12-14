@@ -223,22 +223,11 @@ func test_trading_post_conditional_production() -> void:
 	assert_true(board.place_tile(road_ew))
 	assert_false(ProductionService.is_tile_condition_met(board, target, catalog))
 
-	# 3. Replace south neighbor with Road Curve with North Road edge:
-	# North edge of Road Curve is Grass? Let's check Road Curve: North is Grass, East is Road, South is Road, West is Grass.
-	# Let's create custom road tile or test tile with North Road edge!
+	# 3. A production Straight Road rotated to expose its North edge.
 	board._tiles.erase(Vector2i(2, 3))
-	var road_north := TileDefinition.new()
-	road_north.id = &"road_north"
-	road_north.display_name = "Route Nord"
-	road_north.texture_path = "res://assets/tiles/straight_road.png"
-	road_north.edge_north = TileDefinition.EDGE_ROAD
-	road_north.edge_east = TileDefinition.EDGE_GRASS
-	road_north.edge_south = TileDefinition.EDGE_GRASS
-	road_north.edge_west = TileDefinition.EDGE_GRASS
-	catalog.register_definition(road_north)
 
 	# Friendly road connecting to South of Trading Post
-	var friendly_road := TileInstance.new(&"road_north", 1, Vector2i(2, 3))
+	var friendly_road := TileInstance.new(&"straight_road", 1, Vector2i(2, 3), 1)
 	friendly_road.placement_sequence = 11
 	assert_true(board.place_tile(friendly_road))
 	assert_true(ProductionService.is_tile_condition_met(board, target, catalog), "South road connection satisfied")
@@ -250,7 +239,7 @@ func test_trading_post_conditional_production() -> void:
 
 	# 4. Opponent road connecting to South of Trading Post (ownership is ANY, D090)
 	board._tiles.erase(Vector2i(2, 3))
-	var opponent_road := TileInstance.new(&"road_north", 2, Vector2i(2, 3)) # Owner 2!
+	var opponent_road := TileInstance.new(&"straight_road", 2, Vector2i(2, 3), 1)
 	opponent_road.placement_sequence = 12
 	assert_true(board.place_tile(opponent_road))
 	assert_true(ProductionService.is_tile_condition_met(board, target, catalog), "Opponent road connects under ANY ownership")
@@ -291,7 +280,11 @@ func test_bank_periodic_production_and_independent_cycles() -> void:
 
 	# Owner resolution 1 (Turn 1): advances progress 0 -> 1, 0 interest
 	var res: ProductionService.ProductionResult = match_engine.begin_turn_resolution(turn_id)
-	assert_eq(bank_tile.periodic_cycle_progress, 1, "First owner resolution advances progress to 1")
+	var bank_coords := bank_tile.grid_coords
+	bank_tile.periodic_cycle_progress = 99
+	bank_tile.placement_sequence = 99
+	assert_eq(match_engine.get_tile(bank_coords).placement_sequence, 3)
+	assert_eq(match_engine.get_tile(bank_coords).periodic_cycle_progress, 1, "First owner resolution advances progress to 1")
 	assert_eq(res.credited_gold, 1, "Only starting House produces +1; Bank produces 0 interest")
 	assert_true(match_engine.complete_turn_resolution(turn_id))
 
@@ -300,14 +293,14 @@ func test_bank_periodic_production_and_independent_cycles() -> void:
 	assert_eq(match_engine.get_active_player_id(), 2)
 	assert_true(match_engine.resolve_draw_skip(2, turn_id))
 	assert_true(match_engine.end_turn(turn_id))
-	assert_eq(bank_tile.periodic_cycle_progress, 1, "Opponent resolution must not advance Bank cycle")
+	assert_eq(match_engine.get_tile(bank_coords).periodic_cycle_progress, 1, "Opponent resolution must not advance Bank cycle")
 
 	# Owner resolution 2 (Turn 3 / Round 2): advances progress 1 -> 2, 0 interest
 	turn_id = match_engine.get_turn_id()
 	assert_eq(match_engine.get_active_player_id(), 1)
 	assert_true(match_engine.resolve_draw_skip(1, turn_id))
 	res = match_engine.begin_turn_resolution(turn_id)
-	assert_eq(bank_tile.periodic_cycle_progress, 2, "Second owner resolution advances progress to 2")
+	assert_eq(match_engine.get_tile(bank_coords).periodic_cycle_progress, 2, "Second owner resolution advances progress to 2")
 	assert_eq(res.credited_gold, 1, "House produces 1; Bank produces 0 interest on turn 2")
 	assert_true(match_engine.complete_turn_resolution(turn_id))
 
@@ -324,7 +317,7 @@ func test_bank_periodic_production_and_independent_cycles() -> void:
 	turn_id = match_engine.get_turn_id()
 	assert_true(match_engine.resolve_draw_skip(1, turn_id))
 	res = match_engine.begin_turn_resolution(turn_id)
-	assert_eq(bank_tile.periodic_cycle_progress, 0, "Due Bank resets cycle progress to 0")
+	assert_eq(match_engine.get_tile(bank_coords).periodic_cycle_progress, 0, "Due Bank resets cycle progress to 0")
 	assert_eq(res.credited_gold, 6)
 	assert_eq(res.gain_records.size(), 2)
 	assert_eq(res.gain_records[0]["category"], "ordinary")

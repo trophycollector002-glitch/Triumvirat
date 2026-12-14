@@ -9,6 +9,11 @@ display_name = "Bout de route"
 name_key = &"TILE_ROAD_END_NAME"
 description_key = &""
 texture_path = "res://assets/tiles/road_end.png"
+orientation_textures = Dictionary[int, String]({
+1: "res://assets/tiles/road_end_90.png",
+2: "res://assets/tiles/road_end_180.png",
+3: "res://assets/tiles/road_end_270.png"
+})
 base_gold_production = 0
 placement_cost = 0
 edge_north = &"grass"

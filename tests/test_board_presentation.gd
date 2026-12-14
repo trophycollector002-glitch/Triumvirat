@@ -45,7 +45,8 @@ func test_initial_tile_and_ownership_observations_refresh_after_restart() -> voi
 	assert_true(_match.initialize_match(MatchConfig.new()))
 	await _tree.process_frame
 	var first_house: TileInstance = _match.get_tile(Vector2i(0, 5))
-	assert_eq(_board._player_one_house, first_house)
+	var generation := _match.get_match_generation()
+	assert_eq(_board._match_generation, generation)
 	assert_eq(first_house.owner_id, 1)
 	assert_eq(_match.get_tile(Vector2i(11, 5)).owner_id, 2)
 	assert_eq(_match.get_player(1).color, Color("#2E68B2"))
@@ -62,11 +63,12 @@ func test_initial_tile_and_ownership_observations_refresh_after_restart() -> voi
 	await _tree.process_frame
 	assert_false(_board._refresh_pending)
 	assert_eq(_match.get_tile(Vector2i(1, 5)).owner_id, 1)
+	assert_eq(_match.get_match_generation(), generation)
 	assert_eq(_camera.position, before_restart)
 	assert_true(_match.restart_match())
 	await _tree.process_frame
-	assert_ne(_board._player_one_house, first_house)
-	assert_eq(_board._player_one_house, _match.get_tile(Vector2i(0, 5)))
+	assert_eq(_match.get_match_generation(), generation + 1)
+	assert_eq(_board._match_generation, generation + 1)
 	assert_eq(_match.get_player_tiles(1).size(), 1)
 	assert_eq(_match.get_player_tiles(2).size(), 1)
 	assert_null(_match.get_tile(Vector2i(1, 5)))

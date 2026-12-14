@@ -2,10 +2,11 @@
 
 This document establishes the authoritative, measurable acceptance criteria for Iteration `I04` (`v0.4.0`). All criteria must be verified through automated tests, visual inspection, or playtesting before milestone completion.
 
-As of `I04-P04` (Economic Tile Assets), **27 of 45 criteria are completed and verified**:
+As of `I04-P04B`, **36 of 55 criteria are technically verified**. The baseline at I04-P04 was 27 of 45.
 - Completed in `I04-P02`: `AC-DRAW-01`, `AC-DRAW-02`, `AC-DRAW-03`, `AC-DRAW-04`, `AC-DRAW-05`, `AC-DRAW-06`, `AC-ECON-01`, `AC-ECON-02`, `AC-ECON-04`, `AC-ECON-05`, `AC-TURN-01`, `AC-TURN-02`, `AC-TURN-07`, `AC-TURN-08`, `AC-PIPE-01`, `AC-PIPE-05`.
 - Completed in `I04-P03`: `AC-TURN-03`, `AC-TILE-01`, `AC-TILE-02`, `AC-TILE-03`, `AC-TILE-04`, `AC-TILE-05`, `AC-TILE-06`, `AC-TILE-07`, `AC-TILE-08`, `AC-UI-04`.
 - Technically verified in `I04-P04`: `AC-PIPE-02`. Product Owner visual review is pending.
+- Technically verified in `I04-P04B`: `AC-ROT-01` through `AC-ROT-09`. `AC-ROT-10` is pending Product Owner review.
 - Pending in `I04-P05`: `AC-ECON-03`, `AC-UI-01`, `AC-UI-02`, `AC-UI-03`, `AC-UI-05`, `AC-UI-06`, `AC-UI-07`, `AC-UI-08`, `AC-I18N-01`, `AC-I18N-02`, `AC-I18N-03`.
 - Pending in `I04-P06`: `AC-ECON-06`, `AC-TURN-04`, `AC-TURN-05`, `AC-TURN-06`, `AC-PIPE-03`, `AC-PIPE-04`.
 - Pending in `I04-REL01`: `AC-PIPE-06`.
@@ -51,7 +52,7 @@ As of `I04-P04` (Economic Tile Assets), **27 of 45 criteria are completed and ve
 
 - [x] **AC-TILE-01 (Six Production Definitions)**: Catalog contains exactly House, Straight Road, Road Curve, Road End, Trading Post, and Bank with configured costs and stats ([D078](../../decisions.md#d078-i04-economic-catalog)).
 - [x] **AC-TILE-02 (Trading Post Connected Yield)**: A placed Trading Post produces +3 gold if its South road edge directly connects to an adjacent occupied road edge belonging to ANY owner ([D089](../../decisions.md#d089-definition-specific-production-conditions), [D090](../../decisions.md#d090-configurable-neighbor-ownership)).
-  - Domain verification uses a test-only North-road definition. All six production definitions have a Grass North edge, so this yield is unreachable in the current production catalog.
+  - The genuine I04-P04B regression draws and pays for the actual Trading Post, then draws and places the actual Straight Road at 90° directly to its south. The post contributes +3 ordinary gold at the next owner resolution.
 - [x] **AC-TILE-03 (Trading Post Disconnected Inactivity)**: A placed Trading Post produces 0 gold when its South road edge faces grass, empty space, or a non-road edge ([D089](../../decisions.md#d089-definition-specific-production-conditions)).
 - [x] **AC-TILE-04 (Bank Cycle Progression)**: A placed Bank advances its cycle by 1 on its placement turn and by 1 on each subsequent owner resolution phase ([D079](../../decisions.md#d079-individual-periodic-production-cycles)).
 - [x] **AC-TILE-05 (Bank Cycle Owner Isolation)**: A Bank's cycle does not advance during the opponent's turn ([D079](../../decisions.md#d079-individual-periodic-production-cycles)).
@@ -90,3 +91,15 @@ As of `I04-P04` (Economic Tile Assets), **27 of 45 criteria are completed and ve
 - [ ] **AC-PIPE-04 (Complete User-Driven Playable Match)**: A complete two-player match is playable from draw through paid construction, interest resolution, victory, restart, and quit via the standalone executable.
 - [x] **AC-PIPE-05 (Regression Protection)**: All I01–I03 connectivity, camera, ownership, and reserve behaviors remain fully validated.
 - [ ] **AC-PIPE-06 (Product Owner Sign-Off)**: Product Owner performs hands-on playtest on the standalone executable and approves milestone closure.
+## 8. Selective Pre-Placement Rotation
+
+- [x] **AC-ROT-01 (Authorized Orientations)**: All six definitions match the approved N/E/S/W mapping and authorize only their listed orientations. Cycling wraps in both directions. Each authorized orientation resolves to a dedicated texture.
+- [x] **AC-ROT-02 (Atomic Placement)**: Requested and stored orientations affect all cardinal contacts. Unauthorized or incompatible placements leave board, gold, allowance and reserve revision intact. Successful placements store the chosen orientation and sequence.
+- [x] **AC-ROT-03 (Draw Compatibility)**: A 90°-only fit is reported as compatible at zero treasury and allowance during draw. The six-definition draw remains uniform without replacement.
+- [x] **AC-ROT-04 (Current Preview)**: Changing orientation immediately updates the sidebar texture, ghost, eligible cells and red contact lines for that orientation.
+- [x] **AC-ROT-05 (Controls and Input Isolation)**: Rotate using the sidebar arrows, R / Shift+R, or wheel over the board. Fixed tiles and draw cards hide the controls. Sidebar wheel, modal input and keyboard echo do not rotate a tile.
+- [x] **AC-ROT-06 (Temporary Selection)**: Rotation has no construction cost or allowance effect. Right-click and Escape cancel. Switching slots, successful placement, turn transition and restart reset the temporary orientation.
+- [x] **AC-ROT-07 (Detached Tiles and Camera)**: Modifying public tile snapshots cannot change authoritative orientation, order or Bank cycle progress. Ordinary refresh preserves camera position and restart resets it.
+- [x] **AC-ROT-08 (Production Catalog Connectivity)**: An acquired, placed Trading Post first contributes zero. The acquired Straight Road placed at 90° immediately to its south activates it. The next owner resolution awards a +3 ordinary production record consistent with the forecast.
+- [x] **AC-ROT-09 (Reproducible Art)**: Seven new opaque RGBA textures are reproducible, preserve grass orientation and match exact 32-pixel contacts. Approved source PNGs match their hashes. A preview shows all ten road orientations and a connected Trading Post network.
+- [ ] **AC-ROT-10 (Visual and Playtest Approval)**: Product Owner approves the new road variants, including Road End perspective and seams, and signs off on the rotation controls in the Windows development candidate.

@@ -14,7 +14,7 @@ This document outlines the delivery roadmap for **Triumvirat**. In accordance wi
 | **I01** | `v0.1.0` | First Playable Prototype | Complete simplified 2-player local match with single-tile placement, gold economy, and victory | **Completed** |
 | **I02** | `v0.2.0` | Tile Connectivity | Strategic placement governed by 4-edge compatibility, minimal road catalog, and edge mismatch feedback | **Completed** |
 | **I03** | `v0.3.0` | Acquisition & Reserve | Turn-by-turn acquisition from 3 offers, personal reserve (6 tiles), discard replacement, direct placement | **Completed** |
-| **I04** | `v0.4.0` | Economy & Turn Lifecycle | Target 3-phase turn lifecycle (Draw -> Actions -> End-of-turn production & victory), paid construction, Trading Post & Bank | **In Progress** |
+| **I04** | `v0.4.0` | Economy & Turn Lifecycle | Target 3-phase turn lifecycle (Draw -> Actions -> End-of-turn production & victory), paid construction, Trading Post & Bank, selective road rotation | **In Progress** |
 | **I05** | `v0.5.0` | Abilities & Merchants | Activatable tile abilities, merchant structures, and specialized drafting catalogs | *Provisional* |
 | **I06** | `v0.6.0` | Tri-Pillar Victory Paths | Three distinct strategic victory routes: Economic, Military, and Religious | *Provisional* |
 | **I07** | `v0.7.0` | Provinces & Rewards | Board provinces, majority control, and regional resource rewards | *Provisional* |

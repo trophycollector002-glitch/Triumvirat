@@ -44,6 +44,8 @@ const OPPOSITE_DIRECTIONS: Array[int] = [
 @export var name_key: StringName
 @export var description_key: StringName
 @export var texture_path: String
+# Zero uses texture_path. Each additional quarter-turn has a dedicated image.
+@export var orientation_textures: Dictionary[int, String] = {}
 @export var base_gold_production: int = 0
 @export var placement_cost: int = 0
 
@@ -79,8 +81,31 @@ static func get_direction_offset(direction: int) -> Vector2i:
 	return Vector2i.ZERO
 
 
-func get_edge(direction: int) -> StringName:
-	match direction:
+func allows_orientation(orientation: int) -> bool:
+	return orientation == 0 or orientation_textures.has(orientation)
+
+
+func get_allowed_orientations() -> Array[int]:
+	var allowed: Array[int] = [0]
+	allowed.append_array(orientation_textures.keys())
+	allowed.sort()
+	return allowed
+
+
+func next_orientation(orientation: int, step: int) -> int:
+	var allowed := get_allowed_orientations()
+	var index := allowed.find(orientation)
+	return allowed[posmod(index + step, allowed.size())] if index >= 0 else 0
+
+
+func get_texture_path(orientation: int = 0) -> String:
+	return texture_path if orientation == 0 else orientation_textures.get(orientation, "")
+
+
+func get_edge(direction: int, orientation: int = 0) -> StringName:
+	if direction not in DIRECTIONS or not allows_orientation(orientation):
+		return &""
+	match posmod(direction - orientation, DIRECTIONS.size()):
 		Direction.NORTH:
 			return edge_north
 		Direction.EAST:
@@ -96,6 +121,12 @@ func get_edge(direction: int) -> StringName:
 func is_valid_definition() -> bool:
 	if id.is_empty() or display_name.is_empty() or texture_path.is_empty():
 		return false
+	var paths: Array[String] = [texture_path]
+	for orientation: int in orientation_textures:
+		var path: String = orientation_textures[orientation]
+		if orientation < 1 or orientation > 3 or path.is_empty() or path in paths:
+			return false
+		paths.append(path)
 	if not is_valid_edge(edge_north) or not is_valid_edge(edge_east):
 		return false
 	if not is_valid_edge(edge_south) or not is_valid_edge(edge_west):

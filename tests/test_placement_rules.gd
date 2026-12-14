@@ -347,14 +347,22 @@ func _prepare_actions(match_engine: MatchController, tile_id: StringName = &"hou
 func _assert_rejected(match_engine: MatchController, player_id: int, turn_id: int,
 		coords: Vector2i, tile_id: StringName) -> void:
 	var before: Array = _match_values(match_engine)
-	var owned_p1: Array[TileInstance] = match_engine.get_player_tiles(1)
-	var owned_p2: Array[TileInstance] = match_engine.get_player_tiles(2)
+	var owned_p1 := _tile_values(match_engine.get_player_tiles(1))
+	var owned_p2 := _tile_values(match_engine.get_player_tiles(2))
 	var label: String = "%s at %s for player %d (turn %d)" % [tile_id, coords, player_id, turn_id]
 	assert_false(match_engine.can_place_tile(player_id, turn_id, coords, tile_id), label)
 	assert_false(match_engine.try_place_tile(player_id, turn_id, coords, tile_id, match_engine.get_reserve_revision(player_id)), label)
 	assert_eq(_match_values(match_engine), before, label)
-	assert_eq(match_engine.get_player_tiles(1), owned_p1, label)
-	assert_eq(match_engine.get_player_tiles(2), owned_p2, label)
+	assert_eq(_tile_values(match_engine.get_player_tiles(1)), owned_p1, label)
+	assert_eq(_tile_values(match_engine.get_player_tiles(2)), owned_p2, label)
+
+
+func _tile_values(tiles: Array[TileInstance]) -> Array:
+	var values: Array = []
+	for tile: TileInstance in tiles:
+		values.append([tile.definition_id, tile.owner_id, tile.grid_coords, tile.orientation,
+			tile.placement_sequence, tile.periodic_cycle_progress])
+	return values
 
 
 func _match_values(match_engine: MatchController) -> Array:

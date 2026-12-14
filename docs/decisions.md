@@ -42,7 +42,7 @@ This document is the canonical register of approved decisions for **Triumvirat**
 | `D032` | Initial Gameplay Interface | 1920 × 1080 layout with top HUD, main viewport, and right-hand construction/action panel | Approved |
 | `D033` | Physical Tile Edges and Composition | Target game supports 6 edge types (Grass, Farmland, Wall, Castle interior, Forest, Road); tiles combine terrain, buildings, characters | Approved |
 | `D034` | Strict Edge Matching | Adjacent occupied tile edges must have identical types across contacting boundaries | Approved |
-| `D035` | Fixed Orientation | Tiles cannot be rotated before or after placement; cardinal edges are immutable; personal reserve holds acquired tiles | Approved |
+| `D035` | Fixed Orientation | Historical rule for I02–I03 | Superseded by D102 |
 | `D036` | Compatibility with All Neighbors | Edge compatibility enforced against all orthogonally adjacent occupied tiles (friendly & enemy); empty cells and boundaries impose no constraint | Approved |
 | `D037` | Tile Acquisition and Merchants | 3 random tile offers per turn, acquire at most 1 (free or gold); personal reserve; merchants provide additional drafting choices | Approved |
 | `D038` | Provinces | Board partitioned into provinces; province controlled when full and owned majority; special tiles may replace enemy tiles | Approved |
@@ -109,6 +109,12 @@ This document is the canonical register of approved decisions for **Triumvirat**
 | `D099` | Remove Anti-Blocking Guarantee | Supersedes D039; standard drawing is uniform random sampling without replacement; no anti-blocking adjustment | Approved |
 | `D100` | Discard Only Through Full-Reserve Replacement | Discarding only permitted via full-reserve replacement during draw; no standalone discard or resale | Approved |
 | `D101` | Continue When Territorially Blocked | Inability to place tiles is not a defeat condition; players continue drawing, reserving, producing | Approved |
+| `D102` | Selective Pre-Placement Rotation | Free rotation authorized by definition; I04 roads only | Approved |
+| `D103` | Rotation Controls | Sidebar buttons and R / Shift+R | Approved |
+| `D104` | Mouse Wheel Rotation | Wheel turns active road previews on the board | Approved |
+| `D105` | Current Orientation Placement Highlights | Only the current orientation determines construction feedback | Approved |
+| `D106` | Temporary Selection Orientation | Starts at zero; only placed instances retain final orientation | Approved |
+| `D107` | Draw Compatibility Across Orientations | Read-only geometry across allowed orientations; uniform draw | Approved |
 
 ---
 
@@ -320,6 +326,8 @@ This document is the canonical register of approved decisions for **Triumvirat**
 - **Rationale**: Enforces crisp board-game topological integrity and intuitive landscape continuity.
 
 ### D035: Fixed Orientation
+
+Historical rule for I02–I03, superseded by [D102](#d102-selective-pre-placement-rotation) from I04-P04B onward.
 - **Topic**: Tile Orientation & Reserve
 - **Decision**: Tiles cannot be rotated before or after placement; their four cardinal edges (North, East, South, West) are immutable. Acquired tiles may be retained in a personal reserve for later use rather than placed immediately.
 - **Status**: Approved
@@ -505,6 +513,8 @@ This document is the canonical register of approved decisions for **Triumvirat**
 - **Rationale**: Makes discarding deliberate, visible, and safely cancelable, preventing accidental loss of valuable reserved tiles.
 
 ### D065: Current Placement Compatibility Indicator
+
+In I04, the indicator checks all authorized orientations independently of construction authorization and affordability ([D107](#d107-draw-compatibility-across-orientations)).
 - **Topic**: Real-Time Drafting Feedback
 - **Decision**: Each acquisition proposal displays a real-time indicator of whether at least one legally valid placement currently exists on the board (`Placement possible` vs. `Placement actuellement impossible`). The indicator consumes authoritative domain placement rules. Incompatible proposals remain fully acquirable. Quantitative placement counts and automatic placement suggestions are not implemented.
 - **Status**: Approved
@@ -651,7 +661,7 @@ This document is the canonical register of approved decisions for **Triumvirat**
 
 ### D088: Connectivity Independent of Building Category
 - **Topic**: Edge Configuration Architecture
-- **Decision**: Physical edge connectivity is defined independently for every tile definition. The I04 Trading Post defines South = Road, North/East/West = Grass. The I04 Bank defines all four edges = Grass. Future building definitions within the same functional category may have different edge topologies. Cardinal edge matching (D034, D036) and fixed orientation (D035) remain strictly enforced.
+- **Decision**: Physical edge connectivity is defined independently for every tile definition. The I04 Trading Post defines South = Road, North/East/West = Grass. The I04 Bank defines all four edges = Grass. Future building definitions within the same functional category may have different edge topologies. Cardinal edge matching (D034, D036) uses effective edges after applying the authorized orientation (D102). The Trading Post and Bank remain fixed in I04.
 - **Status**: Approved
 - **Rationale**: Decouples building functionality from spatial shape, enabling diverse architectural layouts for commercial buildings.
 
@@ -732,3 +742,33 @@ This document is the canonical register of approved decisions for **Triumvirat**
 - **Decision**: An inability to place tiles on the board is not a defeat condition. Blocked players continue taking turns, drawing, managing reserves, and earning production from existing structures. No emergency demolition or territorial recovery mechanisms are introduced in I04.
 - **Status**: Approved
 - **Rationale**: Prevents sudden artificial match terminations while allowing players to contest the match through accumulated economic production or wait for new drafting opportunities.
+
+### D102: Selective Pre-Placement Rotation
+
+- **Decision**: Definitions authorize orientations and provide a prebuilt texture for each one. The six entries are drawn by definition. Rotation is free during active construction, with no change to reserve or placement allowance. Successful placement fixes orientation for the life of the instance. I04 allows Straight Road at 0°/90°, Road Curve and Road End at 0°/90°/180°/270°, and House, Trading Post and Bank at 0°. Supersedes D035.
+- **Status**: Approved
+
+### D103: Rotation Controls
+
+- **Decision**: Clockwise and counterclockwise buttons appear below the illustration during active construction of a rotatable tile. R advances clockwise, Shift+R advances counterclockwise. Fixed tiles hide the controls.
+- **Status**: Approved
+
+### D104: Mouse Wheel Rotation
+
+- **Decision**: Over the board during active construction of a rotatable tile, each wheel step up or down advances clockwise or counterclockwise respectively. Sidebar scrolling, modal input and camera behavior retain their existing handling. Right-click and Escape cancel construction.
+- **Status**: Approved
+
+### D105: Current Orientation Placement Highlights
+
+- **Decision**: Valid-cell highlights, the ghost and mismatched-edge indicators refresh immediately for the current orientation. The player explicitly chooses the orientation.
+- **Status**: Approved
+
+### D106: Temporary Selection Orientation
+
+- **Decision**: A new reserve selection starts at 0°. Cancellation, switching slots, successful placement, turn transition and restart clear the construction orientation. Reserve entries store definition identity. Only successful placements retain an orientation.
+- **Status**: Approved
+
+### D107: Draw Compatibility Across Orientations
+
+- **Decision**: A definition is geometrically compatible if any authorized orientation fits any board cell. The read-only query is independent of treasury, allowance, phase and temporary construction selection. [D099](#d099-remove-anti-blocking-guarantee) governs uniform sampling without replacement.
+- **Status**: Approved
