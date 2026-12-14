@@ -12,6 +12,12 @@ enum Direction {
 	WEST = 3,
 }
 
+enum OwnershipMode {
+	ANY = 0,
+	OWN = 1,
+	OPPONENT = 2,
+}
+
 const DIRECTIONS: Array[int] = [
 	Direction.NORTH,
 	Direction.EAST,
@@ -45,6 +51,16 @@ const OPPOSITE_DIRECTIONS: Array[int] = [
 @export var edge_east: StringName = EDGE_GRASS
 @export var edge_south: StringName = EDGE_GRASS
 @export var edge_west: StringName = EDGE_GRASS
+
+# Conditional production metadata (D088, D089, D090)
+@export var requires_road_connection: bool = false
+@export var road_connection_edge: int = Direction.SOUTH
+@export var road_connection_ownership: int = OwnershipMode.ANY
+
+# Periodic production metadata (D079, D080)
+@export var is_periodic: bool = false
+@export var periodic_cycle_turns: int = 0
+@export var periodic_interest_rate_percent: int = 0
 
 
 static func is_valid_edge(edge: StringName) -> bool:
@@ -84,6 +100,20 @@ func is_valid_definition() -> bool:
 		return false
 	if not is_valid_edge(edge_south) or not is_valid_edge(edge_west):
 		return false
+	if placement_cost < 0 or base_gold_production < 0:
+		return false
+	if is_periodic:
+		if periodic_cycle_turns <= 0 or periodic_interest_rate_percent <= 0:
+			return false
+	elif periodic_cycle_turns < 0 or periodic_interest_rate_percent < 0:
+		return false
+	if requires_road_connection:
+		if not (road_connection_edge in DIRECTIONS):
+			return false
+		if not (road_connection_ownership in [OwnershipMode.ANY, OwnershipMode.OWN, OwnershipMode.OPPONENT]):
+			return false
+		if get_edge(road_connection_edge) != EDGE_ROAD:
+			return false
 	return true
 
 

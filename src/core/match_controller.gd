@@ -7,7 +7,7 @@ signal state_changed
 enum State { UNINITIALIZED, PLAYER_TURN, MATCH_OVER }
 enum TurnPhase { DRAW = 0, ACTIONS = 1, RESOLUTION = 2, ACQUISITION = 0 }
 
-const _MAX_GOLD: int = 2147483647
+const _MAX_GOLD: int = ProductionService.MAX_TREASURY
 
 var _state: State = State.UNINITIALIZED
 var _turn_phase: TurnPhase = TurnPhase.DRAW
@@ -19,6 +19,7 @@ var _active_player_id: int = 0
 var _winner_id: int = 0
 var _round_number: int = 0
 var _turn_id: int = 0
+var _next_placement_sequence: int = 1
 var _resolution_turn_id: int = 0
 var _resolution_result: ProductionService.ProductionResult = null
 var _notifying: bool = false
@@ -106,7 +107,23 @@ func get_draw_proposals() -> Array[StringName]:
 
 
 func get_resolution_result() -> ProductionService.ProductionResult:
-	return _resolution_result
+	return _resolution_result.copy() if _resolution_result != null else null
+
+
+## Read-only income forecast for the given player. Causes zero mutations to match state or RNG.
+func forecast_turn_production(player_id: int) -> ProductionService.ProductionResult:
+	if _board == null or not _players.has(player_id) or _config == null:
+		return null
+	var player: PlayerState = _players[player_id]
+	var result: ProductionService.ProductionResult = ProductionService.calculate_turn_production(
+		_board, player.id, player.gold, _config.victory_gold_threshold, _catalog
+	)
+	return result.copy()
+
+
+## Returns whether the production condition for a tile at coords is met.
+func is_tile_condition_met(coords: Vector2i) -> bool:
+	return ProductionService.is_tile_condition_met(_board, coords, _catalog)
 
 
 ## Returns a detached view of the player so UI updates cannot change the match.
@@ -316,8 +333,14 @@ func try_place_from_reserve(player_id: int, expected_turn_id: int, coords: Vecto
 	var def: TileDefinition = _catalog.get_definition(def_id)
 	if def == null or def.placement_cost < 0 or player.gold < def.placement_cost:
 		return false
-	if not _board.place_tile(TileInstance.new(def_id, player_id, coords)):
+
+	var new_tile := TileInstance.new(def_id, player_id, coords)
+	new_tile.placement_sequence = _next_placement_sequence
+	new_tile.periodic_cycle_progress = 0
+	if not _board.place_tile(new_tile):
 		return false
+	_next_placement_sequence += 1
+
 	player.gold -= def.placement_cost
 	player.remove_from_reserve(slot_index)
 	player.placement_allowance -= 1
@@ -360,16 +383,21 @@ func begin_turn_resolution(expected_turn_id: int) -> ProductionService.Productio
 	var player: PlayerState = _players[_active_player_id]
 	player.placement_allowance = 0
 
-	var result: ProductionService.ProductionResult = ProductionService.resolve_production(
+	var result: ProductionService.ProductionResult = ProductionService.calculate_turn_production(
 		_board, player.id, player.gold, _config.victory_gold_threshold, _catalog
 	)
 	player.gold = result.resulting_gold
+	for coords: Vector2i in result.updated_cycle_progress:
+		var tile: TileInstance = _board.get_tile(coords)
+		if tile != null:
+			tile.periodic_cycle_progress = result.updated_cycle_progress[coords]
+
 	if result.is_victory:
 		_winner_id = player.id
 
 	_resolution_result = result
 	_notify_state_changed()
-	return result
+	return result.copy()
 
 
 func complete_turn_resolution(expected_turn_id: int) -> bool:
@@ -411,6 +439,7 @@ func end_turn(expected_turn_id: int) -> bool:
 
 
 func _reset_match() -> void:
+	_next_placement_sequence = 1
 	_resolution_turn_id = 0
 	_resolution_result = null
 	_board = BoardState.new(Vector2i(_config.board_width, _config.board_height))
@@ -420,7 +449,10 @@ func _reset_match() -> void:
 	}
 	for player_id: int in _players:
 		var coords: Vector2i = _config.get_initial_house_coords(player_id)
-		_board.place_tile(TileInstance.new(TileCatalog.HOUSE_ID, player_id, coords))
+		var starting_house := TileInstance.new(TileCatalog.HOUSE_ID, player_id, coords)
+		starting_house.placement_sequence = _next_placement_sequence
+		_next_placement_sequence += 1
+		_board.place_tile(starting_house)
 	_active_player_id = 1
 	_winner_id = 0
 	_round_number = 1
@@ -460,14 +492,6 @@ func _sample_without_replacement(pool: Array[StringName], count: int) -> Array[S
 		result.append(available[idx])
 		available.remove_at(idx)
 	return result
-
-
-func _shuffle_array(arr: Array[StringName]) -> void:
-	for i: int in range(arr.size() - 1, 0, -1):
-		var j: int = _rng.randi_range(0, i)
-		var temp: StringName = arr[i]
-		arr[i] = arr[j]
-		arr[j] = temp
 
 
 func _notify_state_changed() -> void:

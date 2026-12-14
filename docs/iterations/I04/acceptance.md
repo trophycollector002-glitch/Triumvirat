@@ -2,11 +2,11 @@
 
 This document establishes the authoritative, measurable acceptance criteria for Iteration `I04` (`v0.4.0`). All criteria must be verified through automated tests, visual inspection, or playtesting before milestone completion.
 
-As of `I04-P02` (Foundational Domain Phase), **16 of 45 criteria are completed and verified**:
+As of `I04-P03` (Conditional & Periodic Production Phase), **26 of 45 criteria are completed and verified**:
 - Completed in `I04-P02`: `AC-DRAW-01`, `AC-DRAW-02`, `AC-DRAW-03`, `AC-DRAW-04`, `AC-DRAW-05`, `AC-DRAW-06`, `AC-ECON-01`, `AC-ECON-02`, `AC-ECON-04`, `AC-ECON-05`, `AC-TURN-01`, `AC-TURN-02`, `AC-TURN-07`, `AC-TURN-08`, `AC-PIPE-01`, `AC-PIPE-05`.
-- Pending in `I04-P03`: `AC-TILE-01` through `AC-TILE-08`, `AC-TURN-03`.
+- Completed in `I04-P03`: `AC-TURN-03`, `AC-TILE-01`, `AC-TILE-02`, `AC-TILE-03`, `AC-TILE-04`, `AC-TILE-05`, `AC-TILE-06`, `AC-TILE-07`, `AC-TILE-08`, `AC-UI-04`.
 - Pending in `I04-P04`: `AC-PIPE-02`.
-- Pending in `I04-P05`: `AC-ECON-03`, `AC-UI-01`, `AC-UI-02`, `AC-UI-03`, `AC-UI-04`, `AC-UI-05`, `AC-UI-06`, `AC-UI-07`, `AC-UI-08`, `AC-I18N-01`, `AC-I18N-02`, `AC-I18N-03`.
+- Pending in `I04-P05`: `AC-ECON-03`, `AC-UI-01`, `AC-UI-02`, `AC-UI-03`, `AC-UI-05`, `AC-UI-06`, `AC-UI-07`, `AC-UI-08`, `AC-I18N-01`, `AC-I18N-02`, `AC-I18N-03`.
 - Pending in `I04-P06`: `AC-ECON-06`, `AC-TURN-04`, `AC-TURN-05`, `AC-TURN-06`, `AC-PIPE-03`, `AC-PIPE-04`.
 - Pending in `I04-REL01`: `AC-PIPE-06`.
 
@@ -38,7 +38,7 @@ As of `I04-P02` (Foundational Domain Phase), **16 of 45 criteria are completed a
 
 - [x] **AC-TURN-01 (Three-Phase Sequence)**: A turn progresses strictly in order: `DRAW` $\to$ `ACTIONS` $\to$ `RESOLUTION` ([D046](../../decisions.md#d046-target-turn-lifecycle)).
 - [x] **AC-TURN-02 (Immediate Production Eligibility)**: Tiles constructed during turn $T$ participate in Step 1 and Step 2 of end-of-turn resolution on turn $T$ ([D047](../../decisions.md#d047-immediate-production-eligibility)).
-- [ ] **AC-TURN-03 (Resolution Ordering by Category)**: End-of-turn resolution executes ordinary production first (oldest to newest), then interest on the running treasury (oldest to newest), then victory evaluation ([D080](../../decisions.md#d080-interest-calculation-base), [D093](../../decisions.md#d093-chronological-resolution-by-category)).
+- [x] **AC-TURN-03 (Resolution Ordering by Category)**: End-of-turn resolution executes ordinary production first (oldest to newest), then interest on the running treasury (oldest to newest), then victory evaluation ([D080](../../decisions.md#d080-interest-calculation-base), [D093](../../decisions.md#d093-chronological-resolution-by-category)).
 - [ ] **AC-TURN-04 (Production Pop Animation)**: Each tile generating positive resources displays a floating positive integer pop (`+1`, `+3`, etc.) that rises and fades out above the tile ([D085](../../decisions.md#d085-production-pop-and-fade-out)). Inactive tiles display no pops.
 - [ ] **AC-TURN-05 (Progressive Treasury Interpolation)**: The HUD treasury balance counts up progressively during resolution, accelerating for large sums ([D086](../../decisions.md#d086-animated-end-of-turn-resolution)).
 - [ ] **AC-TURN-06 (Read-Only Input During Resolution)**: During resolution presentation, camera movement and tile inspection remain active, while gameplay commands and duplicate end-turn clicks are strictly blocked ([D094](../../decisions.md#d094-read-only-interaction-during-resolution)).
@@ -49,14 +49,14 @@ As of `I04-P02` (Foundational Domain Phase), **16 of 45 criteria are completed a
 
 ## 4. Conditional & Periodic Tile Mechanics
 
-- [ ] **AC-TILE-01 (Six Production Definitions)**: Catalog contains exactly House, Straight Road, Road Curve, Road End, Trading Post, and Bank with configured costs and stats ([D078](../../decisions.md#d078-i04-economic-catalog)).
-- [ ] **AC-TILE-02 (Trading Post Connected Yield)**: A placed Trading Post produces +3 gold if its South road edge directly connects to an adjacent occupied road edge belonging to ANY owner ([D089](../../decisions.md#d089-definition-specific-production-conditions), [D090](../../decisions.md#d090-configurable-neighbor-ownership)).
-- [ ] **AC-TILE-03 (Trading Post Disconnected Inactivity)**: A placed Trading Post produces 0 gold when its South road edge faces grass, empty space, or a non-road edge ([D089](../../decisions.md#d089-definition-specific-production-conditions)).
-- [ ] **AC-TILE-04 (Bank Cycle Progression)**: A placed Bank advances its cycle by 1 on its placement turn and by 1 on each subsequent owner resolution phase ([D079](../../decisions.md#d079-individual-periodic-production-cycles)).
-- [ ] **AC-TILE-05 (Bank Cycle Owner Isolation)**: A Bank's cycle does not advance during the opponent's turn ([D079](../../decisions.md#d079-individual-periodic-production-cycles)).
-- [ ] **AC-TILE-06 (Bank Interest on Due Turn)**: On cycle step 3, a Bank earns 5% interest on the running treasury, adds the rounded gain, and resets its cycle counter to 0 ([D079](../../decisions.md#d079-individual-periodic-production-cycles), [D080](../../decisions.md#d080-interest-calculation-base)).
-- [ ] **AC-TILE-07 (Multiplicative Compounding Order)**: Multiple due Banks resolve in chronological placement order, each calculating interest from the updated running treasury resulting from preceding Banks ([D081](../../decisions.md#d081-multiplicative-interest-and-placement-order)).
-- [ ] **AC-TILE-08 (Half-Up Integer Rounding)**: Interest rounds half-up: 35 gold $\times$ 5% = 1.75 $\to$ +2 gold; 10 gold $\times$ 5% = 0.50 $\to$ +1 gold; 9 gold $\times$ 5% = 0.45 $\to$ 0 gold ([D082](../../decisions.md#d082-integer-resources-and-rounding)).
+- [x] **AC-TILE-01 (Six Production Definitions)**: Catalog contains exactly House, Straight Road, Road Curve, Road End, Trading Post, and Bank with configured costs and stats ([D078](../../decisions.md#d078-i04-economic-catalog)).
+- [x] **AC-TILE-02 (Trading Post Connected Yield)**: A placed Trading Post produces +3 gold if its South road edge directly connects to an adjacent occupied road edge belonging to ANY owner ([D089](../../decisions.md#d089-definition-specific-production-conditions), [D090](../../decisions.md#d090-configurable-neighbor-ownership)).
+- [x] **AC-TILE-03 (Trading Post Disconnected Inactivity)**: A placed Trading Post produces 0 gold when its South road edge faces grass, empty space, or a non-road edge ([D089](../../decisions.md#d089-definition-specific-production-conditions)).
+- [x] **AC-TILE-04 (Bank Cycle Progression)**: A placed Bank advances its cycle by 1 on its placement turn and by 1 on each subsequent owner resolution phase ([D079](../../decisions.md#d079-individual-periodic-production-cycles)).
+- [x] **AC-TILE-05 (Bank Cycle Owner Isolation)**: A Bank's cycle does not advance during the opponent's turn ([D079](../../decisions.md#d079-individual-periodic-production-cycles)).
+- [x] **AC-TILE-06 (Bank Interest on Due Turn)**: On cycle step 3, a Bank earns 5% interest on the running treasury, adds the rounded gain, and resets its cycle counter to 0 ([D079](../../decisions.md#d079-individual-periodic-production-cycles), [D080](../../decisions.md#d080-interest-calculation-base)).
+- [x] **AC-TILE-07 (Multiplicative Compounding Order)**: Multiple due Banks resolve in chronological placement order, each calculating interest from the updated running treasury resulting from preceding Banks ([D081](../../decisions.md#d081-multiplicative-interest-and-placement-order)).
+- [x] **AC-TILE-08 (Half-Up Integer Rounding)**: Interest rounds half-up: 35 gold $\times$ 5% = 1.75 $\to$ +2 gold; 10 gold $\times$ 5% = 0.50 $\to$ +1 gold; 9 gold $\times$ 5% = 0.45 $\to$ 0 gold ([D082](../../decisions.md#d082-integer-resources-and-rounding)).
 
 ---
 
@@ -65,7 +65,7 @@ As of `I04-P02` (Foundational Domain Phase), **16 of 45 criteria are completed a
 - [ ] **AC-UI-01 (Draw Card Construction Cost)**: Draw proposal cards display `Coût : X or` or `Coût : Gratuit`, colored red if unaffordable ([D098](../../decisions.md#d098-construction-cost-in-draw-cards)).
 - [ ] **AC-UI-02 (HUD Predicted Income Display)**: Top HUD displays predicted end-of-turn gold income as `Current / 100 (+Predicted)` ([D096](../../decisions.md#d096-predicted-end-of-turn-production)).
 - [ ] **AC-UI-03 (HUD Progress Bar Extension)**: Victory progress bar renders a distinct semi-transparent extension indicating predicted income ([D096](../../decisions.md#d096-predicted-end-of-turn-production)).
-- [ ] **AC-UI-04 (Forecasting Equality & Immutability)**: Income forecast strictly equals the actual gain resolved at end-of-turn and causes zero mutation to match or RNG state ([D096](../../decisions.md#d096-predicted-end-of-turn-production)).
+- [x] **AC-UI-04 (Forecasting Equality & Immutability)**: Income forecast strictly equals the actual gain resolved at end-of-turn and causes zero mutation to match or RNG state ([D096](../../decisions.md#d096-predicted-end-of-turn-production)).
 - [ ] **AC-UI-05 (Trading Post Visual Inactivity)**: Disconnected Trading Posts appear visually desaturated on the board while retaining full ownership badge saturation ([D091](../../decisions.md#d091-board-state-visualization-and-inspection)).
 - [ ] **AC-UI-06 (Trading Post Dynamic Saturation Recovery)**: Connecting an adjacent road to a previously disconnected Trading Post immediately restores normal saturation ([D091](../../decisions.md#d091-board-state-visualization-and-inspection)).
 - [ ] **AC-UI-07 (Bank Cycle Pip Indicators)**: Placed Banks render discrete square pips (0/3 to 3/3 green) matching their current cycle progress ([D091](../../decisions.md#d091-board-state-visualization-and-inspection)).

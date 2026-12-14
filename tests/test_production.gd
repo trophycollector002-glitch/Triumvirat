@@ -1,14 +1,16 @@
 extends "res://tests/test_case.gd"
 
 
-func test_four_tile_catalog_definitions_and_edges() -> void:
+func test_six_tile_catalog_definitions_and_edges() -> void:
 	var catalog := TileCatalog.new()
 	var definitions: Array[TileDefinition] = catalog.get_all_definitions()
-	assert_eq(definitions.size(), 4, "Catalog must contain exactly 4 registered definitions")
+	assert_eq(definitions.size(), 6, "Catalog must contain exactly 6 registered definitions (D078)")
 	assert_eq(definitions[0].id, &"house")
 	assert_eq(definitions[1].id, &"straight_road")
 	assert_eq(definitions[2].id, &"road_curve")
 	assert_eq(definitions[3].id, &"road_end")
+	assert_eq(definitions[4].id, &"trading_post")
+	assert_eq(definitions[5].id, &"bank")
 
 	var house: TileDefinition = catalog.get_definition(&"house")
 	assert_not_null(house)
@@ -21,6 +23,8 @@ func test_four_tile_catalog_definitions_and_edges() -> void:
 	assert_eq(house.edge_east, TileDefinition.EDGE_GRASS)
 	assert_eq(house.edge_south, TileDefinition.EDGE_GRASS)
 	assert_eq(house.edge_west, TileDefinition.EDGE_GRASS)
+	assert_false(house.requires_road_connection)
+	assert_false(house.is_periodic)
 	assert_true(house.is_valid_definition())
 
 	var straight: TileDefinition = catalog.get_definition(&"straight_road")
@@ -34,6 +38,8 @@ func test_four_tile_catalog_definitions_and_edges() -> void:
 	assert_eq(straight.edge_east, TileDefinition.EDGE_ROAD)
 	assert_eq(straight.edge_south, TileDefinition.EDGE_GRASS)
 	assert_eq(straight.edge_west, TileDefinition.EDGE_ROAD)
+	assert_false(straight.requires_road_connection)
+	assert_false(straight.is_periodic)
 	assert_true(straight.is_valid_definition())
 
 	var curve: TileDefinition = catalog.get_definition(&"road_curve")
@@ -47,6 +53,8 @@ func test_four_tile_catalog_definitions_and_edges() -> void:
 	assert_eq(curve.edge_east, TileDefinition.EDGE_ROAD)
 	assert_eq(curve.edge_south, TileDefinition.EDGE_ROAD)
 	assert_eq(curve.edge_west, TileDefinition.EDGE_GRASS)
+	assert_false(curve.requires_road_connection)
+	assert_false(curve.is_periodic)
 	assert_true(curve.is_valid_definition())
 
 	var end_tile: TileDefinition = catalog.get_definition(&"road_end")
@@ -60,7 +68,43 @@ func test_four_tile_catalog_definitions_and_edges() -> void:
 	assert_eq(end_tile.edge_east, TileDefinition.EDGE_GRASS)
 	assert_eq(end_tile.edge_south, TileDefinition.EDGE_GRASS)
 	assert_eq(end_tile.edge_west, TileDefinition.EDGE_ROAD)
+	assert_false(end_tile.requires_road_connection)
+	assert_false(end_tile.is_periodic)
 	assert_true(end_tile.is_valid_definition())
+
+	var trading_post: TileDefinition = catalog.get_definition(&"trading_post")
+	assert_not_null(trading_post)
+	assert_eq(trading_post.id, &"trading_post")
+	assert_eq(trading_post.display_name, "Comptoir commercial")
+	assert_eq(trading_post.placement_cost, 4)
+	assert_eq(trading_post.base_gold_production, 3)
+	assert_eq(trading_post.edge_north, TileDefinition.EDGE_GRASS)
+	assert_eq(trading_post.edge_east, TileDefinition.EDGE_GRASS)
+	assert_eq(trading_post.edge_south, TileDefinition.EDGE_ROAD)
+	assert_eq(trading_post.edge_west, TileDefinition.EDGE_GRASS)
+	assert_true(trading_post.requires_road_connection)
+	assert_eq(trading_post.road_connection_edge, TileDefinition.Direction.SOUTH)
+	assert_eq(trading_post.road_connection_ownership, TileDefinition.OwnershipMode.ANY)
+	assert_false(trading_post.is_periodic)
+	assert_true(trading_post.has_description())
+	assert_true(trading_post.is_valid_definition())
+
+	var bank: TileDefinition = catalog.get_definition(&"bank")
+	assert_not_null(bank)
+	assert_eq(bank.id, &"bank")
+	assert_eq(bank.display_name, "Banque")
+	assert_eq(bank.placement_cost, 8)
+	assert_eq(bank.base_gold_production, 0)
+	assert_eq(bank.edge_north, TileDefinition.EDGE_GRASS)
+	assert_eq(bank.edge_east, TileDefinition.EDGE_GRASS)
+	assert_eq(bank.edge_south, TileDefinition.EDGE_GRASS)
+	assert_eq(bank.edge_west, TileDefinition.EDGE_GRASS)
+	assert_false(bank.requires_road_connection)
+	assert_true(bank.is_periodic)
+	assert_eq(bank.periodic_cycle_turns, 3)
+	assert_eq(bank.periodic_interest_rate_percent, 5)
+	assert_true(bank.has_description())
+	assert_true(bank.is_valid_definition())
 
 	assert_null(catalog.get_definition(&""))
 	assert_null(catalog.get_definition(&"unknown"))
@@ -69,6 +113,8 @@ func test_four_tile_catalog_definitions_and_edges() -> void:
 	assert_true(catalog.has_definition(&"straight_road"))
 	assert_true(catalog.has_definition(&"road_curve"))
 	assert_true(catalog.has_definition(&"road_end"))
+	assert_true(catalog.has_definition(&"trading_post"))
+	assert_true(catalog.has_definition(&"bank"))
 
 
 func test_tile_definition_validation_and_accessors() -> void:
@@ -82,6 +128,36 @@ func test_tile_definition_validation_and_accessors() -> void:
 	def.edge_south = TileDefinition.EDGE_GRASS
 	def.edge_west = TileDefinition.EDGE_ROAD
 	assert_true(def.is_valid_definition())
+
+	# Negative placement cost rejected
+	def.placement_cost = -1
+	assert_false(def.is_valid_definition(), "Negative placement cost must be rejected")
+	def.placement_cost = 0
+
+	# Negative base production rejected
+	def.base_gold_production = -1
+	assert_false(def.is_valid_definition(), "Negative base production must be rejected")
+	def.base_gold_production = 0
+
+	# Periodic validation
+	def.is_periodic = true
+	def.periodic_cycle_turns = 0
+	def.periodic_interest_rate_percent = 5
+	assert_false(def.is_valid_definition(), "Periodic tile with 0 cycle turns must be rejected")
+	def.periodic_cycle_turns = 3
+	def.periodic_interest_rate_percent = 0
+	assert_false(def.is_valid_definition(), "Periodic tile with 0 interest rate must be rejected")
+	def.periodic_interest_rate_percent = 5
+	assert_true(def.is_valid_definition())
+	def.is_periodic = false
+
+	# Road connection condition validation
+	def.requires_road_connection = true
+	def.road_connection_edge = TileDefinition.Direction.NORTH # North is GRASS on custom
+	assert_false(def.is_valid_definition(), "Requiring road connection on a grass edge must be rejected")
+	def.road_connection_edge = TileDefinition.Direction.EAST # East is ROAD
+	assert_true(def.is_valid_definition())
+	def.requires_road_connection = false
 
 	assert_eq(def.get_edge(TileDefinition.Direction.NORTH), TileDefinition.EDGE_GRASS)
 	assert_eq(def.get_edge(TileDefinition.Direction.EAST), TileDefinition.EDGE_ROAD)
@@ -114,33 +190,266 @@ func test_catalog_isolation_and_presentation_snapshot_protection() -> void:
 		"Mutating detached presentation snapshot must not alter authoritative catalog")
 
 	var all_snapshots: Array[TileDefinition] = match_engine.get_all_tile_definitions()
-	assert_eq(all_snapshots.size(), 4)
+	assert_eq(all_snapshots.size(), 6)
 	all_snapshots[0].display_name = "Corrupted"
 	assert_eq(match_engine.get_tile_definition(&"house").display_name, "Maison")
 
 
-func test_production_uses_catalog_values_and_filters_by_owner() -> void:
-	var board := BoardState.new(Vector2i(3, 1))
+func test_trading_post_conditional_production() -> void:
+	var board := BoardState.new(Vector2i(5, 5))
 	var catalog := TileCatalog.new()
-	assert_eq(ProductionService.calculate_turn_production(board, 1, catalog), 0)
-	assert_true(board.place_tile(TileInstance.new(&"house", 1, Vector2i(0, 0))))
-	assert_true(board.place_tile(TileInstance.new(&"house", 2, Vector2i(2, 0))))
-	assert_eq(ProductionService.calculate_turn_production(board, 1, catalog), 1)
-	assert_true(board.place_tile(TileInstance.new(&"house", 1, Vector2i(1, 0))))
-	assert_eq(ProductionService.calculate_turn_production(board, 1, catalog), 2)
-	assert_eq(ProductionService.calculate_turn_production(board, 2, catalog), 1)
+	var target := Vector2i(2, 2)
+	var post_tile := TileInstance.new(&"trading_post", 1, target)
+	post_tile.placement_sequence = 10
+	assert_true(board.place_tile(post_tile))
+
+	# 1. South neighbor is empty cell: Disconnected -> 0 production, condition false
+	assert_false(ProductionService.is_tile_condition_met(board, target, catalog))
+	var res: ProductionService.ProductionResult = ProductionService.calculate_turn_production(board, 1, 0, 100, catalog)
+	assert_eq(res.credited_gold, 0)
+	assert_eq(res.gain_records.size(), 0)
+
+	# 2. South neighbor contains Grass tile (House at (2, 3)): Disconnected -> 0 production
+	var house_south := TileInstance.new(&"house", 1, Vector2i(2, 3))
+	assert_true(board.place_tile(house_south))
+	assert_false(ProductionService.is_tile_condition_met(board, target, catalog))
+	res = ProductionService.calculate_turn_production(board, 1, 0, 100, catalog)
+	assert_eq(res.credited_gold, 1, "Only House produces +1; Trading Post produces 0")
+
+	# Replace south neighbor with a Straight Road (East/West road, North/South grass):
+	# Contacting edge is Grass -> Still disconnected!
+	board._tiles.erase(Vector2i(2, 3))
+	var road_ew := TileInstance.new(&"straight_road", 1, Vector2i(2, 3))
+	assert_true(board.place_tile(road_ew))
+	assert_false(ProductionService.is_tile_condition_met(board, target, catalog))
+
+	# 3. Replace south neighbor with Road Curve with North Road edge:
+	# North edge of Road Curve is Grass? Let's check Road Curve: North is Grass, East is Road, South is Road, West is Grass.
+	# Let's create custom road tile or test tile with North Road edge!
+	board._tiles.erase(Vector2i(2, 3))
+	var road_north := TileDefinition.new()
+	road_north.id = &"road_north"
+	road_north.display_name = "Route Nord"
+	road_north.texture_path = "res://assets/tiles/straight_road.png"
+	road_north.edge_north = TileDefinition.EDGE_ROAD
+	road_north.edge_east = TileDefinition.EDGE_GRASS
+	road_north.edge_south = TileDefinition.EDGE_GRASS
+	road_north.edge_west = TileDefinition.EDGE_GRASS
+	catalog.register_definition(road_north)
+
+	# Friendly road connecting to South of Trading Post
+	var friendly_road := TileInstance.new(&"road_north", 1, Vector2i(2, 3))
+	friendly_road.placement_sequence = 11
+	assert_true(board.place_tile(friendly_road))
+	assert_true(ProductionService.is_tile_condition_met(board, target, catalog), "South road connection satisfied")
+	res = ProductionService.calculate_turn_production(board, 1, 0, 100, catalog)
+	assert_eq(res.credited_gold, 3, "Connected Trading Post produces +3 gold")
+	assert_eq(res.gain_records.size(), 1)
+	assert_eq(res.gain_records[0]["gain"], 3)
+	assert_eq(res.gain_records[0]["tile_id"], &"trading_post")
+
+	# 4. Opponent road connecting to South of Trading Post (ownership is ANY, D090)
+	board._tiles.erase(Vector2i(2, 3))
+	var opponent_road := TileInstance.new(&"road_north", 2, Vector2i(2, 3)) # Owner 2!
+	opponent_road.placement_sequence = 12
+	assert_true(board.place_tile(opponent_road))
+	assert_true(ProductionService.is_tile_condition_met(board, target, catalog), "Opponent road connects under ANY ownership")
+	res = ProductionService.calculate_turn_production(board, 1, 0, 100, catalog)
+	assert_eq(res.credited_gold, 3)
+
+	# 5. OwnershipMode filtering validation (OWN and OPPONENT)
+	var own_post := catalog.get_definition(&"trading_post").duplicate() as TileDefinition
+	own_post.id = &"own_only_post"
+	own_post.road_connection_ownership = TileDefinition.OwnershipMode.OWN
+	catalog.register_definition(own_post)
+	board._tiles.erase(target)
+	var own_post_tile := TileInstance.new(&"own_only_post", 1, target)
+	assert_true(board.place_tile(own_post_tile))
+	assert_false(ProductionService.is_tile_condition_met(board, target, catalog), "Opponent road fails OWN ownership mode")
+
+	# 6. Ordinary tiles are never marked conditionally inactive
+	assert_true(ProductionService.is_tile_condition_met(board, Vector2i(2, 3), catalog), "Roads are never conditionally inactive")
+	var bank_tile := TileInstance.new(&"bank", 1, Vector2i(0, 0))
+	assert_true(board.place_tile(bank_tile))
+	assert_true(ProductionService.is_tile_condition_met(board, Vector2i(0, 0), catalog), "Banks are never conditionally inactive")
 
 
-func test_mixed_house_and_road_territory_production() -> void:
-	var board := BoardState.new(Vector2i(4, 1))
+func test_bank_periodic_production_and_independent_cycles() -> void:
+	var match_engine := MatchController.new()
+	assert_true(match_engine.initialize_match(MatchConfig.new()))
+	var p1: PlayerState = match_engine._players[1]
+	p1.gold = 100 # Set 100 gold so 5% produces 5 gold on due turn
+
+	# Add Bank to reserve and place it at (1, 5)
+	p1.reserve = [&"bank"]
+	var turn_id: int = match_engine.get_turn_id()
+	assert_true(match_engine.resolve_draw_skip(1, turn_id))
+	assert_true(match_engine.try_place_from_reserve(1, turn_id, Vector2i(1, 5), 0, match_engine.get_reserve_revision(1), &"bank"))
+	var bank_tile: TileInstance = match_engine.get_tile(Vector2i(1, 5))
+	assert_not_null(bank_tile)
+	assert_eq(bank_tile.periodic_cycle_progress, 0, "Bank initializes cycle progress at 0 upon construction")
+
+	# Owner resolution 1 (Turn 1): advances progress 0 -> 1, 0 interest
+	var res: ProductionService.ProductionResult = match_engine.begin_turn_resolution(turn_id)
+	assert_eq(bank_tile.periodic_cycle_progress, 1, "First owner resolution advances progress to 1")
+	assert_eq(res.credited_gold, 1, "Only starting House produces +1; Bank produces 0 interest")
+	assert_true(match_engine.complete_turn_resolution(turn_id))
+
+	# Player 2 turn: Bank cycle must NOT advance during opponent turn
+	turn_id = match_engine.get_turn_id()
+	assert_eq(match_engine.get_active_player_id(), 2)
+	assert_true(match_engine.resolve_draw_skip(2, turn_id))
+	assert_true(match_engine.end_turn(turn_id))
+	assert_eq(bank_tile.periodic_cycle_progress, 1, "Opponent resolution must not advance Bank cycle")
+
+	# Owner resolution 2 (Turn 3 / Round 2): advances progress 1 -> 2, 0 interest
+	turn_id = match_engine.get_turn_id()
+	assert_eq(match_engine.get_active_player_id(), 1)
+	assert_true(match_engine.resolve_draw_skip(1, turn_id))
+	res = match_engine.begin_turn_resolution(turn_id)
+	assert_eq(bank_tile.periodic_cycle_progress, 2, "Second owner resolution advances progress to 2")
+	assert_eq(res.credited_gold, 1, "House produces 1; Bank produces 0 interest on turn 2")
+	assert_true(match_engine.complete_turn_resolution(turn_id))
+
+	# Opponent turn
+	turn_id = match_engine.get_turn_id()
+	assert_true(match_engine.resolve_draw_skip(2, turn_id))
+	assert_true(match_engine.end_turn(turn_id))
+
+	# Owner resolution 3 (Turn 5 / Round 3): DUE TURN!
+	# Running treasury: P1 had 100 - 8 (bank cost) + 1 (T1) + 1 (T2) = 94 gold.
+	# House produces +1 -> treasury = 95.
+	# Bank 5% interest on 95: (95 * 5 + 50) / 100 = 525 / 100 = 5 gold!
+	# Total credited: 1 + 5 = 6 gold. Treasury becomes 95 + 5 = 100.
+	turn_id = match_engine.get_turn_id()
+	assert_true(match_engine.resolve_draw_skip(1, turn_id))
+	res = match_engine.begin_turn_resolution(turn_id)
+	assert_eq(bank_tile.periodic_cycle_progress, 0, "Due Bank resets cycle progress to 0")
+	assert_eq(res.credited_gold, 6)
+	assert_eq(res.gain_records.size(), 2)
+	assert_eq(res.gain_records[0]["category"], "ordinary")
+	assert_eq(res.gain_records[0]["gain"], 1)
+	assert_eq(res.gain_records[1]["category"], "interest")
+	assert_eq(res.gain_records[1]["gain"], 5)
+	assert_true(res.is_victory, "100 gold reached victory threshold")
+
+
+func test_compound_interest_math_and_resolution_ordering() -> void:
+	var board := BoardState.new(Vector2i(10, 10))
 	var catalog := TileCatalog.new()
-	assert_true(board.place_tile(TileInstance.new(&"house", 1, Vector2i(0, 0))))
-	assert_true(board.place_tile(TileInstance.new(&"straight_road", 1, Vector2i(1, 0))))
-	assert_true(board.place_tile(TileInstance.new(&"road_curve", 1, Vector2i(2, 0))))
-	assert_true(board.place_tile(TileInstance.new(&"house", 1, Vector2i(3, 0))))
-	# 2 houses (1 gold each) + 2 roads (0 gold each) = 2 gold
-	assert_eq(ProductionService.calculate_turn_production(board, 1, catalog), 2,
-		"Roads must produce 0 gold; only Houses produce 1 gold each")
+
+	# Test half-up rounding boundaries at 5% (D082):
+	# (gold * 5 + 50) / 100
+	var test_rounds: Dictionary = {
+		9: 0,
+		10: 1,
+		29: 1,
+		30: 2,
+	}
+	var bank_tile := TileInstance.new(&"bank", 1, Vector2i(0, 0))
+	bank_tile.placement_sequence = 1
+	bank_tile.periodic_cycle_progress = 2 # Will become 3 (due turn)
+	assert_true(board.place_tile(bank_tile))
+
+	for gold: int in test_rounds:
+		var res: ProductionService.ProductionResult = ProductionService.calculate_turn_production(
+			board, 1, gold, 1000, catalog
+		)
+		var expected_interest: int = test_rounds[gold]
+		assert_eq(res.credited_gold, expected_interest, "At %d gold, 5%% interest must equal %d" % [gold, expected_interest])
+
+	# Compounding test case 1:
+	# Treasury after ordinary production: 35. Three due Banks at 5%.
+	# Bank 1: 35 -> +2 -> 37
+	# Bank 2: 37 -> +2 -> 39
+	# Bank 3: 39 -> +2 -> 41
+	board._tiles.erase(Vector2i(0, 0))
+	var bank1 := TileInstance.new(&"bank", 1, Vector2i(1, 0))
+	var bank2 := TileInstance.new(&"bank", 1, Vector2i(2, 0))
+	var bank3 := TileInstance.new(&"bank", 1, Vector2i(3, 0))
+	bank1.placement_sequence = 1
+	bank2.placement_sequence = 2
+	bank3.placement_sequence = 3
+	bank1.periodic_cycle_progress = 2
+	bank2.periodic_cycle_progress = 2
+	bank3.periodic_cycle_progress = 2
+	assert_true(board.place_tile(bank1))
+	assert_true(board.place_tile(bank2))
+	assert_true(board.place_tile(bank3))
+
+	var res_35: ProductionService.ProductionResult = ProductionService.calculate_turn_production(
+		board, 1, 35, 1000, catalog
+	)
+	assert_eq(res_35.credited_gold, 6, "35 gold + 2 + 2 + 2 = +6 gold total interest")
+	assert_eq(res_35.resulting_gold, 41)
+	assert_eq(res_35.gain_records.size(), 3)
+	assert_eq(res_35.gain_records[0]["gain"], 2)
+	assert_eq(res_35.gain_records[1]["gain"], 2)
+	assert_eq(res_35.gain_records[2]["gain"], 2)
+
+	# Compounding test case 2:
+	# Treasury after ordinary production: 100. Three due Banks at 5%.
+	# Bank 1: 100 -> +5 -> 105
+	# Bank 2: 105 -> +5 -> 110
+	# Bank 3: 110 -> +6 -> 116! (Compounding demonstrated: 110 * 5 + 50 = 600 / 100 = 6)
+	var res_100: ProductionService.ProductionResult = ProductionService.calculate_turn_production(
+		board, 1, 100, 1000, catalog
+	)
+	assert_eq(res_100.credited_gold, 16, "100 gold + 5 + 5 + 6 = +16 gold total interest")
+	assert_eq(res_100.resulting_gold, 116)
+	assert_eq(res_100.gain_records[0]["gain"], 5)
+	assert_eq(res_100.gain_records[1]["gain"], 5)
+	assert_eq(res_100.gain_records[2]["gain"], 6)
+
+	# Due Bank with 0 interest still resets cycle
+	var res_0: ProductionService.ProductionResult = ProductionService.calculate_turn_production(
+		board, 1, 0, 1000, catalog
+	)
+	assert_eq(res_0.credited_gold, 0)
+	assert_eq(res_0.gain_records.size(), 0, "No gain records for 0 gain")
+	assert_eq(res_0.updated_cycle_progress[Vector2i(1, 0)], 0, "Cycle resets even with 0 interest")
+
+
+func test_forecast_integrity_and_snapshot_protection() -> void:
+	var match_engine := MatchController.new()
+	assert_true(match_engine.initialize_match(MatchConfig.new()))
+	var turn_id: int = match_engine.get_turn_id()
+
+	# Give player a Bank and a House
+	match_engine._players[1].reserve = [&"house", &"bank"]
+	assert_true(match_engine.resolve_draw_skip(1, turn_id))
+
+	# Forecast before placement: 1 starting House produces 1 gold
+	var forecast_1: ProductionService.ProductionResult = match_engine.forecast_turn_production(1)
+	assert_not_null(forecast_1)
+	assert_eq(forecast_1.starting_gold, 0)
+	assert_eq(forecast_1.credited_gold, 1)
+	assert_eq(forecast_1.resulting_gold, 1)
+	assert_false(forecast_1.is_victory)
+
+	# Calling forecast again causes ZERO mutation and returns identical result
+	var forecast_2: ProductionService.ProductionResult = match_engine.forecast_turn_production(1)
+	assert_eq(forecast_2.credited_gold, forecast_1.credited_gold)
+	assert_eq(match_engine.get_player(1).gold, 0, "Forecast must not alter player gold")
+	assert_eq(match_engine.get_turn_phase(), MatchController.TurnPhase.ACTIONS, "Forecast must not alter turn phase")
+
+	# Mutating forecast result does NOT alter domain state
+	forecast_1.credited_gold = 9999
+	forecast_1.resulting_gold = 9999
+	forecast_1.is_victory = true
+	var forecast_3: ProductionService.ProductionResult = match_engine.forecast_turn_production(1)
+	assert_eq(forecast_3.credited_gold, 1, "Mutating returned forecast copy must not affect future forecasts")
+
+	# Place House: forecast updates dynamically
+	assert_true(match_engine.try_place_from_reserve(1, turn_id, Vector2i(1, 5), 0, match_engine.get_reserve_revision(1), &"house"))
+	var forecast_after_placement: ProductionService.ProductionResult = match_engine.forecast_turn_production(1)
+	assert_eq(forecast_after_placement.credited_gold, 2, "Forecast dynamically reflects newly placed House (D047)")
+
+	# Resolution produces EXACTLY what was forecasted
+	var actual_res: ProductionService.ProductionResult = match_engine.begin_turn_resolution(turn_id)
+	assert_eq(actual_res.credited_gold, forecast_after_placement.credited_gold)
+	assert_eq(actual_res.resulting_gold, forecast_after_placement.resulting_gold)
+	assert_eq(match_engine.get_player(1).gold, 2)
 
 
 func test_tile_textures_exist_and_have_exact_dimensions() -> void:

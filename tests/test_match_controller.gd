@@ -269,16 +269,20 @@ func test_match_controller_diagnostics_and_catalog_enumeration() -> void:
 
 	# Catalog enumeration
 	var all_defs: Array[TileDefinition] = match_engine.get_all_tile_definitions()
-	assert_eq(all_defs.size(), 4)
+	assert_eq(all_defs.size(), 6)
 	assert_eq(all_defs[0].id, &"house")
 	assert_eq(all_defs[1].id, &"straight_road")
 	assert_eq(all_defs[2].id, &"road_curve")
 	assert_eq(all_defs[3].id, &"road_end")
+	assert_eq(all_defs[4].id, &"trading_post")
+	assert_eq(all_defs[5].id, &"bank")
 
 	assert_true(match_engine.has_tile_definition(&"house"))
 	assert_true(match_engine.has_tile_definition(&"straight_road"))
 	assert_true(match_engine.has_tile_definition(&"road_curve"))
 	assert_true(match_engine.has_tile_definition(&"road_end"))
+	assert_true(match_engine.has_tile_definition(&"trading_post"))
+	assert_true(match_engine.has_tile_definition(&"bank"))
 	assert_false(match_engine.has_tile_definition(&"unknown"))
 
 	# Diagnostics queries

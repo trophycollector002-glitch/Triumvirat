@@ -104,11 +104,18 @@ func test_reserve_presentation_and_configurable_capacity() -> void:
 
 func test_optional_tile_descriptions_behavior() -> void:
 	await _tree.process_frame
-	# Verify all current tile definitions are valid and have no description (D068)
-	for def: TileDefinition in _engine.get_all_tile_definitions():
+	# Verify initial basic tiles have no description, while economic tiles have descriptions (D068, D078)
+	for id: StringName in [&"house", &"straight_road", &"road_curve", &"road_end"]:
+		var def: TileDefinition = _engine.get_tile_definition(id)
 		assert_true(def.is_valid_definition())
 		assert_false(def.has_description())
 		assert_eq(def.description_key, &"")
+
+	for id: StringName in [&"trading_post", &"bank"]:
+		var def: TileDefinition = _engine.get_tile_definition(id)
+		assert_true(def.is_valid_definition())
+		assert_true(def.has_description())
+		assert_ne(def.description_key, &"")
 
 	var info: TileInformation = _panel.get_node("%SelectedTileInfo")
 	var desc_label: Label = info.get_node("%Description")
@@ -119,19 +126,11 @@ func test_optional_tile_descriptions_behavior() -> void:
 	assert_false(desc_label.visible, "Description label must be hidden when definition has no description")
 	assert_eq(desc_label.text, "")
 
-	# 2. Test fixture tile with localized description: visible, displays text
-	var fixture_def := TileDefinition.new()
-	fixture_def.id = &"test_shrine"
-	fixture_def.display_name = "Sanctuaire"
-	fixture_def.name_key = &"TILE_HOUSE_NAME"
-	fixture_def.description_key = &"TEST_FIXTURE_DESC"
-	fixture_def.texture_path = "res://assets/tiles/house.png"
-	fixture_def.base_gold_production = 2
-	assert_true(fixture_def.has_description())
-
-	info.show_tile(fixture_def)
-	assert_true(desc_label.visible, "Description label must be visible when definition has a description")
-	assert_eq(desc_label.text, "TEST_FIXTURE_DESC")
+	# 2. Economic tile with description: visible, displays text
+	var bank_def: TileDefinition = _engine.get_tile_definition(&"bank")
+	info.show_tile(bank_def)
+	assert_true(desc_label.visible, "Description label must be visible for bank")
+	assert_eq(desc_label.text, "TILE_BANK_DESC")
 
 	# 3. Switching back to tile without description does NOT retain previous description
 	info.show_tile(house_def)

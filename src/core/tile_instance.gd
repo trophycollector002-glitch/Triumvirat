@@ -11,6 +11,9 @@ var grid_coords: Vector2i:
 	get:
 		return _grid_coords
 
+var placement_sequence: int = 0
+var periodic_cycle_progress: int = 0
+
 var _definition_id: StringName
 var _owner_id: int
 var _grid_coords: Vector2i
@@ -20,3 +23,10 @@ func _init(tile_id: StringName, player_id: int, coords: Vector2i) -> void:
 	_definition_id = tile_id
 	_owner_id = player_id
 	_grid_coords = coords
+
+
+func copy() -> TileInstance:
+	var dup := TileInstance.new(_definition_id, _owner_id, _grid_coords)
+	dup.placement_sequence = placement_sequence
+	dup.periodic_cycle_progress = periodic_cycle_progress
+	return dup

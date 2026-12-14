@@ -17,8 +17,8 @@ func is_valid() -> bool:
 	return (
 		board_width >= 2 and board_width <= MAX_BOARD_DIMENSION
 		and board_height >= 1 and board_height <= MAX_BOARD_DIMENSION
-		and starting_gold >= 0
-		and victory_gold_threshold > 0
+		and starting_gold >= 0 and starting_gold <= ProductionService.MAX_TREASURY
+		and victory_gold_threshold > 0 and victory_gold_threshold <= ProductionService.MAX_TREASURY
 		and max_placements_per_turn > 0
 		and reserve_capacity > 0
 		and proposal_count > 0

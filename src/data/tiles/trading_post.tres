@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="TileDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/tile_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"trading_post"
+display_name = "Comptoir commercial"
+name_key = &"TILE_TRADING_POST_NAME"
+description_key = &"TILE_TRADING_POST_DESC"
+texture_path = "res://assets/tiles/house.png"
+base_gold_production = 3
+placement_cost = 4
+edge_north = &"grass"
+edge_east = &"grass"
+edge_south = &"road"
+edge_west = &"grass"
+requires_road_connection = true
+road_connection_edge = 2
+road_connection_ownership = 0
+is_periodic = false
+periodic_cycle_turns = 0
+periodic_interest_rate_percent = 0
