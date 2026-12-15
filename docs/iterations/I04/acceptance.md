@@ -2,15 +2,15 @@
 
 This document establishes the authoritative, measurable acceptance criteria for Iteration `I04` (`v0.4.0`). All criteria must be verified through automated tests, visual inspection, or playtesting before milestone completion.
 
-As of `I04-P06`, **54 of 55 criteria are technically verified**.
+As of `I04-REL01`, **55 of 55 criteria are approved**.
 
 - Completed in `I04-P02`: `AC-DRAW-01`, `AC-DRAW-02`, `AC-DRAW-03`, `AC-DRAW-04`, `AC-DRAW-05`, `AC-DRAW-06`, `AC-ECON-01`, `AC-ECON-02`, `AC-ECON-04`, `AC-ECON-05`, `AC-TURN-01`, `AC-TURN-02`, `AC-TURN-07`, `AC-TURN-08`, `AC-PIPE-01`, `AC-PIPE-05`.
 - Completed in `I04-P03`: `AC-TURN-03`, `AC-TILE-01`, `AC-TILE-02`, `AC-TILE-03`, `AC-TILE-04`, `AC-TILE-05`, `AC-TILE-06`, `AC-TILE-07`, `AC-TILE-08`, `AC-UI-04`.
 - Completed in `I04-P04`: `AC-PIPE-02`.
-- Completed in `I04-P04B`: `AC-ROT-01` through `AC-ROT-10` (Product Owner approved all ten visual and gameplay playtest points).
+- Completed in `I04-P04B`: `AC-ROT-01` through `AC-ROT-10`.
 - Completed in `I04-P05`: `AC-ECON-03`, `AC-UI-01`, `AC-UI-02`, `AC-UI-03`, `AC-UI-05`, `AC-UI-06`, `AC-UI-07`, `AC-UI-08`, `AC-I18N-01`, `AC-I18N-02`, `AC-I18N-03`.
 - Completed in `I04-P06`: `AC-ECON-06`, `AC-TURN-04`, `AC-TURN-05`, `AC-TURN-06`, `AC-PIPE-03`, `AC-PIPE-04`.
-- Pending in `I04-REL01`: `AC-PIPE-06`.
+- Completed in `I04-REL01`: `AC-PIPE-06` (Product Owner approval on December 15, 2026. P06 commit: `7ca74f8d2af8c9b05da98e9ebbbd475b5fe8d689`. Remote CI: `49647776038`).
 
 The strict validation pipeline exited 0 with 100 GDScript tests, 3,081 assertions, and 15 Python tests. `test_complete_animated_economy_match_through_player_input` covers the production catalog through draw, replacement, construction, disconnection and reconnection, Bank interest, animated victory, restart, and quit. Its seeded configuration sets the victory threshold to 20 gold. The timeline regression exercises more than 75 gain records and a large credited interest amount within the default 1.45-second limit.
 
@@ -97,7 +97,7 @@ The Full HD FR/EN captures and the 60 FPS recording under `build/previews/i04-p0
 - [x] **AC-PIPE-03 (Standalone Windows Executable v0.4.0)**: `tools/build/build_windows.ps1` produces a standalone executable at `build/windows/Triumvirat.exe` with verified provenance manifest recording version `0.4.0`.
 - [x] **AC-PIPE-04 (Complete User-Driven Playable Match)**: A complete two-player match is playable from draw through paid construction, interest resolution, victory, restart, and quit via the standalone executable.
 - [x] **AC-PIPE-05 (Regression Protection)**: All I01–I03 connectivity, camera, ownership, and reserve behaviors remain fully validated.
-- [ ] **AC-PIPE-06 (Product Owner Sign-Off)**: Product Owner performs hands-on playtest on the standalone executable and approves milestone closure.
+- [x] **AC-PIPE-06 (Product Owner Sign-Off)**: Product Owner performs hands-on playtest on the standalone executable and approves milestone closure.
 ## 8. Selective Pre-Placement Rotation
 
 - [x] **AC-ROT-01 (Authorized Orientations)**: All six definitions match the approved N/E/S/W mapping and authorize only their listed orientations. Cycling wraps in both directions. Each authorized orientation resolves to a dedicated texture.

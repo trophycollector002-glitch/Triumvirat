@@ -14,8 +14,8 @@ This backlog tracks the tasks required to implement and deliver the fourth playa
 | **`I04-P04`** | Economic tile assets (Trading Post & Bank) | **Reviewed and approved** | [prompts/I04-P04.md](prompts/I04-P04.md) |
 | **`I04-P04B`** | Selective pre-placement rotation | **Reviewed and approved** (CI 49399019146) | [prompts/I04-P04B.md](prompts/I04-P04B.md) |
 | **`I04-P05`** | Economy interface and inspection | **Reviewed and approved** (CI 49642032440) | [prompts/I04-P05.md](prompts/I04-P05.md) |
-| **`I04-P06`** | Resource feedback and complete playable integration | **Locally validated** (Product Owner playtest pending) | [prompts/I04-P06.md](prompts/I04-P06.md) |
-| **`I04-REL01`** | Iteration closure and v0.4.0 release versioning | Planned | — |
+| **`I04-P06`** | Resource feedback and complete playable integration | **Reviewed and approved** (CI 49647776038) | [prompts/I04-P06.md](prompts/I04-P06.md) |
+| **`I04-REL01`** | Iteration closure and v0.4.0 release versioning | **Implemented** (in review) | [prompts/I04-REL01.md](prompts/I04-REL01.md) |
 
 ---
 

@@ -7,6 +7,63 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-15
+
+### Added
+- **Resource Feedback and Complete Playable Integration (I04-P06)**:
+  - Fixed P05-F01 in French and English using the selected definition's orientation metadata.
+  - Paid construction and ordered production records drive board-anchored gold feedback and a presentation-only treasury counter.
+  - Camera navigation and board inspection stay available during resolution.
+  - The outgoing player stays active until the presentation finishes, then victory or the next draw opens.
+  - Local strict validation passed (100 GDScript tests, 3,081 assertions, 15 Python tests).
+  - A two-player match played through the standalone Windows UI ended at 101 gold in round 16, followed by restart at 0 gold and clean exit.
+- **Economy Interface and Board Inspection (I04-P05)**:
+  - Implemented data-driven economy interface, income forecast, and board inspection.
+  - Registered D108 for explicit, prioritized placement restriction feedback (insufficient gold with exact missing amount, quota exhausted, or orientation incompatible).
+  - Fixed Product Owner regression where unaffordable Trading Post (2 gold vs 4 cost) incorrectly stated acquisition was free and showed placement instructions.
+  - Extended `TileInformation` with construction costs (red if unaffordable), data-driven production, and inspection fields.
+  - Updated draw modal terminology (FR: Pioche / Choisir / Passer la pioche; EN: Draw / Choose / Skip Draw).
+  - Added HUD income forecast (`X / 100 or (+Y)`) with green extension on victory progress bar.
+  - Implemented board tile inspection for friendly and opposing tiles below reserve.
+  - Implemented true visual desaturation for disconnected Trading Posts and dynamic saturation recovery upon road connection.
+  - Rendered Bank periodic cycle pips (0/3 to 2/3).
+  - Hardened interest arithmetic (P03-F02) and typed ProductionService API (P03-T01).
+- **Selective Pre-Placement Rotation (I04-P04B)**:
+  - Implemented D102–D107, seven dedicated orientation textures and FR/EN controls.
+  - Placement, visual feedback and production use effective edges.
+  - Draw compatibility checks every allowed orientation.
+  - Public tile queries return detached copies and the camera uses match generation to detect restart (P03-F01).
+- **Economic Tile Assets (I04-P04)**:
+  - Prepared the Product Owner's Bank and Trading Post illustrations as opaque 128 × 128 RGBA textures and assigned them to the production definitions.
+  - Tests verify the canonical grass and road contacts, and SHA-256 checks protect the five previously approved production PNGs.
+- **Conditional and Periodic Production Domain (I04-P03)**:
+  - Implemented data-driven economic production domain for I04.
+  - Extended `TileDefinition` with conditional road connection metadata (`requires_road_connection`, `road_connection_edge`, `road_connection_ownership` with `OwnershipMode.ANY/OWN/OPPONENT`) and periodic interest metadata (`is_periodic`, `periodic_cycle_turns`, `periodic_interest_rate_percent`).
+  - Validated non-negative costs and stats at the definition level.
+  - Created and registered `trading_post.tres` (cost 4, +3 gold conditional on South road to ANY owner) and `bank.tres` (cost 8, 5% compounding interest every 3 owner turns).
+  - Extended `TileInstance` with monotonic `placement_sequence` and individual `periodic_cycle_progress`.
+  - Extended `ProductionService` with unified pure calculation engine returning detailed `ProductionResult` (ordered `gain_records`, `updated_cycle_progress`, `credited_gold`, `resulting_gold`, `is_victory`).
+  - Implemented integer half-up compounding interest (`(running_treasury * rate + 50) / 100`) resolved chronologically oldest-to-newest after ordinary production.
+  - Hardened resolution and forecasting APIs (`forecast_turn_production`, `begin_turn_resolution`, `get_resolution_result`) with deep detached copies protecting domain state from caller mutation.
+  - Implemented read-only condition query `is_tile_condition_met`.
+- **Economy and Turn Lifecycle Domain (I04-P02)**:
+  - Implemented foundational domain architecture for Iteration I04.
+  - Replaced binary acquisition/actions with canonical 3-phase turn lifecycle (`TurnPhase.DRAW`, `TurnPhase.ACTIONS`, `TurnPhase.RESOLUTION`).
+  - Shifted production to end-of-turn resolution with immediate eligibility for tiles constructed in the current turn (D046, D047, D093).
+  - Replaced anti-blocking override with pure uniform random sampling without replacement (D099).
+  - Made drawing completely free (D070, D076).
+  - Implemented atomic paid construction in `try_place_from_reserve` (D077) and extended `PlacementDiagnostics` with `has_sufficient_gold`.
+  - Separated hypothetical geometric compatibility from solvency (D065, D087).
+  - Configured default starting gold to 0 and victory threshold to 100 (D075, D084).
+  - Added authoritative two-step resolution contract (`begin_turn_resolution`, `complete_turn_resolution`) with bounded integer overflow protection.
+- **Economy, Target Turn Lifecycle & Updated Roadmap Specifications (I04-P01)**:
+  - Consolidated Product Owner decisions D070 through D101 in `docs/decisions.md`.
+  - Reconciled historical decisions (D028, D029, D037, D039, D046, D047, D052, D057, D069).
+  - Authored complete iteration documentation suite (`scope.md`, `functional-specification.md`, `technical-specification.md`, `acceptance.md` with 45 criteria, and `backlog.md`).
+  - Extended `ROADMAP.md` through Final v1.0.0 and post-release.
+
+## [0.3.0] - 2026-12-13
+
 ### Added
 - **Final Tile Information Refinement, Regression Coverage & v0.3.0 Release (I03-REL01)**:
   - Implemented optional functional tile descriptions ([D068](docs/decisions.md#d068-optional-functional-tile-descriptions)) in `TileDefinition` (`has_description()`) and `TileInformation`.
