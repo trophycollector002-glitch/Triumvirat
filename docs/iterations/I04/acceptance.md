@@ -2,14 +2,21 @@
 
 This document establishes the authoritative, measurable acceptance criteria for Iteration `I04` (`v0.4.0`). All criteria must be verified through automated tests, visual inspection, or playtesting before milestone completion.
 
-As of `I04-P05`, **48 of 55 criteria are technically verified**:
+As of `I04-P06`, **54 of 55 criteria are technically verified**.
+
 - Completed in `I04-P02`: `AC-DRAW-01`, `AC-DRAW-02`, `AC-DRAW-03`, `AC-DRAW-04`, `AC-DRAW-05`, `AC-DRAW-06`, `AC-ECON-01`, `AC-ECON-02`, `AC-ECON-04`, `AC-ECON-05`, `AC-TURN-01`, `AC-TURN-02`, `AC-TURN-07`, `AC-TURN-08`, `AC-PIPE-01`, `AC-PIPE-05`.
 - Completed in `I04-P03`: `AC-TURN-03`, `AC-TILE-01`, `AC-TILE-02`, `AC-TILE-03`, `AC-TILE-04`, `AC-TILE-05`, `AC-TILE-06`, `AC-TILE-07`, `AC-TILE-08`, `AC-UI-04`.
 - Completed in `I04-P04`: `AC-PIPE-02`.
 - Completed in `I04-P04B`: `AC-ROT-01` through `AC-ROT-10` (Product Owner approved all ten visual and gameplay playtest points).
 - Completed in `I04-P05`: `AC-ECON-03`, `AC-UI-01`, `AC-UI-02`, `AC-UI-03`, `AC-UI-05`, `AC-UI-06`, `AC-UI-07`, `AC-UI-08`, `AC-I18N-01`, `AC-I18N-02`, `AC-I18N-03`.
-- Pending in `I04-P06`: `AC-ECON-06`, `AC-TURN-04`, `AC-TURN-05`, `AC-TURN-06`, `AC-PIPE-03`, `AC-PIPE-04`.
+- Completed in `I04-P06`: `AC-ECON-06`, `AC-TURN-04`, `AC-TURN-05`, `AC-TURN-06`, `AC-PIPE-03`, `AC-PIPE-04`.
 - Pending in `I04-REL01`: `AC-PIPE-06`.
+
+The strict validation pipeline exited 0 with 100 GDScript tests, 3,081 assertions, and 15 Python tests. `test_complete_animated_economy_match_through_player_input` covers the production catalog through draw, replacement, construction, disconnection and reconnection, Bank interest, animated victory, restart, and quit. Its seeded configuration sets the victory threshold to 20 gold. The timeline regression exercises more than 75 gain records and a large credited interest amount within the default 1.45-second limit.
+
+The standalone Windows v0.4.0 export passed its staging smoke test and was promoted to `build/windows/Triumvirat.exe`. The adjacent manifest records task `I04-P06`, branch `develop`, and SHA-256 `38C1C3B4CCADD5774AD9293EDE0543EE704191623622890D49EAD04B7AA79ED6`. A separate OS-input playthrough used the default 100-gold threshold. It replaced a tile in the full reserve, paid for a Trading Post and a Bank, connected the Trading Post with a rotated Straight Road, then reached 101 gold at round 16. The restart reopened the initial draw at 0 gold for both players. The Quit button closed the process with code 0. The archived v0.3.0 executable and manifest retained their SHA-256 hashes.
+
+The Full HD FR/EN captures and the 60 FPS recording under `build/previews/i04-p06/` show spending, ordinary production, rounded interest, progressive treasury and progress bar, board inspection during resolution, victory, and the two P05-F01 messages. Remote P06 CI and the Product Owner's hands-on playtest are pending.
 
 ---
 
@@ -31,7 +38,7 @@ As of `I04-P05`, **48 of 55 criteria are technically verified**:
 - [x] **AC-ECON-03 (Affordability Gating on Placement Mode)**: Selecting an unaffordable reserve tile displays its cost in red and localized insufficient-gold feedback without activating placement mode, legal-cell highlights, or ghost previews on the board ([D087](../../decisions.md#d087-unaffordable-reserve-tile-consultation), [D108](../../decisions.md#d108-explicit-placement-restriction-feedback)).
 - [x] **AC-ECON-04 (Atomic Construction Payment)**: Confirming placement of a tile with cost $C$ on a legal cell places the tile, removes the specific instance from reserve, decrements placement allowance by 1, and deducts exactly $C$ gold from the player's treasury atomically ([D077](../../decisions.md#d077-configurable-base-construction-cost)).
 - [x] **AC-ECON-05 (Free Construction Cost Zero)**: Confirming placement of a tile with cost 0 (House, Roads) deducts 0 gold and generates no spending feedback pop.
-- [ ] **AC-ECON-06 (Construction Spending Feedback)**: Confirming placement of a paid tile (Trading Post, Bank) displays a floating negative integer pop (`-4`, `-8`) that rises and fades out above the placed cell, with progressive treasury deduction in the HUD ([D097](../../decisions.md#d097-construction-spending-feedback)).
+- [x] **AC-ECON-06 (Construction Spending Feedback)**: Confirming placement of a paid tile (Trading Post, Bank) displays a floating negative integer pop (`-4`, `-8`) that rises and fades out above the placed cell, with progressive treasury deduction in the HUD ([D097](../../decisions.md#d097-construction-spending-feedback)).
 
 ---
 
@@ -40,9 +47,9 @@ As of `I04-P05`, **48 of 55 criteria are technically verified**:
 - [x] **AC-TURN-01 (Three-Phase Sequence)**: A turn progresses strictly in order: `DRAW` $\to$ `ACTIONS` $\to$ `RESOLUTION` ([D046](../../decisions.md#d046-target-turn-lifecycle)).
 - [x] **AC-TURN-02 (Immediate Production Eligibility)**: Tiles constructed during turn $T$ participate in Step 1 and Step 2 of end-of-turn resolution on turn $T$ ([D047](../../decisions.md#d047-immediate-production-eligibility)).
 - [x] **AC-TURN-03 (Resolution Ordering by Category)**: End-of-turn resolution executes ordinary production first (oldest to newest), then interest on the running treasury (oldest to newest), then victory evaluation ([D080](../../decisions.md#d080-interest-calculation-base), [D093](../../decisions.md#d093-chronological-resolution-by-category)).
-- [ ] **AC-TURN-04 (Production Pop Animation)**: Each tile generating positive resources displays a floating positive integer pop (`+1`, `+3`, etc.) that rises and fades out above the tile ([D085](../../decisions.md#d085-production-pop-and-fade-out)). Inactive tiles display no pops.
-- [ ] **AC-TURN-05 (Progressive Treasury Interpolation)**: The HUD treasury balance counts up progressively during resolution, accelerating for large sums ([D086](../../decisions.md#d086-animated-end-of-turn-resolution)).
-- [ ] **AC-TURN-06 (Read-Only Input During Resolution)**: During resolution presentation, camera movement and tile inspection remain active, while gameplay commands and duplicate end-turn clicks are strictly blocked ([D094](../../decisions.md#d094-read-only-interaction-during-resolution)).
+- [x] **AC-TURN-04 (Production Pop Animation)**: Each tile generating positive resources displays a floating positive integer pop (`+1`, `+3`, etc.) that rises and fades out above the tile ([D085](../../decisions.md#d085-production-pop-and-fade-out)). Inactive tiles display no pops.
+- [x] **AC-TURN-05 (Progressive Treasury Interpolation)**: The HUD treasury balance counts up progressively during resolution, accelerating for large sums ([D086](../../decisions.md#d086-animated-end-of-turn-resolution)).
+- [x] **AC-TURN-06 (Read-Only Input During Resolution)**: During resolution presentation, camera movement and tile inspection remain active, while gameplay commands and duplicate end-turn clicks are strictly blocked ([D094](../../decisions.md#d094-read-only-interaction-during-resolution)).
 - [x] **AC-TURN-07 (Economic Victory Evaluation)**: Victory is evaluated at the end of resolution against the 100 gold threshold ([D084](../../decisions.md#d084-configurable-victory-threshold)). Reaching $\ge 100$ gold triggers the victory modal immediately after presentation.
 - [x] **AC-TURN-08 (No Defeat on Territorial Blockage)**: Inability to place additional tiles does not end the match; blocked players continue drawing, reserving, and producing ([D101](../../decisions.md#d101-continue-when-territorially-blocked)).
 
@@ -87,8 +94,8 @@ As of `I04-P05`, **48 of 55 criteria are technically verified**:
 
 - [x] **AC-PIPE-01 (Unified Automated Validation)**: `tools/validation/validate.ps1 -RequireAll` passes completely with exit code 0.
 - [x] **AC-PIPE-02 (Two Production Tile Assets)**: `trading_post.png` and `bank.png` adhere to 128 × 128 pixel-art standards, 32px road seam geometry, and pass Python asset validation. Godot tests verify texture references, loading, opacity and exact contact pixels. Product Owner approved.
-- [ ] **AC-PIPE-03 (Standalone Windows Executable v0.4.0)**: `tools/build/build_windows.ps1` produces a standalone executable at `build/windows/Triumvirat.exe` with verified provenance manifest recording version `0.4.0`.
-- [ ] **AC-PIPE-04 (Complete User-Driven Playable Match)**: A complete two-player match is playable from draw through paid construction, interest resolution, victory, restart, and quit via the standalone executable.
+- [x] **AC-PIPE-03 (Standalone Windows Executable v0.4.0)**: `tools/build/build_windows.ps1` produces a standalone executable at `build/windows/Triumvirat.exe` with verified provenance manifest recording version `0.4.0`.
+- [x] **AC-PIPE-04 (Complete User-Driven Playable Match)**: A complete two-player match is playable from draw through paid construction, interest resolution, victory, restart, and quit via the standalone executable.
 - [x] **AC-PIPE-05 (Regression Protection)**: All I01–I03 connectivity, camera, ownership, and reserve behaviors remain fully validated.
 - [ ] **AC-PIPE-06 (Product Owner Sign-Off)**: Product Owner performs hands-on playtest on the standalone executable and approves milestone closure.
 ## 8. Selective Pre-Placement Rotation

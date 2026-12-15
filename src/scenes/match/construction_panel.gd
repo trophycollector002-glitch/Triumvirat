@@ -24,6 +24,7 @@ var _allowance: int = 1
 var _player_gold: int = 0
 var _is_active_turn: bool = false
 var _is_acquiring: bool = false
+var _is_resolving: bool = false
 var _slot_buttons: Array[Button] = []
 
 # D108 Placement restriction state
@@ -94,12 +95,13 @@ func _ready() -> void:
 
 
 func update_reserve(definitions: Array[TileDefinition], capacity: int, allowance: int,
-		can_act: bool, is_acquiring: bool = false, player_gold: int = 0) -> void:
+		can_act: bool, is_acquiring: bool = false, player_gold: int = 0, is_resolving: bool = false) -> void:
 	_reserve_definitions = definitions
 	_capacity = capacity
 	_allowance = allowance
 	_is_active_turn = can_act
 	_is_acquiring = is_acquiring
+	_is_resolving = is_resolving
 	_player_gold = player_gold
 
 	if _selected_slot >= definitions.size():
@@ -112,7 +114,7 @@ func update_reserve(definitions: Array[TileDefinition], capacity: int, allowance
 
 
 func select_slot(index: int) -> bool:
-	if index < 0 or index >= _reserve_definitions.size():
+	if _is_resolving or index < 0 or index >= _reserve_definitions.size():
 		return false
 	_inspected_tile = null
 	_inspected_def = null
@@ -271,6 +273,8 @@ func _update_display() -> void:
 	_title.text = tr(&"RESERVE_TITLE").format({"count": _reserve_definitions.size(), "capacity": _capacity})
 	if _is_acquiring:
 		_phase_label.text = tr(&"PHASE_ACQUISITION")
+	elif _is_resolving:
+		_phase_label.text = tr(&"PHASE_RESOLUTION")
 	else:
 		_phase_label.text = tr(&"PHASE_ACTIONS")
 
@@ -318,7 +322,8 @@ func _update_display() -> void:
 				_feedback.modulate = Color("#ffb59c")
 				_help.text = tr(&"PLACEMENT_CONSULTATION_HELP")
 			PlacementRestriction.NO_COMPATIBLE_CELL:
-				_feedback.text = tr(&"RESTRICTION_NO_COMPATIBLE_CELL")
+				_feedback.text = tr(&"RESTRICTION_NO_COMPATIBLE_CELL_FIXED" if def.orientation_textures.is_empty()
+					else &"RESTRICTION_NO_COMPATIBLE_CELL")
 				_feedback.modulate = Color("#ffb59c")
 				_help.text = ""
 			_:
@@ -333,7 +338,10 @@ func _update_display() -> void:
 		_empty_selection.show()
 		_empty_title.text = tr(&"RESERVE_NO_SELECTION")
 		_empty_hint.text = tr(&"RESERVE_NO_SELECTION_HINT")
-		if _allowance > 0:
+		if _is_resolving:
+			_empty_hint.text = tr(&"RESOLUTION_INSPECTION_HINT")
+			_help.text = ""
+		elif _allowance > 0:
 			_help.text = tr(&"RESERVE_NO_SELECTION_HINT")
 		else:
 			_help.text = tr(&"PLACEMENT_CONSULTATION_HELP")

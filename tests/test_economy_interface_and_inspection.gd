@@ -16,6 +16,7 @@ var _acquisition: AcquisitionModal
 func before_each() -> void:
 	_tree = Engine.get_main_loop() as SceneTree
 	_screen = _SCENE.instantiate() as MatchScreen
+	_screen.economy_animation_scale = 0.0
 	_tree.root.add_child(_screen)
 	_engine = _screen._match
 	_viewport = _screen.get_node("%BoardViewport")
@@ -179,6 +180,60 @@ func test_placement_restrictions_exhausted_allowance_and_rotation_feedback() -> 
 	assert_eq(_panel.get_node("%Feedback").text, "", "Feedback cleared when orientation becomes compatible")
 	assert_ne(_panel.get_node("%Help").text, "")
 	assert_true(_board.is_constructing())
+
+
+func test_restriction_priority_and_orientation_metadata_in_both_languages() -> void:
+	await _prepare_construction_fixture()
+	var player: PlayerState = _engine._players[1]
+	player.clear_reserve()
+	player.add_to_reserve(&"bank", 6)
+	player.add_to_reserve(&"straight_road", 6)
+	_engine._board._tiles.clear()
+	for tile: TileInstance in [
+		TileInstance.new(&"trading_post", 1, Vector2i(1, 0)),
+		TileInstance.new(&"house", 2, Vector2i(0, 0)),
+		TileInstance.new(&"house", 2, Vector2i(2, 0)),
+		TileInstance.new(&"house", 2, Vector2i(2, 1)),
+		TileInstance.new(&"straight_road", 2, Vector2i(1, 2), 1),
+		TileInstance.new(&"straight_road", 2, Vector2i(0, 1), 1),
+	]:
+		assert_true(_engine._board.place_tile(tile))
+	var feedback: Label = _panel.get_node("%Feedback")
+	var help: Label = _panel.get_node("%Help")
+	var previous_locale: String = TranslationServer.get_locale()
+	var expected := {
+		"fr": ["Or insuffisant pour construire (il vous manque 7 or).", "Quota de placement épuisé.",
+			"Aucune case compatible pour cette tuile.",
+			"Aucune case compatible dans cette orientation. Faites pivoter la tuile."],
+		"en": ["Insufficient gold to construct (need 7 more gold).", "Placement allowance exhausted.",
+			"No compatible cell for this tile.", "No compatible cell in this orientation. Rotate the tile."],
+	}
+	for locale: String in expected:
+		TranslationServer.set_locale(locale)
+		player.gold = 1
+		player.placement_allowance = 0
+		_screen._refresh()
+		_click_control(_panel.get_slot_button(0))
+		assert_eq(feedback.text, expected[locale][0])
+		assert_eq(help.text, "")
+		player.gold = 8
+		_screen._refresh()
+		assert_eq(feedback.text, expected[locale][1])
+		assert_ne(help.text, tr(&"PLACEMENT_HELP"))
+		player.placement_allowance = 1
+		_screen._refresh()
+		_click_control(_panel.get_slot_button(0))
+		assert_false(_board.has_eligible_cells())
+		assert_eq(feedback.text, expected[locale][2])
+		assert_eq(help.text, "")
+		assert_false(_panel.get_node("%SelectedTileInfo/%RotationControls").visible)
+		_click_control(_panel.get_slot_button(1))
+		assert_eq(feedback.text, expected[locale][3])
+		assert_eq(help.text, "")
+		_press_rotation_key()
+		assert_eq(feedback.text, "")
+		assert_eq(help.text, tr(&"PLACEMENT_HELP"))
+	TranslationServer.set_locale(previous_locale)
 
 
 func test_draw_cards_construction_cost_and_affordability() -> void:

@@ -16,6 +16,8 @@ PLACEMENT_HELP,Placez la tuile sur une case surlignée. Clic droit ou Échap pou
 PLACEMENT_CONSULTATION_HELP,Quota de placement épuisé. Vous pouvez consulter les tuiles de votre réserve.,Placement allowance exhausted. You can inspect your reserve tiles.
 PHASE_ACQUISITION,Phase d’acquisition,Acquisition Phase
 PHASE_ACTIONS,Phase d’action,Action Phase
+PHASE_RESOLUTION,Résolution du tour,Turn Resolution
+RESOLUTION_INSPECTION_HINT,Vous pouvez inspecter les tuiles du plateau.,You can inspect tiles on the board.
 BTN_END_TURN,Terminer le tour,End Turn
 BTN_QUIT_GAME,Quitter le jeu,Quit Game
 REPLACEMENT_TITLE,Réserve pleine,Reserve Full
@@ -47,6 +49,7 @@ ROTATE_CLOCKWISE,Rotation horaire (R),Rotate clockwise (R)
 RESTRICTION_INSUFFICIENT_GOLD,Or insuffisant pour construire (il vous manque {missing} or).,Insufficient gold to construct (need {missing} more gold).
 RESTRICTION_ALLOWANCE_EXHAUSTED,Quota de placement épuisé.,Placement allowance exhausted.
 RESTRICTION_NO_COMPATIBLE_CELL,Aucune case compatible dans cette orientation. Faites pivoter la tuile.,No compatible cell in this orientation. Rotate the tile.
+RESTRICTION_NO_COMPATIBLE_CELL_FIXED,Aucune case compatible pour cette tuile.,No compatible cell for this tile.
 INSPECTION_OWNER,Propriétaire : {owner},Owner: {owner}
 INSPECTION_CONDITION_ACTIVE,Raccordement : Actif (+{amount} or),Connection: Active (+{amount} gold)
 INSPECTION_CONDITION_INACTIVE,Raccordement : Inactif (0 or),Connection: Inactive (0 gold)

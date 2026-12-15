@@ -3,12 +3,23 @@ extends Control
 
 signal quit_requested
 
+const POP_DURATION: float = 0.60
+const SPENDING_COUNT_DURATION: float = 0.38
+const PRODUCTION_INTERVAL: float = 0.24
+const MAX_RESOLUTION_DURATION: float = 1.45
+
+@export_range(0.0, 3.0, 0.1) var economy_animation_scale: float = 1.0
+var match_config := MatchConfig.new()
 var _match := MatchController.new()
 var _board: BoardView
 var _refresh_pending: bool = false
 var _displayed_turn_id: int = 0
 var _last_left_press_in_modal: bool = false
 var quit_handler: Callable = Callable()
+var _economy_tween: Tween
+var _displayed_gold: int = 0
+var _animated_player_id: int = 0
+var _match_generation: int = -1
 
 @onready var _viewport: BoardViewport = %BoardViewport
 @onready var _hud: MatchHud = %MatchHud
@@ -21,9 +32,10 @@ var quit_handler: Callable = Callable()
 func _ready() -> void:
 	_board = _viewport.get_board_view()
 	_viewport.bind_match(_match)
-	_match.state_changed.connect(_queue_refresh)
+	_match.state_changed.connect(_on_match_state_changed)
 	_board.construction_selection_changed.connect(_on_board_construction_selection_changed)
 	_board.placement_result.connect(_on_board_placement_result)
+	_board.construction_paid.connect(_on_construction_paid)
 	_board.board_reset.connect(_on_board_reset)
 	_board.tile_inspected.connect(_on_tile_inspected)
 	_board.inspection_cleared.connect(_on_inspection_cleared)
@@ -37,7 +49,13 @@ func _ready() -> void:
 	_replacement.cancellation_requested.connect(_on_replacement_cancelled)
 	_victory.restart_requested.connect(_match.restart_match)
 	_victory.quit_requested.connect(_on_quit_requested)
-	_match.initialize_match(MatchConfig.new())
+	_match.initialize_match(match_config)
+
+
+func _exit_tree() -> void:
+	_cancel_economy_animation()
+	if is_instance_valid(_board):
+		_board.clear_resource_pops()
 
 
 func _input(event: InputEvent) -> void:
@@ -152,8 +170,86 @@ func _allows_board_inspection() -> bool:
 
 
 func _on_end_turn_requested() -> void:
-	if _allows_actions():
-		_match.end_turn(_displayed_turn_id)
+	if not _allows_actions():
+		return
+	var turn_id: int = _displayed_turn_id
+	var generation: int = _match.get_match_generation()
+	var result: ProductionService.ProductionResult = _match.begin_turn_resolution(turn_id)
+	if result == null:
+		return
+
+	# Any spending pop remains anchored to its tile as the counter settles at starting_gold.
+	_cancel_economy_animation()
+	_animated_player_id = _match.get_active_player_id()
+	_displayed_gold = result.starting_gold
+	_board.cancel_construction()
+	if _construction.get_selected_slot() >= 0:
+		_construction.clear_selection()
+	_refresh()
+
+	var count: int = result.gain_records.size()
+	if count == 0 or economy_animation_scale <= 0.0:
+		_finish_resolution(generation, turn_id, result.resulting_gold)
+		return
+
+	var pop_duration: float = POP_DURATION * economy_animation_scale
+	var interval: float = minf(PRODUCTION_INTERVAL, (MAX_RESOLUTION_DURATION - POP_DURATION)
+		/ maxi(1, count - 1)) * economy_animation_scale
+	_economy_tween = create_tween()
+	var running_gold: int = result.starting_gold
+	for index: int in range(count):
+		var record: Dictionary = result.gain_records[index]
+		var gain: int = record.gain
+		var cell: Vector2i = record.coords
+		if index == 0:
+			_board.show_resource_pop(cell, gain, pop_duration, theme)
+		else:
+			_economy_tween.tween_callback(_board.show_resource_pop.bind(cell, gain, pop_duration, theme))
+		_economy_tween.tween_method(_set_displayed_gold, running_gold, running_gold + gain, interval)
+		running_gold += gain
+	_economy_tween.tween_interval(pop_duration - interval)
+	_economy_tween.finished.connect(_finish_resolution.bind(generation, turn_id, result.resulting_gold))
+
+
+func _finish_resolution(generation: int, turn_id: int, resulting_gold: int) -> void:
+	if not is_inside_tree() or generation != _match.get_match_generation() \
+			or turn_id != _match.get_turn_id() or not _is_resolving():
+		return
+	_set_displayed_gold(resulting_gold)
+	_board.clear_resource_pops()
+	_economy_tween = null
+	_animated_player_id = 0
+	_match.complete_turn_resolution(turn_id)
+
+
+func _on_construction_paid(cell: Vector2i, player_id: int, before: int, after: int) -> void:
+	if economy_animation_scale <= 0.0:
+		return
+	var from: int = _displayed_gold if _animated_player_id == player_id else before
+	_cancel_economy_animation()
+	_animated_player_id = player_id
+	_displayed_gold = from
+	_board.show_resource_pop(cell, after - before, POP_DURATION * economy_animation_scale, theme)
+	_economy_tween = create_tween()
+	_economy_tween.tween_method(_set_displayed_gold, from, after, SPENDING_COUNT_DURATION * economy_animation_scale)
+	_economy_tween.finished.connect(_cancel_economy_animation)
+
+
+func _set_displayed_gold(gold: int) -> void:
+	_displayed_gold = gold
+	_hud.set_displayed_gold(_animated_player_id, gold)
+
+
+func _cancel_economy_animation() -> void:
+	if _economy_tween != null:
+		_economy_tween.kill()
+		_economy_tween = null
+	_animated_player_id = 0
+
+
+func _is_resolving() -> bool:
+	return _match.get_state() == MatchController.State.PLAYER_TURN \
+		and _match.get_turn_phase() == MatchController.TurnPhase.RESOLUTION
 
 
 func _on_rotation_requested(step: int) -> bool:
@@ -267,6 +363,14 @@ func _on_board_reset(_house_center: Vector2) -> void:
 	_queue_refresh()
 
 
+func _on_match_state_changed() -> void:
+	if _match_generation != _match.get_match_generation():
+		_match_generation = _match.get_match_generation()
+		_cancel_economy_animation()
+		_board.clear_resource_pops()
+	_queue_refresh()
+
+
 func quit_game() -> void:
 	_on_quit_requested()
 
@@ -289,6 +393,8 @@ func _queue_refresh() -> void:
 
 func _refresh() -> void:
 	_refresh_pending = false
+	if not is_inside_tree():
+		return
 	var turn_id: int = _match.get_turn_id()
 	var turn_changed: bool = _displayed_turn_id != turn_id
 	if turn_changed:
@@ -303,14 +409,16 @@ func _refresh() -> void:
 	var winner_id: int = _match.get_winner_id()
 	var playing: bool = _match.get_state() == MatchController.State.PLAYER_TURN
 	var active_id: int = _match.get_active_player_id()
+	var resolving: bool = _is_resolving()
 
 	var active_forecast: int = 0
-	if playing:
+	if playing and not resolving:
 		var forecast_res: ProductionService.ProductionResult = _match.forecast_turn_production(active_id)
 		if forecast_res != null:
 			active_forecast = forecast_res.credited_gold
 	_hud.show_match(_match.get_round_number(), active_id,
-		_match.get_victory_gold_threshold(), player_one, player_two, playing, active_forecast)
+		_match.get_victory_gold_threshold(), player_one, player_two, playing, active_forecast,
+		_animated_player_id, _displayed_gold)
 
 	var acquiring: bool = _is_acquiring()
 	_viewport.input_blocked = acquiring
@@ -336,7 +444,7 @@ func _refresh() -> void:
 
 	var can_act: bool = playing and _match.get_turn_phase() == MatchController.TurnPhase.ACTIONS
 	_construction.update_reserve(reserve_defs, _match.get_reserve_capacity(), allowance, can_act, acquiring,
-		active_player.gold if active_player != null else 0)
+		active_player.gold if active_player != null else 0, resolving)
 
 	var selected_slot: int = _construction.get_selected_slot()
 	if playing and can_act and selected_slot >= 0 and active_player != null and selected_slot < active_player.reserve.size():
@@ -354,7 +462,7 @@ func _refresh() -> void:
 	if _construction.is_inspecting_board() and _board.get_inspected_cell() != BoardView.NO_CELL:
 		_on_tile_inspected(_board.get_inspected_cell())
 
-	if winner_id != 0:
+	if not playing and winner_id != 0:
 		_victory.show_winner(_match.get_player(winner_id), _match.get_round_number())
 	else:
 		_victory.hide()

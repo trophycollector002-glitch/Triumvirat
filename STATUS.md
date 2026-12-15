@@ -7,12 +7,12 @@ This document provides a concise operational status of the **Triumvirat** projec
 ## 1. Project Snapshot
 
 - **Current Iteration**: `I04 — Economy & Target Turn Lifecycle`
-- **Project State**: Implementation phase (Economy interface, income forecast and board inspection complete in I04-P05, awaiting Product Owner review)
-- **Current Version**: `0.4.0` (Development candidate `I04-P05`; archived stable reference `v0.3.0` in `build/windows/v0.3.0-stable/`)
-- **Playable Build**: **Available** at `build/windows/Triumvirat.exe` (I04-P05 development candidate `0.4.0` with verified provenance manifest, passing smoke test and remote CI).
-- **Last Implemented Task**: `[I04-P05] Economy Interface and Board Inspection`
-- **Current Review Status**: Tasks `I04-P01`, `I04-P02`, `I04-P03`, `I04-P04`, and `I04-P04B` approved (CI run [#49399019146](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49399019146), AC-ROT-10 approved). Task `I04-P05` implemented and validated (96 GDScript tests, 2,674 assertions, 15 Python tests, 48/55 criteria verified, Full HD previews generated under `build/previews/i04-p05/`). In review awaiting Product Owner commit authorization.
-- **Next Planned Task**: `[I04-P06] Resource Feedback and Complete Playable Integration`
+- **Project State**: Final I04 implementation candidate awaiting Product Owner playtest.
+- **Current Version**: `0.4.0` (Development candidate `I04-P06`; archived stable reference `v0.3.0` in `build/windows/v0.3.0-stable/`)
+- **Playable Build**: **Available** at `build/windows/Triumvirat.exe` (I04-P06, with verified `build/windows/build-info.json` and passing standalone smoke test).
+- **Last Implemented Task**: `[I04-P06] Resource Feedback and Complete Playable Integration`
+- **Current Review Status**: Tasks `I04-P01` through `I04-P05` approved. The Product Owner approved all ten I04-P05 playtest points on 2026-12-15 at `2f04ede0d76096e7666c68821fadf1a046eebd85` following successful CI run [#49642032440](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49642032440). P05-F01 was assigned to P06 as a minor correction.
+- **Next Planned Task**: Product Owner playtest of I04-P06. `I04-REL01` remains planned and requires explicit authorization.
 - **Trading Post Connectivity**: Verified in the six-definition production catalog. The regression earns the construction cost, draws and places the Trading Post, then draws and places a 90° Straight Road to its south. Owner resolution adds a +3 ordinary record after an earlier disconnected resolution with zero from the post.
 
 ---
@@ -164,8 +164,11 @@ This document provides a concise operational status of the **Triumvirat** projec
 - **Selective Pre-Placement Rotation (I04-P04B, Reviewed & Approved, CI 49399019146)**:
   Implemented [D102–D107](docs/decisions.md#d102-selective-pre-placement-rotation), seven dedicated orientation textures and FR/EN controls. Placement, visual feedback and production use effective edges. Draw compatibility checks every allowed orientation. Public tile queries return detached copies and the camera uses match generation to detect restart (P03-F01). All seven validation steps passed (88 GDScript tests, 2,516 assertions, 15 Python tests). Remote CI run [#49399019146](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49399019146) verified. Product Owner signed off on road variants, rotation controls, and AC-ROT-10.
 
-- **Economy Interface and Board Inspection (I04-P05, Implemented & Validated, In Review)**:
+- **Economy Interface and Board Inspection (I04-P05, Reviewed & Approved)**:
   Implemented data-driven economy interface, income forecast, and board inspection. Registered [D108](docs/decisions.md#d108-explicit-placement-restriction-feedback) for explicit, prioritized placement restriction feedback (insufficient gold with exact missing amount, quota exhausted, or orientation incompatible). Fixed Product Owner regression where unaffordable Trading Post (2 gold vs 4 cost) incorrectly stated acquisition was free and showed placement instructions. Extended `TileInformation` with construction costs (red if unaffordable), data-driven production, and inspection fields. Updated draw modal terminology (FR: Pioche / Choisir / Passer la pioche; EN: Draw / Choose / Skip Draw). Added HUD income forecast (`X / 100 or (+Y)`) with green extension on victory progress bar. Implemented board tile inspection for friendly and opposing tiles below reserve. Implemented true visual desaturation for disconnected Trading Posts and dynamic saturation recovery upon road connection. Rendered Bank periodic cycle pips (0/3 to 2/3). Hardened interest arithmetic (P03-F02) and typed ProductionService API (P03-T01). Generated Full HD review previews under `build/previews/i04-p05/`. All 96 GDScript tests (2,674 assertions) and 15 Python tests pass. Delivered Windows development candidate v0.4.0 at `build/windows/Triumvirat.exe`.
+
+- **Resource Feedback and Complete Playable Integration (I04-P06, Locally Validated)**:
+  Fixed P05-F01 in French and English using the selected definition's orientation metadata. Paid construction and ordered production records drive board-anchored gold feedback and a presentation-only treasury counter. Camera navigation and board inspection stay available during resolution. The outgoing player stays active until the presentation finishes, then victory or the next draw opens. Local strict validation passed (100 GDScript tests, 3,081 assertions, 15 Python tests). A two-player match played through the standalone Windows UI ended at 101 gold in round 16, followed by restart at 0 gold and clean exit. Full HD evidence is under `build/previews/i04-p06/`. See the [I04 acceptance checklist](docs/iterations/I04/acceptance.md) for the 54/55 verified criteria. Remote P06 CI and Product Owner playtest are pending.
 
 | Task ID | Description | Status |
 | :--- | :--- | :--- |
@@ -174,8 +177,8 @@ This document provides a concise operational status of the **Triumvirat** projec
 | `I04-P03` | Conditional and periodic production domain | **Reviewed and approved** (CI 49385599719) |
 | `I04-P04` | Economic tile assets (Trading Post & Bank) | **Reviewed and approved** |
 | `I04-P04B` | Selective pre-placement road rotation | **Reviewed and approved** (CI 49399019146) |
-| `I04-P05` | Economy interface and inspection | **Implemented** (in review) |
-| `I04-P06` | Resource feedback and complete playable integration | Planned |
+| `I04-P05` | Economy interface and inspection | **Reviewed and approved** (CI 49642032440, ten playtest points) |
+| `I04-P06` | Resource feedback and complete playable integration | **Locally validated** (Windows candidate ready for Product Owner playtest) |
 | `I04-REL01` | Iteration closure and v0.4.0 release versioning | Planned |
 
 ---

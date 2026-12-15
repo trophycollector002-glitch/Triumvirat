@@ -18,7 +18,17 @@ var _modal_quit: Button
 
 func before_each() -> void:
 	_tree = Engine.get_main_loop() as SceneTree
+	_open_match(MatchConfig.new(), 0.0)
+
+
+func _open_match(config: MatchConfig, animation_scale: float, seed_value: int = -1) -> void:
 	_screen = _SCENE.instantiate() as MatchScreen
+	_screen.match_config = config
+	_screen.economy_animation_scale = animation_scale
+	if seed_value >= 0:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = seed_value
+		_screen._match.set_rng(rng)
 	_tree.root.add_child(_screen)
 	_engine = _screen._match
 	_viewport = _screen.get_node("%BoardViewport")
@@ -33,7 +43,8 @@ func before_each() -> void:
 
 
 func after_each() -> void:
-	_screen.free()
+	if is_instance_valid(_screen):
+		_screen.free()
 
 
 func test_hud_and_reserve_sidebar_use_authoritative_initial_state() -> void:
@@ -613,6 +624,345 @@ func test_genuine_end_to_end_user_driven_match() -> void:
 	assert_false(_screen._replacement.visible)
 	assert_eq(_engine.get_turn_phase(), MatchController.TurnPhase.ACTIONS)
 	assert_eq(_engine.get_player_reserve(2).size(), 6)
+
+
+func test_complete_animated_economy_match_through_player_input() -> void:
+	_screen.free()
+	var config := MatchConfig.new()
+	assert_eq(config.victory_gold_threshold, 100)
+	config.victory_gold_threshold = 20
+	config.reserve_capacity = 1
+	config.proposal_count = 6
+	_open_match(config, 1.0, 428)
+	await _tree.process_frame
+	var house := Vector2i(0, 5)
+	var extra_house := Vector2i(1, 5)
+	var post := Vector2i(2, 5)
+	var road := Vector2i(2, 6)
+	var bank := Vector2i(0, 4)
+	assert_eq(_engine.get_player(1).gold, 0)
+	assert_eq(_engine.get_player(2).gold, 0)
+	assert_eq(_engine.get_all_tile_definitions().size(), 6)
+
+	await _choose_economic_offer(&"house")
+	_click_control(_panel.get_slot_button(0))
+	_click_board(extra_house)
+	assert_not_null(_engine.get_tile(extra_house))
+	assert_eq(_resource_pops(), [])
+	_click_control(_end_turn)
+	var production: Tween = _screen._economy_tween
+	production.pause()
+	_assert_pop(0, house, "+1")
+	assert_eq(_engine.get_player(1).gold, 2)
+	assert_eq(_screen._displayed_gold, 0)
+	await _tree.process_frame
+	assert_false(_screen._acquisition.visible)
+	assert_false(_modal.visible)
+	assert_true(_end_turn.disabled)
+	assert_false(_hud.get_node("%PlayerOne/Content/Progress/ForecastProgress").visible)
+	production.custom_step(MatchScreen.PRODUCTION_INTERVAL + 0.01)
+	assert_eq(_screen._displayed_gold, 1)
+	_assert_pop(1, extra_house, "+1")
+	_assert_hud(1, "Tour du joueur 1", 1, 0)
+	production.custom_step(2.0)
+	await _tree.process_frame
+	assert_true(_screen._acquisition.visible)
+	assert_eq(_engine.get_active_player_id(), 2)
+
+	await _choose_economic_offer(&"house")
+	await _end_animated_turn()
+	await _skip_economic_draw()
+	await _end_animated_turn()
+	await _choose_economic_offer(&"road_end", true)
+	assert_eq(_engine.get_player_reserve(2), [&"road_end"])
+	await _end_animated_turn()
+
+	assert_eq(_engine.get_player(1).gold, 4)
+	await _choose_economic_offer(&"trading_post")
+	assert_eq(_engine.get_player(1).gold, 4, "Drawing is free")
+	_click_control(_panel.get_slot_button(0))
+	_click_board(house)
+	assert_eq(_resource_pops(), [], "Rejected construction is silent")
+	_click_board(post)
+	assert_not_null(_engine.get_tile(post))
+	assert_false(_engine.is_tile_condition_met(post))
+	assert_eq(_engine.get_player(1).gold, 0)
+	_assert_pop(0, post, "-4")
+	var spending: Tween = _screen._economy_tween
+	spending.pause()
+	assert_eq(_screen._displayed_gold, 4)
+	spending.custom_step(MatchScreen.SPENDING_COUNT_DURATION * 0.5)
+	assert_eq(_screen._displayed_gold, 2)
+	assert_eq(_hud.get_node("%PlayerOne/Content/Progress").value, 2.0)
+	_screen._refresh()
+	_assert_hud(3, "Tour du joueur 1", 2, 2)
+	spending.custom_step(1.0)
+	_assert_hud(3, "Tour du joueur 1", 0, 2)
+
+	_click_control(_end_turn)
+	production = _screen._economy_tween
+	production.pause()
+	assert_eq(_engine.get_resolution_result().gain_records.size(), 2)
+	production.custom_step(0.30)
+	_assert_pop(0, post, "-4")
+	_assert_pop(1, house, "+1")
+	_assert_pop(2, extra_house, "+1")
+	assert_eq(_resource_pops().size(), 3, "Disconnected Trading Post produces no gain pop")
+	production.custom_step(2.0)
+	await _tree.process_frame
+	await _skip_economic_draw()
+	await _end_animated_turn()
+
+	await _choose_economic_offer(&"straight_road")
+	_click_control(_panel.get_slot_button(0))
+	_click_board(road)
+	assert_null(_engine.get_tile(road))
+	_click_board(road, MOUSE_BUTTON_WHEEL_UP)
+	assert_eq(_board.get_selected_orientation(), 1)
+	_click_board(road)
+	assert_not_null(_engine.get_tile(road))
+	assert_true(_engine.is_tile_condition_met(post))
+	assert_eq(_resource_pops(), [])
+	_click_control(_end_turn)
+	production = _screen._economy_tween
+	production.pause()
+	production.custom_step(0.49)
+	_assert_pop(2, post, "+3")
+	production.custom_step(2.0)
+	await _tree.process_frame
+	await _skip_economic_draw()
+	await _end_animated_turn()
+	await _skip_economic_draw()
+	await _end_animated_turn()
+	await _skip_economic_draw()
+	await _end_animated_turn()
+
+	assert_eq(_engine.get_player(1).gold, 12)
+	await _choose_economic_offer(&"bank")
+	_click_control(_panel.get_slot_button(0))
+	_click_board(bank)
+	_assert_pop(0, bank, "-8")
+	assert_eq(_engine.get_player(1).gold, 4)
+	var interrupted_spending: Tween = _screen._economy_tween
+	_click_control(_end_turn)
+	production = _screen._economy_tween
+	production.pause()
+	assert_false(interrupted_spending.is_valid())
+	assert_eq(_screen._displayed_gold, 4, "Resolution starts from the actual post-spend balance")
+	_assert_pop(0, bank, "-8")
+	assert_eq(_engine.get_tile(bank).periodic_cycle_progress, 1)
+	assert_eq(_engine.get_resolution_result().gain_records.size(), 3)
+	production.custom_step(2.0)
+	await _tree.process_frame
+	await _skip_economic_draw()
+	await _end_animated_turn()
+	await _skip_economic_draw()
+	await _end_animated_turn()
+	assert_eq(_engine.get_tile(bank).periodic_cycle_progress, 2)
+	await _skip_economic_draw()
+	await _end_animated_turn()
+	await _choose_economic_offer(&"road_curve")
+	_click_control(_panel.get_slot_button(0))
+	assert_true(_board.is_constructing())
+
+	var winning_turn: int = _engine.get_turn_id()
+	_click_control(_end_turn)
+	production = _screen._economy_tween
+	production.pause()
+	var result := _engine.get_resolution_result()
+	assert_eq(result.starting_gold, 14)
+	assert_eq(result.resulting_gold, 20)
+	assert_eq(result.gain_records.back().gain, 1, "Rounded credited interest differs from the rate")
+	assert_eq(_engine.get_winner_id(), 1)
+	assert_eq(_engine.get_tile(bank).periodic_cycle_progress, 0)
+	var rng_state: int = _engine._rng.state
+	await _tree.process_frame
+	assert_false(_modal.visible)
+	assert_false(_screen._acquisition.visible)
+	assert_false(_screen._replacement.visible)
+	assert_false(_viewport.input_blocked)
+	assert_eq(_panel.get_slot_count(), 1)
+	assert_true(_panel.get_slot_button(0).disabled)
+	assert_not_null(_panel.get_slot_button(0).icon)
+	assert_eq(_panel.get_selected_slot(), -1)
+	_click_control(_panel.get_slot_button(0))
+	assert_eq(_panel.get_selected_slot(), -1)
+	_click_board(bank)
+	assert_eq(_board.get_inspected_cell(), bank)
+	assert_true(_panel.is_inspecting_board())
+	assert_eq(_panel._inspected_tile.periodic_cycle_progress, 0)
+	_click_board(Vector2i(11, 5))
+	assert_eq(_board.get_inspected_cell(), Vector2i(11, 5))
+	var cancel := InputEventAction.new()
+	cancel.action = &"ui_cancel"
+	cancel.pressed = true
+	_tree.root.push_input(cancel)
+	assert_eq(_board.get_inspected_cell(), BoardView.NO_CELL)
+	_click_board(house, MOUSE_BUTTON_WHEEL_UP)
+	assert_true(_viewport._camera.zoom.x > 1.0)
+	var offset_before: Vector2 = _viewport._camera.position
+	_viewport._camera.scroll_at(Vector2(_viewport.size.x - 1.0, 100.0), 0.1)
+	assert_true(_viewport._camera.position.x > offset_before.x)
+	assert_eq(_resource_pops()[0].source_cell, house)
+	_click_control(_end_turn)
+	_press_rotation_key()
+	_screen._on_end_turn_requested()
+	assert_false(_panel.select_slot(0))
+	assert_false(_board.select_reserve_slot(0))
+	assert_false(_board.rotate_selection(1))
+	assert_false(_engine.resolve_draw_skip(1, winning_turn))
+	assert_false(_engine.resolve_draw_pick(1, winning_turn, 0))
+	assert_false(_engine.resolve_acquisition_replace(1, winning_turn, 0, 0))
+	assert_false(_engine.try_place_from_reserve(1, winning_turn, Vector2i(3, 5), 0, _engine.get_reserve_revision(1)))
+	assert_null(_engine.begin_turn_resolution(winning_turn))
+	assert_eq(_engine.get_turn_id(), winning_turn)
+	assert_eq(_engine.get_player(1).gold, 20)
+	assert_eq(_engine.get_player(2).gold, 7)
+	assert_eq(_engine.get_player_reserve(1), [&"road_curve"])
+	assert_eq(_engine._rng.state, rng_state)
+	production.custom_step(0.73)
+	_assert_pop(0, house, "+1")
+	_assert_pop(1, extra_house, "+1")
+	_assert_pop(2, post, "+3")
+	_assert_pop(3, bank, "+1")
+	assert_eq(_screen._displayed_gold, 19)
+	assert_eq(_hud.get_node("%PlayerOne/Content/Progress").value, 19.0)
+	assert_false(_modal.visible)
+	production.custom_step(0.30)
+	assert_eq(_screen._displayed_gold, 20)
+	assert_eq(_engine.get_turn_phase(), MatchController.TurnPhase.RESOLUTION)
+	production.custom_step(1.0)
+	await _tree.process_frame
+	_assert_victory(1, 20, 7, 5, 1)
+	assert_false(_engine.complete_turn_resolution(winning_turn))
+	_click_control(_restart)
+	await _tree.process_frame
+	_assert_restart(winning_turn)
+	assert_eq(_viewport._camera.zoom, Vector2.ONE)
+	assert_eq(_resource_pops(), [])
+	await _skip_economic_draw()
+	var quit_calls: Array[int] = []
+	_screen.quit_handler = func() -> void: quit_calls.append(1)
+	_click_control(_panel_quit)
+	assert_eq(quit_calls, [1])
+
+
+func test_economy_timeline_is_bounded_and_cancelled_on_match_reset_and_destruction() -> void:
+	_screen.economy_animation_scale = 1.0
+	await _skip_economic_draw()
+	var player: PlayerState = _engine._players[1]
+	player.gold = 1000000000
+	_engine._config.victory_gold_threshold = ProductionService.MAX_TREASURY
+	for index: int in range(1, 80):
+		var coords := Vector2i(index % 12, floori(index / 12.0))
+		if _engine.get_tile(coords) == null:
+			var tile := TileInstance.new(&"house", 1, coords)
+			tile.placement_sequence = index + 2
+			assert_true(_engine._board.place_tile(tile))
+	var bank := TileInstance.new(&"bank", 1, Vector2i(8, 8))
+	bank.periodic_cycle_progress = 2
+	assert_true(_engine._board.place_tile(bank))
+	_click_control(_end_turn)
+	var timeline: Tween = _screen._economy_tween
+	timeline.pause()
+	assert_true(_engine.get_resolution_result().gain_records.size() > 75)
+	var previous: int = _screen._displayed_gold
+	for _sample: int in range(14):
+		timeline.custom_step(0.1)
+		assert_true(_screen._displayed_gold >= previous)
+		assert_true(_screen._displayed_gold <= _engine.get_player(1).gold)
+		previous = _screen._displayed_gold
+	assert_true(previous > 1040000000)
+	assert_eq(_engine.get_turn_phase(), MatchController.TurnPhase.RESOLUTION)
+	timeline.custom_step(0.051)
+	assert_eq(_engine.get_turn_phase(), MatchController.TurnPhase.DRAW)
+	assert_eq(_screen._displayed_gold, _engine.get_player(1).gold)
+	await _tree.process_frame
+
+	await _skip_economic_draw()
+	_click_control(_end_turn)
+	timeline = _screen._economy_tween
+	timeline.pause()
+	assert_true(_engine.restart_match())
+	assert_false(timeline.is_valid())
+	await _tree.process_frame
+	assert_eq(_resource_pops(), [])
+	assert_eq(_engine.get_player(1).gold, 0)
+	assert_true(_screen._acquisition.visible)
+	await _skip_economic_draw()
+	_click_control(_end_turn)
+	timeline = _screen._economy_tween
+	timeline.pause()
+	var turn_id: int = _engine.get_turn_id()
+	_screen.free()
+	assert_false(timeline.is_valid())
+	await _tree.process_frame
+	assert_eq(_engine.get_turn_id(), turn_id)
+	assert_eq(_engine.get_turn_phase(), MatchController.TurnPhase.RESOLUTION)
+
+
+func test_zero_income_turn_completes_without_feedback_delay() -> void:
+	_screen.economy_animation_scale = 1.0
+	await _skip_economic_draw()
+	_engine._players[1].gold = ProductionService.MAX_TREASURY
+	_click_control(_end_turn)
+	assert_eq(_engine.get_state(), MatchController.State.MATCH_OVER)
+	assert_null(_screen._economy_tween)
+	assert_eq(_resource_pops(), [])
+	await _tree.process_frame
+	assert_true(_modal.visible)
+
+
+func _choose_economic_offer(definition_id: StringName, replace: bool = false) -> void:
+	var index: int = _engine.get_draw_proposals().find(definition_id)
+	assert_true(index >= 0, "Round %d must offer %s" % [_engine.get_round_number(), definition_id])
+	if index < 0:
+		return
+	var offer: Button = _screen._acquisition._offers.get_child(index).get_child(0).get_child(1)
+	_click_control(offer)
+	await _tree.process_frame
+	if replace:
+		assert_true(_screen._replacement.visible)
+		_click_control(_screen._replacement._slots.get_child(0))
+		_click_control(_screen._replacement._confirm)
+		await _tree.process_frame
+	assert_eq(_engine.get_turn_phase(), MatchController.TurnPhase.ACTIONS)
+	assert_eq(_engine.get_player_reserve(_engine.get_active_player_id()), [definition_id])
+
+
+func _skip_economic_draw() -> void:
+	await _tree.process_frame
+	_click_control(_screen._acquisition._skip)
+	await _tree.process_frame
+	assert_eq(_engine.get_turn_phase(), MatchController.TurnPhase.ACTIONS)
+
+
+func _end_animated_turn() -> void:
+	_click_control(_end_turn)
+	assert_eq(_engine.get_turn_phase(), MatchController.TurnPhase.RESOLUTION)
+	var animation: Tween = _screen._economy_tween
+	animation.pause()
+	animation.custom_step(2.0)
+	await _tree.process_frame
+	assert_true(_screen._acquisition.visible)
+
+
+func _resource_pops() -> Array[ResourcePop]:
+	var pops: Array[ResourcePop] = []
+	for child: Node in _board.get_children():
+		if child is ResourcePop and child.visible:
+			pops.append(child)
+	return pops
+
+
+func _assert_pop(index: int, cell: Vector2i, amount: String) -> void:
+	var pops := _resource_pops()
+	assert_true(index < pops.size(), "Expected %s pop at %s" % [amount, cell])
+	if index < pops.size():
+		assert_eq(pops[index].source_cell, cell)
+		assert_eq(pops[index].text, amount)
+		assert_eq(pops[index].mouse_filter, Control.MOUSE_FILTER_IGNORE)
+		assert_eq(pops[index].get_parent(), _board)
 
 
 func test_rotation_shortcuts_update_preview_and_sidebar_in_place() -> void:

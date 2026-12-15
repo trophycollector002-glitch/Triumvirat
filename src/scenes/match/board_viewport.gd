@@ -52,12 +52,15 @@ func _gui_input(event: InputEvent) -> void:
 	elif event.button_index == MOUSE_BUTTON_RIGHT and _board.is_constructing():
 		_board.cancel_construction()
 		accept_event()
-	elif event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] \
-			and _board.pick_cell(event.position) != BoardView.NO_CELL and _board.can_rotate_selection():
-		_board.update_preview(event.position)
+	elif event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		var step: int = 1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1
-		_board.rotate_selection(step * maxi(1, roundi(event.factor)))
-		accept_event()
+		if _match.get_turn_phase() == MatchController.TurnPhase.RESOLUTION or event.ctrl_pressed:
+			_camera.zoom_at(event.position, step * maxf(1.0, event.factor))
+			accept_event()
+		elif _board.pick_cell(event.position) != BoardView.NO_CELL and _board.can_rotate_selection():
+			_board.update_preview(event.position)
+			_board.rotate_selection(step * maxi(1, roundi(event.factor)))
+			accept_event()
 
 
 func _propagate_input_event(_event: InputEvent) -> bool:
@@ -67,7 +70,7 @@ func _propagate_input_event(_event: InputEvent) -> bool:
 func _allows_board_input() -> bool:
 	return not input_blocked and is_visible_in_tree() and _match != null \
 		and _match.get_state() == MatchController.State.PLAYER_TURN \
-		and _match.get_turn_phase() == MatchController.TurnPhase.ACTIONS
+		and _match.get_turn_phase() != MatchController.TurnPhase.DRAW
 
 
 func _on_board_reset(house_center: Vector2) -> void:

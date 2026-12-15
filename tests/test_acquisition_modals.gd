@@ -14,6 +14,7 @@ func before_each() -> void:
 	_previous_locale = TranslationServer.get_locale()
 	_tree = Engine.get_main_loop() as SceneTree
 	_screen = _SCENE.instantiate() as MatchScreen
+	_screen.economy_animation_scale = 0.0
 	_screen._match.set_rng(_seeded_rng())
 	_tree.root.add_child(_screen)
 	_engine = _screen._match

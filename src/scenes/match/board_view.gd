@@ -3,6 +3,7 @@ extends Node2D
 
 signal construction_selection_changed
 signal placement_result(cell: Vector2i, accepted: bool)
+signal construction_paid(cell: Vector2i, player_id: int, before: int, after: int)
 signal board_reset(player_one_house_center: Vector2)
 signal tile_inspected(coords: Vector2i)
 signal inspection_cleared
@@ -236,12 +237,35 @@ func confirm_placement(viewport_position: Vector2) -> bool:
 	var target_slot: int = _selected_slot_index
 	var target_rev: int = _selected_reserve_revision
 	var target_id: StringName = _selected_id
+	var player_id: int = _selected_player_id
+	var previous_gold: int = _match.get_player(player_id).gold
 	var accepted: bool = _match.try_place_from_reserve(
-		_selected_player_id, _selected_turn_id, cell, target_slot, target_rev, target_id, _selected_orientation)
+		player_id, _selected_turn_id, cell, target_slot, target_rev, target_id, _selected_orientation)
 	if accepted:
+		var remaining_gold: int = _match.get_player(player_id).gold
+		if remaining_gold < previous_gold:
+			construction_paid.emit(cell, player_id, previous_gold, remaining_gold)
 		cancel_construction()
 	placement_result.emit(cell, accepted)
 	return accepted
+
+
+func show_resource_pop(cell: Vector2i, amount: int, duration: float, game_theme: Theme) -> void:
+	if amount == 0 or duration <= 0.0 or not is_within_bounds(cell):
+		return
+	var pop := ResourcePop.new()
+	add_child(pop)
+	var anchor := Vector2(cell * CELL_SIZE) + Vector2(CELL_SIZE * 0.5, 24.0)
+	# Keep top-row amounts visible inside the viewport when the camera is at its upper bound.
+	anchor.y = maxf(anchor.y, 56.0)
+	pop.play(cell, anchor, amount, duration, game_theme)
+
+
+func clear_resource_pops() -> void:
+	for child: Node in get_children():
+		if child is ResourcePop:
+			child.hide()
+			child.queue_free()
 
 
 func _queue_refresh() -> void:
@@ -276,6 +300,7 @@ func _refresh_state() -> void:
 			_refresh_eligibility()
 	if _match.get_match_generation() != _match_generation:
 		_match_generation = _match.get_match_generation()
+		clear_resource_pops()
 		clear_inspection()
 		var houses: Array[TileInstance] = _match.get_player_tiles(1)
 		if not houses.is_empty():

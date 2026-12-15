@@ -13,8 +13,8 @@ This backlog tracks the tasks required to implement and deliver the fourth playa
 | **`I04-P03`** | Conditional and periodic production domain | **Reviewed and approved** (CI 49385599719) | [prompts/I04-P03.md](prompts/I04-P03.md) |
 | **`I04-P04`** | Economic tile assets (Trading Post & Bank) | **Reviewed and approved** | [prompts/I04-P04.md](prompts/I04-P04.md) |
 | **`I04-P04B`** | Selective pre-placement rotation | **Reviewed and approved** (CI 49399019146) | [prompts/I04-P04B.md](prompts/I04-P04B.md) |
-| **`I04-P05`** | Economy interface and inspection | **Implemented** (in review) | [prompts/I04-P05.md](prompts/I04-P05.md) |
-| **`I04-P06`** | Resource feedback and complete playable integration | Planned | [prompts/I04-P06.md](prompts/I04-P06.md) |
+| **`I04-P05`** | Economy interface and inspection | **Reviewed and approved** (CI 49642032440) | [prompts/I04-P05.md](prompts/I04-P05.md) |
+| **`I04-P06`** | Resource feedback and complete playable integration | **Locally validated** (Product Owner playtest pending) | [prompts/I04-P06.md](prompts/I04-P06.md) |
 | **`I04-REL01`** | Iteration closure and v0.4.0 release versioning | Planned | — |
 
 ---
@@ -86,10 +86,12 @@ This backlog tracks the tasks required to implement and deliver the fourth playa
   - `P03-F02` Guarantee arithmetic safety for configurable interest rates.
   - `P03-T01` Simplify the legacy Variant-based production API.
   - `P03-T02` Derive localized economic presentation values from definition metadata.
-- **Status**: Planned.
+- **Status**: Reviewed and approved. On 2026-12-15 the Product Owner approved all ten playtest points against `2f04ede0d76096e7666c68821fadf1a046eebd85`. [CI #49642032440](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49642032440) passed. The baseline recorded 96 GDScript tests, 2,674 assertions, 15 Python tests, 48/55 verified criteria, and a Windows v0.4.0 development candidate.
+- **P05-F01**: Minor follow-up assigned to I04-P06 to distinguish fixed and rotatable definitions in the no-compatible-cell message.
 
 ### I04-P06: Resource Feedback and Complete Playable Integration
 - **Scope**:
+  - Correct P05-F01 in French and English. Only the rotatable definition's no-compatible-cell message suggests rotation. D108 precedence is preserved.
   - Implement floating gain pops (`+X`) and spending pops (`-X`) with vertical rise and fade out ([D085](../../decisions.md#d085-production-pop-and-fade-out), [D097](../../decisions.md#d097-construction-spending-feedback)).
   - Implement bounded progressive treasury interpolation during resolution ([D086](../../decisions.md#d086-animated-end-of-turn-resolution)).
   - Implement resolution-phase input restrictions: camera and inspection enabled, mutations blocked ([D094](../../decisions.md#d094-read-only-interaction-during-resolution)).
@@ -97,7 +99,8 @@ This backlog tracks the tasks required to implement and deliver the fourth playa
   - Execute full regression validation.
   - Export standalone Windows playable candidate `v0.4.0` at `build/windows/Triumvirat.exe` with provenance manifest.
 - **Deliverables**: End-to-end integrated match scene, animated feedback, and playable Windows candidate.
-- **Status**: Planned.
+- **Status**: Locally validated. The strict pipeline passed with 100 GDScript tests, 3,081 assertions and 15 Python tests. The seeded scene test used all six production definitions and a 20-gold victory threshold. A separate playthrough used the standalone Windows UI and the default 100-gold threshold. It reached 101 gold in round 16, restarted and exited with code 0.
+- **Evidence**: `build/previews/i04-p06/` contains French and English Full HD animation captures and a recording. The verified playable candidate and provenance are under `build/windows/`. See the [acceptance checklist](acceptance.md) for the evidence and remaining sign-off.
 
 ### I04-REL01: Iteration Closure and v0.4.0 Release Versioning
 - **Scope**:
