@@ -85,26 +85,8 @@ static func is_tile_condition_met(board: BoardState, coords: Vector2i, catalog: 
 	return is_road_connected(board, tile, def, catalog)
 
 
-## Pure, deterministic, read-only calculation for both forecasting and actual resolution.
-## Supports 5-arg signature returning ProductionResult, and legacy 3-arg (board, player_id, catalog) returning int.
+## Pure, deterministic, read-only calculation for both forecasting and actual resolution (P03-T01).
 static func calculate_turn_production(
-	board: BoardState,
-	player_id: int,
-	arg3: Variant = 0,
-	arg4: int = 100,
-	arg5: TileCatalog = null
-) -> Variant:
-	if arg3 is TileCatalog:
-		var legacy_res: ProductionResult = _calculate_turn_production_internal(board, player_id, 0, 100, arg3 as TileCatalog)
-		return legacy_res.credited_gold
-	var current_gold: int = int(arg3)
-	var victory_threshold: int = arg4
-	var catalog: TileCatalog = arg5
-	return _calculate_turn_production_internal(board, player_id, current_gold, victory_threshold, catalog)
-
-
-## Authoritative internal pure calculation engine.
-static func _calculate_turn_production_internal(
 	board: BoardState,
 	player_id: int,
 	current_gold: int,
@@ -159,8 +141,11 @@ static func _calculate_turn_production_internal(
 		if def.is_periodic:
 			var progress: int = tile.periodic_cycle_progress + 1
 			if progress >= def.periodic_cycle_turns:
-				# Due turn: calculate integer half-up interest on running treasury (D082)
-				var interest_amount: int = int((running_gold * def.periodic_interest_rate_percent + 50) / 100)
+				# Safe saturating integer arithmetic with half-up rounding (D082, P03-F02):
+				var rate: int = clampi(def.periodic_interest_rate_percent, 0, 1000)
+				var product: int = running_gold * rate
+				@warning_ignore("integer_division")
+				var interest_amount: int = (product + 50) / 100
 				var available: int = maxi(0, MAX_TREASURY - running_gold)
 				var gain: int = mini(interest_amount, available)
 				running_gold += gain
@@ -184,7 +169,7 @@ static func _calculate_turn_production_internal(
 	return result
 
 
-## Legacy/convenience wrapper delegating to _calculate_turn_production_internal
+## Legacy/convenience wrapper delegating to calculate_turn_production
 static func resolve_production(
 	board: BoardState,
 	player_id: int,
@@ -192,4 +177,4 @@ static func resolve_production(
 	victory_threshold: int,
 	catalog: TileCatalog
 ) -> ProductionResult:
-	return _calculate_turn_production_internal(board, player_id, current_gold, victory_threshold, catalog)
+	return calculate_turn_production(board, player_id, current_gold, victory_threshold, catalog)

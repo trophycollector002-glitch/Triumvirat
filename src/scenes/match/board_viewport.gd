@@ -38,9 +38,17 @@ func _gui_input(event: InputEvent) -> void:
 		return
 	if not event is InputEventMouseButton or not event.pressed:
 		return
-	if event.button_index == MOUSE_BUTTON_LEFT and _board.is_constructing():
-		_board.confirm_placement(event.position)
-		accept_event()
+	if event.button_index == MOUSE_BUTTON_LEFT:
+		if _board.is_constructing():
+			_board.confirm_placement(event.position)
+			accept_event()
+		else:
+			var cell: Vector2i = _board.pick_cell(event.position)
+			if cell != BoardView.NO_CELL and _board.inspect_cell(cell):
+				accept_event()
+			elif cell != BoardView.NO_CELL:
+				_board.clear_inspection()
+				accept_event()
 	elif event.button_index == MOUSE_BUTTON_RIGHT and _board.is_constructing():
 		_board.cancel_construction()
 		accept_event()

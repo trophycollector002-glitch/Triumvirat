@@ -4,6 +4,8 @@ extends Node2D
 signal construction_selection_changed
 signal placement_result(cell: Vector2i, accepted: bool)
 signal board_reset(player_one_house_center: Vector2)
+signal tile_inspected(coords: Vector2i)
+signal inspection_cleared
 
 const CELL_SIZE: int = 128
 const NO_CELL := Vector2i(-1, -1)
@@ -29,6 +31,9 @@ var _eligible: Dictionary[Vector2i, bool] = {}
 var _preview_cell: Vector2i = NO_CELL
 var _preview_diagnostics: PlacementDiagnostics
 
+# Board tile inspection state (D091, D092)
+var _inspected_cell: Vector2i = NO_CELL
+
 
 func bind_match(match_engine: MatchController) -> void:
 	if _match == match_engine:
@@ -39,6 +44,7 @@ func bind_match(match_engine: MatchController) -> void:
 	_match_generation = -1
 	_textures.clear()
 	cancel_construction()
+	clear_inspection()
 	if _match != null:
 		_match.state_changed.connect(_queue_refresh)
 	_queue_refresh()
@@ -46,6 +52,13 @@ func bind_match(match_engine: MatchController) -> void:
 
 func get_board_pixel_size() -> Vector2i:
 	return _match.get_board_size() * CELL_SIZE if _match != null else Vector2i.ZERO
+
+
+func is_within_bounds(cell: Vector2i) -> bool:
+	if _match == null:
+		return false
+	var size: Vector2i = _match.get_board_size()
+	return cell.x >= 0 and cell.x < size.x and cell.y >= 0 and cell.y < size.y
 
 
 func can_select_reserve_slot(slot_index: int) -> bool:
@@ -71,6 +84,7 @@ func can_select_reserve_slot(slot_index: int) -> bool:
 func select_reserve_slot(slot_index: int) -> bool:
 	if not can_select_reserve_slot(slot_index):
 		return false
+	clear_inspection()
 	var pid: int = _match.get_active_player_id()
 	var player: PlayerState = _match.get_player(pid)
 	if not is_constructing():
@@ -100,67 +114,6 @@ func get_selected_orientation() -> int:
 	return _selected_orientation if is_constructing() else 0
 
 
-func can_rotate_selection() -> bool:
-	if not is_constructing():
-		return false
-	var definition := _match.get_tile_definition(_selected_id)
-	return definition != null and not definition.orientation_textures.is_empty()
-
-
-func rotate_selection(step: int) -> bool:
-	if step == 0 or not can_rotate_selection():
-		return false
-	var definition := _match.get_tile_definition(_selected_id)
-	_selected_orientation = definition.next_orientation(_selected_orientation, step)
-	_refresh_eligibility()
-	construction_selection_changed.emit()
-	return true
-
-
-## Compatibility facade delegating to reserve-slot selection.
-func can_select_building(definition_id: StringName) -> bool:
-	if _match == null:
-		return false
-	var pid: int = _match.get_active_player_id()
-	var player: PlayerState = _match.get_player(pid)
-	if player == null:
-		return false
-	var slot: int = player.reserve.find(definition_id)
-	if slot == -1:
-		return false
-	return can_select_reserve_slot(slot)
-
-
-## Compatibility facade delegating to reserve-slot selection.
-func select_building(definition_id: StringName) -> bool:
-	if _match == null:
-		return false
-	var pid: int = _match.get_active_player_id()
-	var player: PlayerState = _match.get_player(pid)
-	if player == null:
-		return false
-	var slot: int = player.reserve.find(definition_id)
-	if slot == -1:
-		return false
-	return select_reserve_slot(slot)
-
-
-func cancel_construction() -> void:
-	if _selected_slot_index == -1 and _selected_id == &"":
-		return
-	_selected_slot_index = -1
-	_selected_id = &""
-	_selected_orientation = 0
-	_selected_player_id = 0
-	_selected_turn_id = 0
-	_selected_reserve_revision = -1
-	_eligible.clear()
-	_preview_cell = NO_CELL
-	_preview_diagnostics = null
-	queue_redraw()
-	construction_selection_changed.emit()
-
-
 func is_constructing() -> bool:
 	return (
 		_selected_slot_index >= 0
@@ -175,9 +128,89 @@ func is_constructing() -> bool:
 	)
 
 
-## Input positions are relative to the gameplay SubViewport.
+func has_eligible_cells() -> bool:
+	return not _eligible.is_empty()
+
+
+func inspect_cell(cell: Vector2i) -> bool:
+	if _match == null or not is_within_bounds(cell):
+		return false
+	if _match.get_tile(cell) == null:
+		return false
+	if is_constructing():
+		return false
+	_inspected_cell = cell
+	tile_inspected.emit(cell)
+	queue_redraw()
+	return true
+
+
+func clear_inspection() -> void:
+	if _inspected_cell != NO_CELL:
+		_inspected_cell = NO_CELL
+		inspection_cleared.emit()
+		queue_redraw()
+
+
+func get_inspected_cell() -> Vector2i:
+	return _inspected_cell
+
+
+func can_rotate_selection() -> bool:
+	if not is_constructing():
+		return false
+	var definition: TileDefinition = _match.get_tile_definition(_selected_id)
+	return definition != null and not definition.orientation_textures.is_empty()
+
+
+func rotate_selection(step: int) -> bool:
+	if not can_rotate_selection() or step == 0:
+		return false
+	var definition: TileDefinition = _match.get_tile_definition(_selected_id)
+	var new_orientation: int = definition.next_orientation(_selected_orientation, step)
+	if new_orientation == _selected_orientation:
+		return false
+	_selected_orientation = new_orientation
+	_refresh_eligibility()
+	construction_selection_changed.emit()
+	return true
+
+
+func select_building(definition_id: StringName) -> bool:
+	if _match == null:
+		return false
+	var pid: int = _match.get_active_player_id()
+	var player: PlayerState = _match.get_player(pid)
+	if player == null:
+		return false
+	var slot: int = player.reserve.find(definition_id)
+	return select_reserve_slot(slot) if slot >= 0 else false
+
+
+func can_select_building(definition_id: StringName) -> bool:
+	if _match == null:
+		return false
+	var pid: int = _match.get_active_player_id()
+	var player: PlayerState = _match.get_player(pid)
+	if player == null:
+		return false
+	var slot: int = player.reserve.find(definition_id)
+	return can_select_reserve_slot(slot) if slot >= 0 else false
+
+
+func cancel_construction() -> void:
+	var had_selection: bool = is_constructing()
+	_selected_slot_index = -1
+	_selected_id = &""
+	_selected_orientation = 0
+	_preview_cell = NO_CELL
+	_refresh_eligibility()
+	if had_selection:
+		construction_selection_changed.emit()
+
+
 func pick_cell(viewport_position: Vector2) -> Vector2i:
-	if not get_viewport_rect().has_point(viewport_position):
+	if _match == null or not get_viewport_rect().has_point(viewport_position):
 		return NO_CELL
 	var board_position := make_canvas_position_local(viewport_position)
 	if not Rect2(Vector2.ZERO, Vector2(get_board_pixel_size())).has_point(board_position):
@@ -214,18 +247,36 @@ func confirm_placement(viewport_position: Vector2) -> bool:
 func _queue_refresh() -> void:
 	if not _refresh_pending:
 		_refresh_pending = true
-		_refresh.call_deferred()
+		_refresh_state.call_deferred()
 
 
-func _refresh() -> void:
+func _refresh_state() -> void:
 	_refresh_pending = false
-	if not is_constructing() or not can_select_reserve_slot(_selected_slot_index):
+	if _match == null:
 		cancel_construction()
-	else:
-		_refresh_eligibility()
-
-	if _match != null and _match.get_match_generation() != _match_generation:
+		clear_inspection()
+		queue_redraw()
+		return
+	if _selected_slot_index >= 0:
+		var player: PlayerState = _match.get_player(_selected_player_id)
+		var valid_selection: bool = (
+			_match.get_state() == MatchController.State.PLAYER_TURN
+			and _match.get_turn_phase() == MatchController.TurnPhase.ACTIONS
+			and _selected_player_id == _match.get_active_player_id()
+			and _selected_turn_id == _match.get_turn_id()
+			and player != null
+			and player.placement_allowance > 0
+			and player.reserve_revision == _selected_reserve_revision
+			and _selected_slot_index < player.reserve.size()
+			and player.reserve[_selected_slot_index] == _selected_id
+		)
+		if not valid_selection:
+			cancel_construction()
+		else:
+			_refresh_eligibility()
+	if _match.get_match_generation() != _match_generation:
 		_match_generation = _match.get_match_generation()
+		clear_inspection()
 		var houses: Array[TileInstance] = _match.get_player_tiles(1)
 		if not houses.is_empty():
 			board_reset.emit(_cell_rect(houses[0].grid_coords).get_center())
@@ -269,6 +320,28 @@ func _get_texture(definition_id: StringName, orientation: int = 0) -> Texture2D:
 	return texture
 
 
+## True visual desaturation via cached luminance ImageTexture (D091, Section 9).
+func _get_desaturated_texture(definition_id: StringName, orientation: int = 0) -> Texture2D:
+	var key := "%s:%d:desat" % [definition_id, orientation]
+	if _textures.has(key):
+		return _textures[key]
+	var base_tex: Texture2D = _get_texture(definition_id, orientation)
+	if base_tex == null:
+		return null
+	var img: Image = base_tex.get_image()
+	var width: int = img.get_width()
+	var height: int = img.get_height()
+	var desat_img := Image.create(width, height, false, img.get_format())
+	for py: int in range(height):
+		for px: int in range(width):
+			var c: Color = img.get_pixel(px, py)
+			var lum: float = 0.299 * c.r + 0.587 * c.g + 0.114 * c.b
+			desat_img.set_pixel(px, py, Color(lum, lum, lum, c.a))
+	var desat_tex := ImageTexture.create_from_image(desat_img)
+	_textures[key] = desat_tex
+	return desat_tex
+
+
 func _draw() -> void:
 	if _match == null:
 		return
@@ -280,15 +353,46 @@ func _draw() -> void:
 			draw_texture(_GROUND, rect.position)
 			var tile: TileInstance = _match.get_tile(cell)
 			if tile != null:
-				var texture := _get_texture(tile.definition_id, tile.orientation)
+				var is_active: bool = _match.is_tile_condition_met(cell)
+				var texture: Texture2D = null
+				if is_active:
+					texture = _get_texture(tile.definition_id, tile.orientation)
+				else:
+					texture = _get_desaturated_texture(tile.definition_id, tile.orientation)
 				if texture != null:
 					draw_texture(texture, rect.position)
+
+				# Draw periodic cycle pips for periodic buildings (D091)
+				var def: TileDefinition = _match.get_tile_definition(tile.definition_id)
+				if def != null and def.is_periodic and def.periodic_cycle_turns > 0:
+					_draw_periodic_pips(rect, tile.periodic_cycle_progress, def.periodic_cycle_turns)
+
 			draw_rect(rect, Color(0.07, 0.09, 0.08, 0.27), false, 1.0)
+
+	# Board tile inspection highlight (D091, D092)
+	if _inspected_cell != NO_CELL and not is_constructing():
+		var inspect_rect := _cell_rect(_inspected_cell).grow(-2.0)
+		draw_rect(inspect_rect, Color("#f3c363"), false, 2.5)
+
 	if is_constructing():
 		_draw_construction()
 	_draw_ownership()
 	for segment: Rect2 in _get_mismatch_segments():
 		draw_rect(segment, _MISMATCH)
+
+
+func _draw_periodic_pips(rect: Rect2, progress: int, total_steps: int) -> void:
+	var pip_size := Vector2(8, 8)
+	var pip_spacing: float = 3.0
+	var total_width: float = total_steps * pip_size.x + (total_steps - 1) * pip_spacing
+	var start_x: float = rect.end.x - 8.0 - total_width
+	var start_y: float = rect.end.y - 8.0 - pip_size.y
+	for i: int in range(total_steps):
+		var pip_rect := Rect2(Vector2(start_x + i * (pip_size.x + pip_spacing), start_y), pip_size)
+		draw_rect(pip_rect, Color("#2b241e")) # Dark outline
+		var is_completed: bool = (i < progress)
+		var fill_color: Color = Color("#b7ed83") if is_completed else Color("#3b322a")
+		draw_rect(pip_rect.grow(-1.0), fill_color)
 
 
 func _draw_construction() -> void:

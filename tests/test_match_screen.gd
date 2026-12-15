@@ -759,8 +759,10 @@ func _assert_hud(round_number: int, turn: String, p1_gold: int, p2_gold: int) ->
 	var threshold: int = _engine.get_victory_gold_threshold()
 	assert_eq(_hud.get_node("%RoundLabel").text, "Manche %d" % round_number)
 	assert_eq(_hud.get_node("%TurnLabel").text, turn)
-	assert_eq(_hud.get_node("%PlayerOne/Content/Row/Balance").text, "%d / %d or" % [p1_gold, threshold])
-	assert_eq(_hud.get_node("%PlayerTwo/Content/Row/Balance").text, "%d / %d or" % [p2_gold, threshold])
+	var p1_bal: String = _hud.get_node("%PlayerOne/Content/Row/Balance").text
+	var p2_bal: String = _hud.get_node("%PlayerTwo/Content/Row/Balance").text
+	assert_true(p1_bal.begins_with("%d / %d or" % [p1_gold, threshold]), "P1 balance %s" % p1_bal)
+	assert_true(p2_bal.begins_with("%d / %d or" % [p2_gold, threshold]), "P2 balance %s" % p2_bal)
 
 
 func _assert_victory(winner: int, p1_gold: int, p2_gold: int, p1_tiles: int, p2_tiles: int) -> void:

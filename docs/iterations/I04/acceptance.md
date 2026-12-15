@@ -2,12 +2,12 @@
 
 This document establishes the authoritative, measurable acceptance criteria for Iteration `I04` (`v0.4.0`). All criteria must be verified through automated tests, visual inspection, or playtesting before milestone completion.
 
-As of `I04-P04B`, **36 of 55 criteria are technically verified**. The baseline at I04-P04 was 27 of 45.
+As of `I04-P05`, **48 of 55 criteria are technically verified**:
 - Completed in `I04-P02`: `AC-DRAW-01`, `AC-DRAW-02`, `AC-DRAW-03`, `AC-DRAW-04`, `AC-DRAW-05`, `AC-DRAW-06`, `AC-ECON-01`, `AC-ECON-02`, `AC-ECON-04`, `AC-ECON-05`, `AC-TURN-01`, `AC-TURN-02`, `AC-TURN-07`, `AC-TURN-08`, `AC-PIPE-01`, `AC-PIPE-05`.
 - Completed in `I04-P03`: `AC-TURN-03`, `AC-TILE-01`, `AC-TILE-02`, `AC-TILE-03`, `AC-TILE-04`, `AC-TILE-05`, `AC-TILE-06`, `AC-TILE-07`, `AC-TILE-08`, `AC-UI-04`.
-- Technically verified in `I04-P04`: `AC-PIPE-02`. Product Owner visual review is pending.
-- Technically verified in `I04-P04B`: `AC-ROT-01` through `AC-ROT-09`. `AC-ROT-10` is pending Product Owner review.
-- Pending in `I04-P05`: `AC-ECON-03`, `AC-UI-01`, `AC-UI-02`, `AC-UI-03`, `AC-UI-05`, `AC-UI-06`, `AC-UI-07`, `AC-UI-08`, `AC-I18N-01`, `AC-I18N-02`, `AC-I18N-03`.
+- Completed in `I04-P04`: `AC-PIPE-02`.
+- Completed in `I04-P04B`: `AC-ROT-01` through `AC-ROT-10` (Product Owner approved all ten visual and gameplay playtest points).
+- Completed in `I04-P05`: `AC-ECON-03`, `AC-UI-01`, `AC-UI-02`, `AC-UI-03`, `AC-UI-05`, `AC-UI-06`, `AC-UI-07`, `AC-UI-08`, `AC-I18N-01`, `AC-I18N-02`, `AC-I18N-03`.
 - Pending in `I04-P06`: `AC-ECON-06`, `AC-TURN-04`, `AC-TURN-05`, `AC-TURN-06`, `AC-PIPE-03`, `AC-PIPE-04`.
 - Pending in `I04-REL01`: `AC-PIPE-06`.
 
@@ -28,7 +28,7 @@ As of `I04-P04B`, **36 of 55 criteria are technically verified**. The baseline a
 
 - [x] **AC-ECON-01 (Starting Gold)**: Both players begin the match with exactly 0 gold ([D075](../../decisions.md#d075-starting-gold)).
 - [x] **AC-ECON-02 (No Initial Production)**: No resource collection occurs prior to the first player's initial draw phase ([D075](../../decisions.md#d075-starting-gold)).
-- [ ] **AC-ECON-03 (Affordability Gating on Placement Mode)**: Selecting an unaffordable reserve tile displays its cost in red and localized insufficient-gold feedback without activating placement mode, legal-cell highlights, or ghost previews on the board ([D087](../../decisions.md#d087-unaffordable-reserve-tile-consultation)).
+- [x] **AC-ECON-03 (Affordability Gating on Placement Mode)**: Selecting an unaffordable reserve tile displays its cost in red and localized insufficient-gold feedback without activating placement mode, legal-cell highlights, or ghost previews on the board ([D087](../../decisions.md#d087-unaffordable-reserve-tile-consultation), [D108](../../decisions.md#d108-explicit-placement-restriction-feedback)).
 - [x] **AC-ECON-04 (Atomic Construction Payment)**: Confirming placement of a tile with cost $C$ on a legal cell places the tile, removes the specific instance from reserve, decrements placement allowance by 1, and deducts exactly $C$ gold from the player's treasury atomically ([D077](../../decisions.md#d077-configurable-base-construction-cost)).
 - [x] **AC-ECON-05 (Free Construction Cost Zero)**: Confirming placement of a tile with cost 0 (House, Roads) deducts 0 gold and generates no spending feedback pop.
 - [ ] **AC-ECON-06 (Construction Spending Feedback)**: Confirming placement of a paid tile (Trading Post, Bank) displays a floating negative integer pop (`-4`, `-8`) that rises and fades out above the placed cell, with progressive treasury deduction in the HUD ([D097](../../decisions.md#d097-construction-spending-feedback)).
@@ -64,29 +64,29 @@ As of `I04-P04B`, **36 of 55 criteria are technically verified**. The baseline a
 
 ## 5. User Interface, Forecasting & Visualization
 
-- [ ] **AC-UI-01 (Draw Card Construction Cost)**: Draw proposal cards display `Coût : X or` or `Coût : Gratuit`, colored red if unaffordable ([D098](../../decisions.md#d098-construction-cost-in-draw-cards)).
-- [ ] **AC-UI-02 (HUD Predicted Income Display)**: Top HUD displays predicted end-of-turn gold income as `Current / 100 (+Predicted)` ([D096](../../decisions.md#d096-predicted-end-of-turn-production)).
-- [ ] **AC-UI-03 (HUD Progress Bar Extension)**: Victory progress bar renders a distinct semi-transparent extension indicating predicted income ([D096](../../decisions.md#d096-predicted-end-of-turn-production)).
+- [x] **AC-UI-01 (Draw Card Construction Cost)**: Draw proposal cards display `Coût : X or` or `Coût : Gratuit`, colored red if unaffordable ([D098](../../decisions.md#d098-construction-cost-in-draw-cards)).
+- [x] **AC-UI-02 (HUD Predicted Income Display)**: Top HUD displays predicted end-of-turn gold income as `Current / 100 (+Predicted)` ([D096](../../decisions.md#d096-predicted-end-of-turn-production)).
+- [x] **AC-UI-03 (HUD Progress Bar Extension)**: Victory progress bar renders a distinct semi-transparent extension indicating predicted income ([D096](../../decisions.md#d096-predicted-end-of-turn-production)).
 - [x] **AC-UI-04 (Forecasting Equality & Immutability)**: Income forecast strictly equals the actual gain resolved at end-of-turn and causes zero mutation to match or RNG state ([D096](../../decisions.md#d096-predicted-end-of-turn-production)).
-- [ ] **AC-UI-05 (Trading Post Visual Inactivity)**: Disconnected Trading Posts appear visually desaturated on the board while retaining full ownership badge saturation ([D091](../../decisions.md#d091-board-state-visualization-and-inspection)).
-- [ ] **AC-UI-06 (Trading Post Dynamic Saturation Recovery)**: Connecting an adjacent road to a previously disconnected Trading Post immediately restores normal saturation ([D091](../../decisions.md#d091-board-state-visualization-and-inspection)).
-- [ ] **AC-UI-07 (Bank Cycle Pip Indicators)**: Placed Banks render discrete square pips (0/3 to 3/3 green) matching their current cycle progress ([D091](../../decisions.md#d091-board-state-visualization-and-inspection)).
-- [ ] **AC-UI-08 (Board Tile Sidebar Inspection)**: Clicking any placed board tile when not in placement mode displays its details, owner, condition status, and cycle in the sidebar card ([D092](../../decisions.md#d092-sidebar-tile-inspection)).
+- [x] **AC-UI-05 (Trading Post Visual Inactivity)**: Disconnected Trading Posts appear visually desaturated on the board while retaining full ownership badge saturation ([D091](../../decisions.md#d091-board-state-visualization-and-inspection)).
+- [x] **AC-UI-06 (Trading Post Dynamic Saturation Recovery)**: Connecting an adjacent road to a previously disconnected Trading Post immediately restores normal saturation ([D091](../../decisions.md#d091-board-state-visualization-and-inspection)).
+- [x] **AC-UI-07 (Bank Cycle Pip Indicators)**: Placed Banks render discrete square pips (0/3 to 3/3 green) matching their current cycle progress ([D091](../../decisions.md#d091-board-state-visualization-and-inspection)).
+- [x] **AC-UI-08 (Board Tile Sidebar Inspection)**: Clicking any placed board tile when not in placement mode displays its details, owner, condition status, and cycle in the sidebar card ([D092](../../decisions.md#d092-sidebar-tile-inspection)).
 
 ---
 
 ## 6. Internationalization
 
-- [ ] **AC-I18N-01 (Draw Terminology Localized)**: Draw phase uses « `Pioche` », « `Choisir` », and « `Passer la pioche` » in French (English: « `Draw` », « `Choose` », « `Skip Draw` ») ([D070](../../decisions.md#d070-free-drawing-and-paid-placement)).
-- [ ] **AC-I18N-02 (Trading Post & Bank Metadata Localized)**: Names and concise functional descriptions translate dynamically in French and English ([D063](../../decisions.md#d063-game-internationalization), [D068](../../decisions.md#d068-optional-functional-tile-descriptions)).
-- [ ] **AC-I18N-03 (Fallback & Integrity)**: Default locale is French (`fr`) with English (`en`) fallback; no untranslated keys appear in HUD, cards, or inspection panels.
+- [x] **AC-I18N-01 (Draw Terminology Localized)**: Draw phase uses « `Pioche` », « `Choisir` », and « `Passer la pioche` » in French (English: « `Draw` », « `Choose` », « `Skip Draw` ») ([D070](../../decisions.md#d070-free-drawing-and-paid-placement)).
+- [x] **AC-I18N-02 (Trading Post & Bank Metadata Localized)**: Names and concise functional descriptions translate dynamically in French and English ([D063](../../decisions.md#d063-game-internationalization), [D068](../../decisions.md#d068-optional-functional-tile-descriptions)).
+- [x] **AC-I18N-03 (Fallback & Integrity)**: Default locale is French (`fr`) with English (`en`) fallback; no untranslated keys appear in HUD, cards, or inspection panels.
 
 ---
 
 ## 7. Pipeline, Regression & Playable Delivery
 
 - [x] **AC-PIPE-01 (Unified Automated Validation)**: `tools/validation/validate.ps1 -RequireAll` passes completely with exit code 0.
-- [x] **AC-PIPE-02 (Two Production Tile Assets)**: `trading_post.png` and `bank.png` adhere to 128 × 128 pixel-art standards, 32px road seam geometry, and pass Python asset validation. Godot tests verify texture references, loading, opacity and exact contact pixels. Product Owner visual approval remains pending.
+- [x] **AC-PIPE-02 (Two Production Tile Assets)**: `trading_post.png` and `bank.png` adhere to 128 × 128 pixel-art standards, 32px road seam geometry, and pass Python asset validation. Godot tests verify texture references, loading, opacity and exact contact pixels. Product Owner approved.
 - [ ] **AC-PIPE-03 (Standalone Windows Executable v0.4.0)**: `tools/build/build_windows.ps1` produces a standalone executable at `build/windows/Triumvirat.exe` with verified provenance manifest recording version `0.4.0`.
 - [ ] **AC-PIPE-04 (Complete User-Driven Playable Match)**: A complete two-player match is playable from draw through paid construction, interest resolution, victory, restart, and quit via the standalone executable.
 - [x] **AC-PIPE-05 (Regression Protection)**: All I01–I03 connectivity, camera, ownership, and reserve behaviors remain fully validated.
@@ -102,4 +102,4 @@ As of `I04-P04B`, **36 of 55 criteria are technically verified**. The baseline a
 - [x] **AC-ROT-07 (Detached Tiles and Camera)**: Modifying public tile snapshots cannot change authoritative orientation, order or Bank cycle progress. Ordinary refresh preserves camera position and restart resets it.
 - [x] **AC-ROT-08 (Production Catalog Connectivity)**: An acquired, placed Trading Post first contributes zero. The acquired Straight Road placed at 90° immediately to its south activates it. The next owner resolution awards a +3 ordinary production record consistent with the forecast.
 - [x] **AC-ROT-09 (Reproducible Art)**: Seven new opaque RGBA textures are reproducible, preserve grass orientation and match exact 32-pixel contacts. Approved source PNGs match their hashes. A preview shows all ten road orientations and a connected Trading Post network.
-- [ ] **AC-ROT-10 (Visual and Playtest Approval)**: Product Owner approves the new road variants, including Road End perspective and seams, and signs off on the rotation controls in the Windows development candidate.
+- [x] **AC-ROT-10 (Visual and Playtest Approval)**: Product Owner approves the new road variants, including Road End perspective and seams, and signs off on the rotation controls in the Windows development candidate.

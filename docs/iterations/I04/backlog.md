@@ -11,9 +11,9 @@ This backlog tracks the tasks required to implement and deliver the fourth playa
 | **`I04-P01`** | Economy, target turn lifecycle & updated roadmap specifications | **Reviewed and approved** (CI 49154016442) | [prompts/I04-P01.md](prompts/I04-P01.md) |
 | **`I04-P02`** | Economy and turn lifecycle domain | **Reviewed and approved** (CI 49379230441) | [prompts/I04-P02.md](prompts/I04-P02.md) |
 | **`I04-P03`** | Conditional and periodic production domain | **Reviewed and approved** (CI 49385599719) | [prompts/I04-P03.md](prompts/I04-P03.md) |
-| **`I04-P04`** | Economic tile assets (Trading Post & Bank) | **Technically verified** (Product Owner visual review pending) | [prompts/I04-P04.md](prompts/I04-P04.md) |
-| **`I04-P04B`** | Selective pre-placement rotation | **Technically verified** (Product Owner review pending) | [prompts/I04-P04B.md](prompts/I04-P04B.md) |
-| **`I04-P05`** | Economy interface and inspection | Planned | [prompts/I04-P05.md](prompts/I04-P05.md) |
+| **`I04-P04`** | Economic tile assets (Trading Post & Bank) | **Reviewed and approved** | [prompts/I04-P04.md](prompts/I04-P04.md) |
+| **`I04-P04B`** | Selective pre-placement rotation | **Reviewed and approved** (CI 49399019146) | [prompts/I04-P04B.md](prompts/I04-P04B.md) |
+| **`I04-P05`** | Economy interface and inspection | **Implemented** (in review) | [prompts/I04-P05.md](prompts/I04-P05.md) |
 | **`I04-P06`** | Resource feedback and complete playable integration | Planned | [prompts/I04-P06.md](prompts/I04-P06.md) |
 | **`I04-REL01`** | Iteration closure and v0.4.0 release versioning | Planned | — |
 

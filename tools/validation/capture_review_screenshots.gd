@@ -1,10 +1,10 @@
 extends SceneTree
 
-## Tool script to capture representative Full HD review screenshots for I03-P04.
+## Tool script to capture representative Full HD review screenshots for I04-P05.
 ## Run via: godot --headless --path . -s tools/validation/capture_review_screenshots.gd
 
 const _SCENE := preload("res://src/scenes/match/match.tscn")
-const _OUT_DIR := "build/screenshots"
+const _OUT_DIR := "build/previews/i04-p05"
 
 
 func _init() -> void:
@@ -21,97 +21,120 @@ func _capture_all() -> void:
 	root.size = Vector2i(1920, 1080)
 	root.content_scale_size = Vector2i(1920, 1080)
 
-	# 1. French: Acquisition Modal
+	# --- FRENCH CAPTURES ---
 	TranslationServer.set_locale("fr")
 	var screen: MatchScreen = _SCENE.instantiate() as MatchScreen
 	root.add_child(screen)
 	await _wait(4)
-	_save_screenshot("01_acquisition_modal_fr.png")
 
-	# 2. Replacement Modal (FR)
-	var p1: PlayerState = screen._match._players[1]
-	for def: StringName in [&"house", &"straight_road", &"road_curve", &"road_end", &"house", &"straight_road"]:
-		p1.add_to_reserve(def, 6)
-	screen._queue_refresh()
-	await _wait(2)
-	var offer_btn: Button = screen._acquisition._offers.get_child(0).get_child(0).get_child(1)
-	offer_btn.emit_signal(&"pressed")
-	await _wait(2)
-	_save_screenshot("02_replacement_modal_fr.png")
+	# 1. Draw cards with construction costs (FR)
+	_save_screenshot("01_draw_cards_construction_costs_fr.png")
 
-	# Cancel replacement
-	screen._replacement.cancel()
-	await _wait(2)
-
-	# 3. Reserve with occupied and empty slots (FR)
+	# Skip draw to enter actions
 	screen._acquisition.get_node("%Skip").emit_signal(&"pressed")
+	await _wait(2)
+
+	# 2. Unaffordable Trading Post in reserve (PO Regression scenario: 2 gold, cost 4)
+	var p1: PlayerState = screen._match._players[1]
+	p1.gold = 2
 	p1.clear_reserve()
-	p1.add_to_reserve(&"house", 6)
-	p1.add_to_reserve(&"straight_road", 6)
-	p1.add_to_reserve(&"road_curve", 6)
-	screen._construction.clear_selection()
+	p1.add_to_reserve(&"trading_post", 6)
+	p1.add_to_reserve(&"bank", 6)
 	screen._refresh()
 	await _wait(2)
-	_save_screenshot("03_reserve_grid_occupied_empty_fr.png")
+	screen._construction.select_slot(0) # Trading Post
+	await _wait(2)
+	_save_screenshot("02_unaffordable_trading_post_fr.png")
 
-	# 4. Selected reserve tile and board placement highlights (FR)
-	screen._construction.select_slot(2) # road_curve
+	# 3. Affordable Trading Post (4 gold) with placement highlights
+	p1.gold = 4
+	# Place vertical road East of starting house at (1, 5) so Trading Post has a legal cell at (1, 4)
+	screen._match._board.place_tile(TileInstance.new(&"straight_road", 1, Vector2i(1, 5), 1))
+	screen._refresh()
 	await _wait(2)
-	_save_screenshot("04_placement_highlights_fr.png")
+	screen._construction.select_slot(0) # Re-select Trading Post with 4 gold
+	await _wait(2)
+	_save_screenshot("03_affordable_trading_post_placement_fr.png")
 
-	# 5. Invalid placement and edge mismatch feedback (FR)
-	screen._construction.select_slot(1) # straight_road
+	# Confirm placement of Trading Post at (1, 4): South touches North of road at (1, 5)
+	var place_pos: Vector2 = screen._board._cell_rect(Vector2i(1, 4)).get_center()
+	screen._board.update_preview(place_pos)
+	screen._board.confirm_placement(place_pos)
 	await _wait(2)
-	var invalid_pos: Vector2 = screen._board._cell_rect(Vector2i(1, 5)).get_center()
-	screen._board.update_preview(invalid_pos)
-	screen._board.confirm_placement(invalid_pos)
-	await _wait(2)
-	_save_screenshot("05_invalid_placement_feedback_fr.png")
 
-	# 6. Consultation after placement allowance exhaustion (FR)
-	screen._construction.select_slot(2) # road_curve
+	# Place a disconnected Trading Post at (3, 5) (cell South (3, 6) is empty -> desaturated!)
+	var disconnected_post := TileInstance.new(&"trading_post", 1, Vector2i(3, 5))
+	screen._match._board.place_tile(disconnected_post)
+
+	# Place a Bank with cycle progress 2 at (1, 3)
+	var bank_tile := TileInstance.new(&"bank", 1, Vector2i(1, 3))
+	bank_tile.periodic_cycle_progress = 2
+	screen._match._board.place_tile(bank_tile)
+	screen._refresh()
 	await _wait(2)
-	var valid_pos: Vector2 = screen._board._cell_rect(Vector2i(1, 5)).get_center()
-	screen._board.confirm_placement(valid_pos)
+
+	# 4. Disconnected and connected Trading Posts (showing true desaturation & saturation recovery)
+	_save_screenshot("04_disconnected_and_connected_trading_posts_fr.png")
+
+	# 5. Bank cycle indicators and forecast HUD
+	_save_screenshot("05_bank_cycle_indicators_and_forecast_fr.png")
+
+	# 6. Friendly tile inspection (House at (0, 5))
+	screen._construction.clear_selection()
+	screen._board.cancel_construction()
+	screen._board.inspect_cell(Vector2i(0, 5))
 	await _wait(2)
-	# Allowance is now 0. Select remaining house in slot 0 for consultation
-	screen._construction.select_slot(0)
+	_save_screenshot("06_friendly_tile_inspection_fr.png")
+
+	# 7. Opposing tile inspection (Player 2 House at (11, 5))
+	screen._board.inspect_cell(Vector2i(11, 5))
 	await _wait(2)
-	_save_screenshot("06_consultation_allowance_exhausted_fr.png")
+	_save_screenshot("07_opposing_tile_inspection_fr.png")
 
 	screen.free()
 	await _wait(2)
 
-	# English captures
+	# --- ENGLISH CAPTURES ---
 	TranslationServer.set_locale("en")
 	var screen_en: MatchScreen = _SCENE.instantiate() as MatchScreen
 	root.add_child(screen_en)
 	await _wait(4)
-	_save_screenshot("en_01_acquisition_modal.png")
+
+	# EN 1. Draw cards
+	_save_screenshot("en_01_draw_cards_en.png")
 
 	screen_en._acquisition.get_node("%Skip").emit_signal(&"pressed")
+	await _wait(2)
+
+	# EN 2. Unaffordable Trading Post in reserve
 	var p1_en: PlayerState = screen_en._match._players[1]
-	p1_en.add_to_reserve(&"road_curve", 6)
-	p1_en.add_to_reserve(&"straight_road", 6)
+	p1_en.gold = 2
+	p1_en.clear_reserve()
+	p1_en.add_to_reserve(&"trading_post", 6)
 	screen_en._refresh()
 	await _wait(2)
 	screen_en._construction.select_slot(0)
 	await _wait(2)
-	_save_screenshot("en_04_placement_highlights.png")
+	_save_screenshot("en_02_unaffordable_trading_post_en.png")
+
+	# EN 3. Tile Inspection
+	screen_en._construction.clear_selection()
+	screen_en._board.inspect_cell(Vector2i(0, 5))
+	await _wait(2)
+	_save_screenshot("en_06_friendly_tile_inspection_en.png")
 
 	screen_en.free()
-	print("Screenshots captured successfully in res://" + _OUT_DIR)
-	quit(0)
+	await _wait(2)
+	quit()
 
 
 func _save_screenshot(filename: String) -> void:
 	var img: Image = root.get_texture().get_image()
-	var path: String = "res://" + _OUT_DIR + "/" + filename
-	var global_path: String = ProjectSettings.globalize_path(path)
-	img.save_png(global_path)
-	print("Saved screenshot: ", global_path)
+	var path: String = _OUT_DIR.path_join(filename)
+	img.save_png(path)
+	print("Saved screenshot: %s (%dx%d)" % [path, img.get_width(), img.get_height()])
 
 
 func _wait(frames: int) -> void:
-	for i in range(frames):
+	for i: int in range(frames):
 		await process_frame

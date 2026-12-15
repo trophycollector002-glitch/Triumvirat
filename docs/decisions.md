@@ -115,6 +115,7 @@ This document is the canonical register of approved decisions for **Triumvirat**
 | `D105` | Current Orientation Placement Highlights | Only the current orientation determines construction feedback | Approved |
 | `D106` | Temporary Selection Orientation | Starts at zero; only placed instances retain final orientation | Approved |
 | `D107` | Draw Compatibility Across Orientations | Read-only geometry across allowed orientations; uniform draw | Approved |
+| `D108` | Explicit Placement Restriction Feedback | Selected reserve tile displays prioritized explanation when unplaceable (insufficient gold, quota, orientation) | Approved |
 
 ---
 
@@ -771,4 +772,13 @@ In I04, the indicator checks all authorized orientations independently of constr
 ### D107: Draw Compatibility Across Orientations
 
 - **Decision**: A definition is geometrically compatible if any authorized orientation fits any board cell. The read-only query is independent of treasury, allowance, phase and temporary construction selection. [D099](#d099-remove-anti-blocking-guarantee) governs uniform sampling without replacement.
+- **Status**: Approved
+
+### D108: Explicit Placement Restriction Feedback
+
+- **Decision**: When a selected reserve tile cannot currently be constructed, the sidebar displays an explicit, prioritized explanation of the restriction derived from authoritative domain state instead of normal placement instructions:
+  1. Insufficient gold (`player.gold < placement_cost`), displaying the missing amount ("Il vous manque X or" / "Need X more gold") with cost shown in red.
+  2. Placement allowance exhausted (`player.placement_allowance <= 0`), indicating the turn placement quota is exhausted.
+  3. No compatible cell in selected orientation (`_eligible.is_empty()`), prompting the player to rotate the tile if rotatable.
+  If construction is permitted, normal placement instructions are displayed. Unaffordable or unplaceable tiles remain consultable without activating placement mode, highlights or ghost preview on the board.
 - **Status**: Approved

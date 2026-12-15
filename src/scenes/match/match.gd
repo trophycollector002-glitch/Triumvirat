@@ -25,6 +25,8 @@ func _ready() -> void:
 	_board.construction_selection_changed.connect(_on_board_construction_selection_changed)
 	_board.placement_result.connect(_on_board_placement_result)
 	_board.board_reset.connect(_on_board_reset)
+	_board.tile_inspected.connect(_on_tile_inspected)
+	_board.inspection_cleared.connect(_on_inspection_cleared)
 	_construction.slot_selected.connect(_on_slot_selected)
 	_construction.rotation_requested.connect(_on_rotation_requested)
 	_construction.end_turn_requested.connect(_on_end_turn_requested)
@@ -54,10 +56,18 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			_replacement.cancel()
 		return
-	if event.is_action_pressed("ui_cancel") and _board.is_constructing():
-		_board.cancel_construction()
-		_construction.clear_selection()
-		get_viewport().set_input_as_handled()
+	if event.is_action_pressed("ui_cancel"):
+		if _board.is_constructing():
+			_board.cancel_construction()
+			_construction.clear_selection()
+			get_viewport().set_input_as_handled()
+		elif _construction.get_selected_slot() >= 0:
+			_construction.clear_selection()
+			get_viewport().set_input_as_handled()
+		elif _board.get_inspected_cell() != BoardView.NO_CELL:
+			_board.clear_inspection()
+			_construction.clear_selection()
+			get_viewport().set_input_as_handled()
 	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_R \
 			and not (event.ctrl_pressed or event.alt_pressed or event.meta_pressed):
 		if _on_rotation_requested(-1 if event.shift_pressed else 1):
@@ -70,13 +80,75 @@ func _input(event: InputEvent) -> void:
 func _on_slot_selected(slot_index: int) -> void:
 	if not _allows_actions():
 		return
-	_construction.clear_feedback()
+	_board.clear_inspection()
+	_update_slot_selection_and_restrictions(slot_index)
+
+
+func _update_slot_selection_and_restrictions(slot_index: int) -> void:
 	var pid: int = _match.get_active_player_id()
 	var player: PlayerState = _match.get_player(pid)
-	if player != null and player.placement_allowance > 0 and _board.can_select_reserve_slot(slot_index):
-		_board.select_reserve_slot(slot_index)
-	else:
+	if player == null or slot_index < 0 or slot_index >= player.reserve.size():
 		_board.cancel_construction()
+		return
+
+	var def_id: StringName = player.reserve[slot_index]
+	var def: TileDefinition = _match.get_tile_definition(def_id)
+	if def == null:
+		_board.cancel_construction()
+		return
+
+	# Priority 1: Insufficient Gold (D108, PO regression fix)
+	if player.gold < def.placement_cost:
+		var missing: int = def.placement_cost - player.gold
+		_board.cancel_construction()
+		_construction.set_restriction(ConstructionPanel.PlacementRestriction.INSUFFICIENT_GOLD, missing)
+		return
+
+	# Priority 2: Placement Allowance Exhausted (D108)
+	if player.placement_allowance <= 0:
+		_board.cancel_construction()
+		_construction.set_restriction(ConstructionPanel.PlacementRestriction.ALLOWANCE_EXHAUSTED)
+		return
+
+	# Check if board can select slot (affordability + texture)
+	if not _board.can_select_reserve_slot(slot_index):
+		_board.cancel_construction()
+		return
+
+	# Select on board (calculates eligible cells for current orientation)
+	_board.select_reserve_slot(slot_index)
+
+	# Priority 3: No compatible cell in selected orientation (D108)
+	if not _board.has_eligible_cells():
+		_construction.set_restriction(ConstructionPanel.PlacementRestriction.NO_COMPATIBLE_CELL)
+	else:
+		_construction.set_restriction(ConstructionPanel.PlacementRestriction.NONE)
+
+
+func _on_tile_inspected(coords: Vector2i) -> void:
+	if not _allows_board_inspection():
+		return
+	var tile: TileInstance = _match.get_tile(coords)
+	if tile == null:
+		return
+	var def: TileDefinition = _match.get_tile_definition(tile.definition_id)
+	if def == null:
+		return
+	var condition_met: bool = _match.is_tile_condition_met(coords)
+	var owner_state: PlayerState = _match.get_player(tile.owner_id)
+	var owner_name: String = owner_state.display_name if owner_state != null else "Joueur %d" % tile.owner_id
+	var owner_color: Color = owner_state.color if owner_state != null else Color.WHITE
+	_construction.show_inspected_tile(tile, def, condition_met, owner_name, owner_color)
+
+
+func _on_inspection_cleared() -> void:
+	if not _board.is_constructing() and _construction.get_selected_slot() == -1:
+		_construction.clear_inspection()
+
+
+func _allows_board_inspection() -> bool:
+	return _match.get_state() == MatchController.State.PLAYER_TURN \
+		and not _is_acquiring() and not _acquisition.visible and not _replacement.visible
 
 
 func _on_end_turn_requested() -> void:
@@ -85,7 +157,21 @@ func _on_end_turn_requested() -> void:
 
 
 func _on_rotation_requested(step: int) -> bool:
-	return _allows_actions() and _board.rotate_selection(step)
+	if not _allows_actions():
+		return false
+	var rotated: bool = _board.rotate_selection(step)
+	if rotated:
+		var selected_slot: int = _construction.get_selected_slot()
+		if selected_slot >= 0:
+			var pid: int = _match.get_active_player_id()
+			var player: PlayerState = _match.get_player(pid)
+			var def: TileDefinition = _construction.get_selected_definition()
+			if player != null and def != null and player.gold >= def.placement_cost and player.placement_allowance > 0:
+				if not _board.has_eligible_cells():
+					_construction.set_restriction(ConstructionPanel.PlacementRestriction.NO_COMPATIBLE_CELL)
+				else:
+					_construction.set_restriction(ConstructionPanel.PlacementRestriction.NONE)
+	return rotated
 
 
 func _on_board_placement_result(cell: Vector2i, accepted: bool) -> void:
@@ -97,7 +183,8 @@ func _on_board_placement_result(cell: Vector2i, accepted: bool) -> void:
 func _on_board_construction_selection_changed() -> void:
 	if not _board.is_constructing():
 		var active_player: PlayerState = _match.get_player(_match.get_active_player_id())
-		if active_player != null and active_player.placement_allowance > 0:
+		if active_player != null and active_player.placement_allowance > 0 \
+				and _construction._restriction == ConstructionPanel.PlacementRestriction.NONE:
 			_construction.clear_selection()
 	_construction.show_construction_orientation(_board.get_selected_orientation(), _board.can_rotate_selection())
 	_queue_refresh()
@@ -176,6 +263,7 @@ func _on_panel_quit_requested() -> void:
 func _on_board_reset(_house_center: Vector2) -> void:
 	_construction.clear_selection()
 	_construction.clear_feedback()
+	_board.clear_inspection()
 	_queue_refresh()
 
 
@@ -208,14 +296,21 @@ func _refresh() -> void:
 		_construction.clear_feedback()
 		_construction.clear_selection()
 		_board.cancel_construction()
+		_board.clear_inspection()
 
 	var player_one: PlayerState = _match.get_player(1)
 	var player_two: PlayerState = _match.get_player(2)
 	var winner_id: int = _match.get_winner_id()
 	var playing: bool = _match.get_state() == MatchController.State.PLAYER_TURN
 	var active_id: int = _match.get_active_player_id()
+
+	var active_forecast: int = 0
+	if playing:
+		var forecast_res: ProductionService.ProductionResult = _match.forecast_turn_production(active_id)
+		if forecast_res != null:
+			active_forecast = forecast_res.credited_gold
 	_hud.show_match(_match.get_round_number(), active_id,
-		_match.get_victory_gold_threshold(), player_one, player_two, playing)
+		_match.get_victory_gold_threshold(), player_one, player_two, playing, active_forecast)
 
 	var acquiring: bool = _is_acquiring()
 	_viewport.input_blocked = acquiring
@@ -240,7 +335,24 @@ func _refresh() -> void:
 				reserve_defs.append(def)
 
 	var can_act: bool = playing and _match.get_turn_phase() == MatchController.TurnPhase.ACTIONS
-	_construction.update_reserve(reserve_defs, _match.get_reserve_capacity(), allowance, can_act, acquiring)
+	_construction.update_reserve(reserve_defs, _match.get_reserve_capacity(), allowance, can_act, acquiring,
+		active_player.gold if active_player != null else 0)
+
+	var selected_slot: int = _construction.get_selected_slot()
+	if playing and can_act and selected_slot >= 0 and active_player != null and selected_slot < active_player.reserve.size():
+		var def: TileDefinition = _match.get_tile_definition(active_player.reserve[selected_slot])
+		if def != null:
+			if active_player.gold < def.placement_cost:
+				_construction.set_restriction(ConstructionPanel.PlacementRestriction.INSUFFICIENT_GOLD, def.placement_cost - active_player.gold)
+			elif active_player.placement_allowance <= 0:
+				_construction.set_restriction(ConstructionPanel.PlacementRestriction.ALLOWANCE_EXHAUSTED)
+			elif not _board.has_eligible_cells():
+				_construction.set_restriction(ConstructionPanel.PlacementRestriction.NO_COMPATIBLE_CELL)
+			else:
+				_construction.set_restriction(ConstructionPanel.PlacementRestriction.NONE)
+
+	if _construction.is_inspecting_board() and _board.get_inspected_cell() != BoardView.NO_CELL:
+		_on_tile_inspected(_board.get_inspected_cell())
 
 	if winner_id != 0:
 		_victory.show_winner(_match.get_player(winner_id), _match.get_round_number())

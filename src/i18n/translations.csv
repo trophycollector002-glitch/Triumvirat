@@ -1,8 +1,8 @@
 keys,fr,en
-ACQUISITION_TITLE,Choisissez une tuile,Choose a Tile
+ACQUISITION_TITLE,Pioche,Draw
 ACTIVE_PLAYER,Joueur {player},Player {player}
-ACQUISITION_SKIP,Passer l’acquisition,Skip Acquisition
-BTN_ACQUIRE,Acquérir,Acquire
+ACQUISITION_SKIP,Passer la pioche,Skip Draw
+BTN_ACQUIRE,Choisir,Choose
 BTN_REPLACE,Remplacer,Replace
 BTN_CANCEL,Annuler,Cancel
 RESERVE_TITLE,Réserve ({count}/{capacity}),Reserve ({count}/{capacity})
@@ -36,7 +36,22 @@ TILE_BANK_NAME,Banque,Bank
 TILE_BANK_DESC,Produit 5 % d'intérêts sur le trésor tous les 3 tours du propriétaire.,Produces 5% interest on treasury every 3 owner turns.
 TEST_FIXTURE_DESC,Effet spécial : produit de l’or supplémentaire si adjacent à une route.,Special effect: produces additional gold if adjacent to a road.
 PROD_GOLD_PER_TURN,Production : +{amount} or / tour,Production: +{amount} gold / turn
+PROD_ROAD_CONNECTED,Production : +{amount} or / tour (si raccordée),Production: +{amount} gold / turn (if connected)
+PROD_PERIODIC_INTEREST,Production : {rate} % d'intérêts tous les {turns} tours,Production: {rate}% interest every {turns} turns
 PROD_NONE,Aucune production,No production
-ACQUISITION_COST_FREE,Acquisition : gratuite,Acquisition: free
+ACQUISITION_COST_FREE,Construction : gratuite,Construction: Free
+COST_FREE,Construction : gratuite,Construction: Free
+COST_AMOUNT,Construction : {cost} or,Construction: {cost} gold
 ROTATE_COUNTERCLOCKWISE,Rotation antihoraire (Maj+R),Rotate counterclockwise (Shift+R)
 ROTATE_CLOCKWISE,Rotation horaire (R),Rotate clockwise (R)
+RESTRICTION_INSUFFICIENT_GOLD,Or insuffisant pour construire (il vous manque {missing} or).,Insufficient gold to construct (need {missing} more gold).
+RESTRICTION_ALLOWANCE_EXHAUSTED,Quota de placement épuisé.,Placement allowance exhausted.
+RESTRICTION_NO_COMPATIBLE_CELL,Aucune case compatible dans cette orientation. Faites pivoter la tuile.,No compatible cell in this orientation. Rotate the tile.
+INSPECTION_OWNER,Propriétaire : {owner},Owner: {owner}
+INSPECTION_CONDITION_ACTIVE,Raccordement : Actif (+{amount} or),Connection: Active (+{amount} gold)
+INSPECTION_CONDITION_INACTIVE,Raccordement : Inactif (0 or),Connection: Inactive (0 gold)
+INSPECTION_CYCLE_PROGRESS,Cycle : {progress} / {turns} tours,Cycle: {progress} / {turns} turns
+INSPECTION_CYCLE_DUE,Échéance ce tour (+{rate} %),Due this turn (+{rate}%)
+INSPECTION_HINT,Tuile du plateau inspectée.,Board tile inspected.
+HUD_BALANCE,{current} / {target} or,{current} / {target} gold
+HUD_BALANCE_FORECAST,{current} / {target} or (+{forecast}),{current} / {target} gold (+{forecast})

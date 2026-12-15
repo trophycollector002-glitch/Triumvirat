@@ -7,6 +7,7 @@ signal skip_requested(player_id: int, turn_id: int)
 const _TILE_INFORMATION := preload("res://src/scenes/match/tile_information.tscn")
 
 var _player_id: int
+var _player_gold: int = 0
 var _turn_id: int
 var _reserve_count: int
 var _capacity: int
@@ -23,6 +24,7 @@ func _ready() -> void:
 func present(player: PlayerState, turn_id: int, capacity: int, definitions: Array[TileDefinition],
 		compatibility: Array[bool]) -> void:
 	_player_id = player.id
+	_player_gold = player.gold
 	_turn_id = turn_id
 	_reserve_count = player.get_reserve_count()
 	_capacity = capacity
@@ -57,7 +59,7 @@ func _add_offer(definition: TileDefinition, placeable: bool, index: int) -> void
 	var information := _TILE_INFORMATION.instantiate() as TileInformation
 	information.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(information)
-	information.show_tile(definition)
+	information.show_tile(definition, 0, false, _player_gold)
 	information.show_compatibility(placeable)
 
 	var button := Button.new()
@@ -85,5 +87,7 @@ func _notification(what: int) -> void:
 
 
 func _update_text() -> void:
+	%Title.text = tr(&"ACQUISITION_TITLE")
+	%Skip.text = tr(&"ACQUISITION_SKIP")
 	%Player.text = tr(&"ACTIVE_PLAYER").format({"player": _player_id})
 	%Capacity.text = tr(&"RESERVE_TITLE").format({"count": _reserve_count, "capacity": _capacity})

@@ -134,7 +134,7 @@ func is_valid_definition() -> bool:
 	if placement_cost < 0 or base_gold_production < 0:
 		return false
 	if is_periodic:
-		if periodic_cycle_turns <= 0 or periodic_interest_rate_percent <= 0:
+		if periodic_cycle_turns <= 0 or periodic_interest_rate_percent <= 0 or periodic_interest_rate_percent > 1000:
 			return false
 	elif periodic_cycle_turns < 0 or periodic_interest_rate_percent < 0:
 		return false

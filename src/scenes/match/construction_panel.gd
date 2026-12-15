@@ -8,15 +8,34 @@ signal quit_requested
 signal selection_requested(building_id: StringName)
 signal catalog_entry_requested(building_id: StringName)
 
+enum PlacementRestriction {
+	NONE = 0,
+	INSUFFICIENT_GOLD = 1,
+	ALLOWANCE_EXHAUSTED = 2,
+	NO_COMPATIBLE_CELL = 3,
+}
+
 var _reserve_definitions: Array[TileDefinition] = []
 var _capacity: int = 6
 var _selected_slot: int = -1
 var _orientation: int = 0
 var _can_rotate: bool = false
 var _allowance: int = 1
+var _player_gold: int = 0
 var _is_active_turn: bool = false
 var _is_acquiring: bool = false
 var _slot_buttons: Array[Button] = []
+
+# D108 Placement restriction state
+var _restriction: PlacementRestriction = PlacementRestriction.NONE
+var _missing_gold: int = 0
+
+# Board inspection state (D091, D092)
+var _inspected_tile: TileInstance = null
+var _inspected_def: TileDefinition = null
+var _inspected_condition_met: bool = false
+var _inspected_owner_name: String = ""
+var _inspected_owner_color: Color = Color.WHITE
 
 var _style_empty: StyleBoxFlat
 var _style_occupied: StyleBoxFlat
@@ -75,15 +94,18 @@ func _ready() -> void:
 
 
 func update_reserve(definitions: Array[TileDefinition], capacity: int, allowance: int,
-		can_act: bool, is_acquiring: bool = false) -> void:
+		can_act: bool, is_acquiring: bool = false, player_gold: int = 0) -> void:
 	_reserve_definitions = definitions
 	_capacity = capacity
 	_allowance = allowance
 	_is_active_turn = can_act
 	_is_acquiring = is_acquiring
+	_player_gold = player_gold
 
 	if _selected_slot >= definitions.size():
 		_selected_slot = -1
+		_restriction = PlacementRestriction.NONE
+		_missing_gold = 0
 
 	_rebuild_grid_if_needed()
 	_update_display()
@@ -92,6 +114,8 @@ func update_reserve(definitions: Array[TileDefinition], capacity: int, allowance
 func select_slot(index: int) -> bool:
 	if index < 0 or index >= _reserve_definitions.size():
 		return false
+	_inspected_tile = null
+	_inspected_def = null
 	if index != _selected_slot:
 		_orientation = 0
 		_can_rotate = false
@@ -102,10 +126,43 @@ func select_slot(index: int) -> bool:
 	return true
 
 
+func show_inspected_tile(tile: TileInstance, def: TileDefinition, condition_met: bool, owner_name: String, owner_color: Color) -> void:
+	_inspected_tile = tile
+	_inspected_def = def
+	_inspected_condition_met = condition_met
+	_inspected_owner_name = owner_name
+	_inspected_owner_color = owner_color
+	_selected_slot = -1
+	_restriction = PlacementRestriction.NONE
+	_missing_gold = 0
+	_feedback.text = ""
+	_update_display()
+
+
+func clear_inspection() -> void:
+	_inspected_tile = null
+	_inspected_def = null
+	_update_display()
+
+
+func is_inspecting_board() -> bool:
+	return _inspected_tile != null
+
+
+func set_restriction(restriction: PlacementRestriction, missing_gold: int = 0) -> void:
+	_restriction = restriction
+	_missing_gold = missing_gold
+	_update_display()
+
+
 func clear_selection() -> void:
 	_selected_slot = -1
 	_orientation = 0
 	_can_rotate = false
+	_restriction = PlacementRestriction.NONE
+	_missing_gold = 0
+	_inspected_tile = null
+	_inspected_def = null
 	_update_display()
 
 
@@ -114,7 +171,7 @@ func show_construction_orientation(orientation: int, can_rotate: bool) -> void:
 	_can_rotate = can_rotate
 	var definition := get_selected_definition()
 	if definition != null:
-		_selected_tile_info.show_tile(definition, _orientation, _can_rotate)
+		_selected_tile_info.show_tile(definition, _orientation, _can_rotate, _player_gold)
 
 
 func get_selected_slot() -> int:
@@ -145,8 +202,7 @@ func get_slot_count() -> int:
 
 func show_turn(playing: bool, selected: bool, available: bool) -> void:
 	_is_active_turn = playing and not _is_acquiring
-	if not selected and _selected_slot != -1 and _allowance > 0:
-		# Selection was cancelled externally (e.g. board cancel)
+	if not selected and _selected_slot != -1 and _allowance > 0 and _restriction == PlacementRestriction.NONE:
 		_selected_slot = -1
 	_update_display()
 
@@ -235,16 +291,44 @@ func _update_display() -> void:
 			button.set_pressed_no_signal(false)
 			_apply_slot_style(button, false, false)
 
-	if _selected_slot >= 0 and _selected_slot < _reserve_definitions.size():
+	if _inspected_tile != null and _inspected_def != null:
+		# Board tile inspection mode (D091, D092)
+		_empty_selection.hide()
+		_selected_tile_info.show()
+		_selected_tile_info.show_inspected_tile(
+			_inspected_tile, _inspected_def, _inspected_condition_met,
+			_inspected_owner_name, _inspected_owner_color
+		)
+		_help.text = tr(&"INSPECTION_HINT")
+	elif _selected_slot >= 0 and _selected_slot < _reserve_definitions.size():
+		# Reserve slot selected mode
 		var def: TileDefinition = _reserve_definitions[_selected_slot]
 		_empty_selection.hide()
 		_selected_tile_info.show()
-		_selected_tile_info.show_tile(def, _orientation, _can_rotate and _is_active_turn)
-		if _allowance > 0:
-			_help.text = tr(&"PLACEMENT_HELP")
-		else:
-			_help.text = tr(&"PLACEMENT_CONSULTATION_HELP")
+		_selected_tile_info.show_tile(def, _orientation, _can_rotate and _is_active_turn, _player_gold)
+
+		# Prioritized placement restriction feedback (D108)
+		match _restriction:
+			PlacementRestriction.INSUFFICIENT_GOLD:
+				_feedback.text = tr(&"RESTRICTION_INSUFFICIENT_GOLD").format({"missing": _missing_gold})
+				_feedback.modulate = Color("#ffb59c")
+				_help.text = ""
+			PlacementRestriction.ALLOWANCE_EXHAUSTED:
+				_feedback.text = tr(&"RESTRICTION_ALLOWANCE_EXHAUSTED")
+				_feedback.modulate = Color("#ffb59c")
+				_help.text = tr(&"PLACEMENT_CONSULTATION_HELP")
+			PlacementRestriction.NO_COMPATIBLE_CELL:
+				_feedback.text = tr(&"RESTRICTION_NO_COMPATIBLE_CELL")
+				_feedback.modulate = Color("#ffb59c")
+				_help.text = ""
+			_:
+				_feedback.text = ""
+				if _allowance > 0 and _is_active_turn:
+					_help.text = tr(&"PLACEMENT_HELP")
+				else:
+					_help.text = tr(&"PLACEMENT_CONSULTATION_HELP")
 	else:
+		# Empty selection mode
 		_selected_tile_info.hide()
 		_empty_selection.show()
 		_empty_title.text = tr(&"RESERVE_NO_SELECTION")

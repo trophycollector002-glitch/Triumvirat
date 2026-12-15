@@ -1,4 +1,4 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://src/scenes/match/match_hud.gd" id="1_hud"]
 
@@ -14,10 +14,6 @@ border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
 border_color = Color(0.3373, 0.2745, 0.2196, 1)
-corner_radius_top_left = 0
-corner_radius_top_right = 0
-corner_radius_bottom_left = 0
-corner_radius_bottom_right = 0
 
 [sub_resource type="StyleBoxFlat" id="PlayerCard"]
 content_margin_left = 16.0
@@ -36,6 +32,15 @@ corner_radius_top_right = 6
 corner_radius_bottom_left = 6
 corner_radius_bottom_right = 6
 
+[sub_resource type="StyleBoxEmpty" id="ProgressTransparent"]
+
+[sub_resource type="StyleBoxFlat" id="ForecastFill"]
+bg_color = Color(0.7176, 0.9294, 0.5137, 0.65)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_left = 3
+corner_radius_bottom_right = 3
+
 [node name="MatchHud" type="PanelContainer"]
 custom_minimum_size = Vector2(0, 112)
 theme_override_styles/panel = SubResource("Surface")
@@ -52,17 +57,17 @@ alignment = 1
 theme_override_constants/separation = 1
 
 [node name="RoundLabel" type="Label" parent="Header/Turn"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 18
 text = "Manche 1"
-unique_name_in_owner = true
 theme_type_variation = &"LabelMuted"
 
 [node name="TurnLabel" type="Label" parent="Header/Turn"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 29
 text = "Tour du joueur 1"
-unique_name_in_owner = true
 
 [node name="PlayerOne" type="PanelContainer" parent="Header"]
 unique_name_in_owner = true
@@ -95,14 +100,28 @@ size_flags_horizontal = 3
 [node name="Balance" type="Label" parent="Header/PlayerOne/Content/Row"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 23
-text = "1 / 20 or"
+text = "0 / 20 or"
 horizontal_alignment = 2
 
 [node name="Progress" type="ProgressBar" parent="Header/PlayerOne/Content"]
 layout_mode = 2
 mouse_filter = 2
 custom_minimum_size = Vector2(0, 6)
+theme_override_styles/background = SubResource("ProgressTransparent")
 show_percentage = false
+
+[node name="ForecastProgress" type="ProgressBar" parent="Header/PlayerOne/Content/Progress"]
+show_behind_parent = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/fill = SubResource("ForecastFill")
+show_percentage = false
+visible = false
 
 [node name="PlayerTwo" type="PanelContainer" parent="Header"]
 unique_name_in_owner = true
@@ -142,4 +161,18 @@ horizontal_alignment = 2
 layout_mode = 2
 mouse_filter = 2
 custom_minimum_size = Vector2(0, 6)
+theme_override_styles/background = SubResource("ProgressTransparent")
 show_percentage = false
+
+[node name="ForecastProgress" type="ProgressBar" parent="Header/PlayerTwo/Content/Progress"]
+show_behind_parent = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/fill = SubResource("ForecastFill")
+show_percentage = false
+visible = false
