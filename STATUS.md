@@ -7,12 +7,12 @@ This document provides a concise operational status of the **Triumvirat** projec
 ## 1. Project Snapshot
 
 - **Current Iteration**: `I04 — Economy & Target Turn Lifecycle`
-- **Project State**: Iteration closure and v0.4.0 release publication (in review).
-- **Current Version**: `0.4.0`
-- **Playable Build**: **Available** at `build/windows/Triumvirat.exe` (v0.4.0 release candidate, with verified `build/windows/build-info.json` and passing standalone smoke test).
+- **Project State**: Iteration I04 completed and v0.4.0 released (remote CI and branch synchronization verified).
+- **Current Version**: `0.4.0` (Released; archived stable reference in `build/windows/v0.3.0-stable/`)
+- **Playable Build**: **Available** at `build/windows/Triumvirat.exe` (v0.4.0 release build, SHA-256 `38C1C3B4CCADD5774AD9293EDE0543EE704191623622890D49EAD04B7AA79ED6` with verified `build/windows/build-info.json` and passing standalone smoke test).
 - **Last Implemented Task**: `[I04-REL01] Iteration Closure and v0.4.0 Release Versioning`
-- **Current Review Status**: The Product Owner approved all ten final I04-P06 playtest points on 2026-12-15. Iteration I04 is authorized for closure and v0.4.0 publication.
-- **Next Planned Task**: `I05 — Tile Abilities & Merchants` (requires explicit Product Owner authorization to begin).
+- **Current Review Status**: Iteration I04 completed and approved. The Product Owner approved all ten final I04-P06 playtest points on 2026-12-15. Release v0.4.0 published on commit `b2648e95c965988e328e91ccade0d2a012a843bd`, tag `v0.4.0` verified, remote CI run [#49650086018](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49650086018) passed.
+- **Next Planned Task**: `I05 — Tile Abilities & Merchants` (provisional; requires explicit Product Owner authorization to begin).
 - **Trading Post Connectivity**: Verified in the six-definition production catalog. The regression earns the construction cost, draws and places the Trading Post, then draws and places a 90° Straight Road to its south. Owner resolution adds a +3 ordinary record after an earlier disconnected resolution with zero from the post.
 
 ---
@@ -170,6 +170,9 @@ This document provides a concise operational status of the **Triumvirat** projec
 - **Resource Feedback and Complete Playable Integration (I04-P06, Reviewed & Approved, CI 49647776038)**:
   Fixed P05-F01 in French and English using the selected definition's orientation metadata. Paid construction and ordered production records drive board-anchored gold feedback and a presentation-only treasury counter. Camera navigation and board inspection stay available during resolution. The outgoing player stays active until the presentation finishes, then victory or the next draw opens. Local strict validation passed (100 GDScript tests, 3,081 assertions, 15 Python tests). A two-player match played through the standalone Windows UI ended at 101 gold in round 16, followed by restart at 0 gold and clean exit. Full HD evidence is under `build/previews/i04-p06/`. See the [I04 acceptance checklist](docs/iterations/I04/acceptance.md) for the 55/55 verified criteria. Remote P06 CI run [#49647776038](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49647776038) passed. Product Owner approved all ten playtest points.
 
+- **Iteration Closure & v0.4.0 Release Versioning (I04-REL01, Completed & Approved, CI 49650086018)**:
+  Completed milestone closure for Iteration I04. Remote CI run [#49650086018](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49650086018) passed on release commit `b2648e95c965988e328e91ccade0d2a012a843bd`. Master and develop synchronized via fast-forward merge. Annotated tag `v0.4.0` created and pushed. Standalone Windows release executable at `build/windows/Triumvirat.exe` verified with SHA-256 `38C1C3B4CCADD5774AD9293EDE0543EE704191623622890D49EAD04B7AA79ED6` and clean provenance manifest (`working_tree_dirty = false`). Stable `v0.3.0` archive preserved.
+
 | Task ID | Description | Status |
 | :--- | :--- | :--- |
 | `I04-P01` | Economy, target turn lifecycle & updated roadmap specifications | **Reviewed and approved** (CI 49154016442) |
@@ -179,7 +182,7 @@ This document provides a concise operational status of the **Triumvirat** projec
 | `I04-P04B` | Selective pre-placement road rotation | **Reviewed and approved** (CI 49399019146) |
 | `I04-P05` | Economy interface and inspection | **Reviewed and approved** (CI 49642032440, ten playtest points) |
 | `I04-P06` | Resource feedback and complete playable integration | **Reviewed and approved** (CI 49647776038) |
-| `I04-REL01` | Iteration closure and v0.4.0 release versioning | **Implemented** (in review) |
+| `I04-REL01` | Iteration closure and v0.4.0 release versioning | **Completed and approved** (CI 49650086018) |
 
 ---
 

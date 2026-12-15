@@ -15,7 +15,7 @@ This backlog tracks the tasks required to implement and deliver the fourth playa
 | **`I04-P04B`** | Selective pre-placement rotation | **Reviewed and approved** (CI 49399019146) | [prompts/I04-P04B.md](prompts/I04-P04B.md) |
 | **`I04-P05`** | Economy interface and inspection | **Reviewed and approved** (CI 49642032440) | [prompts/I04-P05.md](prompts/I04-P05.md) |
 | **`I04-P06`** | Resource feedback and complete playable integration | **Reviewed and approved** (CI 49647776038) | [prompts/I04-P06.md](prompts/I04-P06.md) |
-| **`I04-REL01`** | Iteration closure and v0.4.0 release versioning | **Implemented** (in review) | [prompts/I04-REL01.md](prompts/I04-REL01.md) |
+| **`I04-REL01`** | Iteration closure and v0.4.0 release versioning | **Completed and approved** (CI 49650086018) | [prompts/I04-REL01.md](prompts/I04-REL01.md) |
 
 ---
 
@@ -112,4 +112,4 @@ This backlog tracks the tasks required to implement and deliver the fourth playa
   - Rebuild clean standalone Windows executable (`working_tree_dirty = false`).
   - Prepare release notes (`docs/releases/v0.4.0.md`).
 - **Deliverables**: Tagged release milestone, clean binary, and release documentation.
-- **Status**: Planned.
+- **Status**: Completed and approved. Remote CI run [#49650086018](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49650086018) passed on release commit `b2648e95c965988e328e91ccade0d2a012a843bd`. Tag `v0.4.0` verified. Release executable and manifest verified with SHA-256 `38C1C3B4CCADD5774AD9293EDE0543EE704191623622890D49EAD04B7AA79ED6` and `working_tree_dirty = false`.

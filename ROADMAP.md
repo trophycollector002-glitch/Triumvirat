@@ -60,13 +60,13 @@ This document outlines the delivery roadmap for **Triumvirat**. In accordance wi
 - **Target Version**: `v0.4.0`
 - **Objective**: Transition to the target 3-phase turn lifecycle (Draw -> Actions -> End-of-turn production & victory check), implement free drawing and paid construction, and introduce conditional and periodic production tiles ([D046](docs/decisions.md#d046-target-turn-lifecycle), [D047](docs/decisions.md#d047-immediate-production-eligibility), [D070](docs/decisions.md#d070-free-drawing-and-paid-placement)–[D101](docs/decisions.md#d101-continue-when-territorially-blocked)).
 - **Expected Playable Result**: Free uniform tile drawing (without anti-blocking guarantee), paid tile placement with atomic treasury deduction, 6-tile production catalog (adding Trading Post and Bank), conditional road-connected production, periodic 3-turn compounding interest with half-up rounding, animated end-of-turn production sequence, treasury forecast in HUD (`X / 100 (+Y)`), board tile inspection, and victory threshold at 100 gold.
-- **Status**: **In Progress** (Specification phase `I04-P01`).
+- **Status**: **Completed** (Formally approved by Product Owner; Windows executable `v0.4.0` delivered; remote CI [#49650086018](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49650086018) verified; 55/55 acceptance criteria verified; standalone playtest approved).
 
 ### I05 — Tile Abilities & Merchants
 - **Target Version**: `v0.5.0`
 - **Objective**: Integrate activatable abilities and specialized merchant drafting ([D040](docs/decisions.md#d040-merchant-specialization), [D041](docs/decisions.md#d041-tile-abilities), [D048](docs/decisions.md#d048-ability-activation-delay), [D049](docs/decisions.md#d049-ability-usage-frequency)).
 - **Expected Playable Result**: Tiles with special tactical abilities (e.g. purchasing extra tiles), and merchant structures offering thematic drafts.
-- **Status**: *Provisional / Planned*
+- **Status**: *Provisional / Planned* (Awaiting explicit Product Owner authorization)
 
 ### I06 — Tri-Pillar Victory Paths
 - **Target Version**: `v0.6.0`
