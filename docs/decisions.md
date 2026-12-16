@@ -116,6 +116,26 @@ This document is the canonical register of approved decisions for **Triumvirat**
 | `D106` | Temporary Selection Orientation | Starts at zero; only placed instances retain final orientation | Approved |
 | `D107` | Draw Compatibility Across Orientations | Read-only geometry across allowed orientations; uniform draw | Approved |
 | `D108` | Explicit Placement Restriction Feedback | Selected reserve tile displays prioritized explanation when unplaceable (insufficient gold, quota, orientation) | Approved |
+| `D109` | Distinct Merchant Purchase Prices | Each tile definition has a configurable purchase price distinct from placement cost (Q01) | Approved |
+| `D110` | Per-Instance Turn-Based Offer Renewal | Each merchant instance receives fresh offers at start of owner turn; stable across modal actions (Q02) | Approved |
+| `D111` | Merchant Purchase Allowance | Exactly 1 successful purchase per merchant instance per owner turn; independent allowances (Q03) | Approved |
+| `D112` | Full-Reserve Replacement During Merchant Purchase | Purchasing with full reserve allows atomic replacement of chosen slot; extends D100 into ACTIONS phase (Q04) | Approved |
+| `D113` | Immediate Availability Upon Construction | Newly built merchants immediately generate offers and are usable if connected; placement allowance independent (Q05) | Approved |
+| `D114` | Three Merchant Archetypes & Declarative Catalogs | General Market (all 9), Materials Merchant (3 roads), Merchants Guild (House, Post, Bank) (Q06) | Approved |
+| `D115` | Merchant Acquisition Channels | All 3 merchants accessible via free draw; General Market also sells all 3 merchant definitions (Q07) | Approved |
+| `D116` | Road Connection Requirement for Commercial Abilities | Merchants constructible without roads; abilities inactive and tile desaturated until road-connected (Q08) | Approved |
+| `D117` | Owner-Independent Connection & Exclusive Usage | Compatible adjacent road may belong to any player; ability usable only by merchant owner during ACTIONS (Q09) | Approved |
+| `D118` | Fixed Merchant Edge Topologies | Canonical N/E/S/W edges: Market (G,G,R,G), Materials (R,G,R,G), Guild (G,R,R,R) (Q10) | Approved |
+| `D119` | Activation via Any Candidate Connected Road Edge | At least one valid road connection activates merchant; multiple connections grant no extra bonus (Q11) | Approved |
+| `D120` | Fixed Orientation for Merchants | All 3 merchants have fixed orientation 0; no merchant rotation or extra orientation textures (Q12) | Approved |
+| `D121` | Decoupled Passive Production & Abilities | Market: 0g, Materials: 0g, Guild: +2g when connected (0g disconnected); follows normal production pipeline (Q13, Q14) | Approved |
+| `D122` | Merchant Construction Costs | General Market: 4g, Materials Merchant: 3g, Merchants Guild: 6g (Q15) | Approved |
+| `D123` | Production Catalog Purchase Prices | Integer purchase prices: Roads 1g, House/Post/Market/Materials 2g, Bank/Guild 3g; construction costs unchanged (Q16) | Approved |
+| `D124` | Merchant Inspection & Commercial Modal Flow | Merchant interaction triggered via board inspection; separate purchase/construction costs and explicit restrictions (Q17) | Approved |
+| `D125` | Permanent Compact Board Ability Indicator | 3-state compact pip: Green (available), Gray (used this turn), Amber (disconnected/inactive) (Q18) | Approved |
+| `D126` | Uniform Random Offer Sampling Without Replacement | Uniform sampling up to 3 distinct offers from merchant catalog; independent of gold/placement (Q19) | Approved |
+| `D127` | Scope Limitation for Iteration I05 | Exactly 3 merchants, 9-definition catalog, no extra currencies/rarity/rotation/allowance perks (Q20) | Approved |
+| `D128` | Historical Decision Reconciliation for I05 | Harmonizes D037, D040, D041, D048, D049, D070, D099, D100, and D102 with I05 mechanics | Approved |
 
 ---
 
@@ -782,3 +802,159 @@ In I04, the indicator checks all authorized orientations independently of constr
   3. No compatible cell in selected orientation (`_eligible.is_empty()`), prompting the player to rotate the tile if rotatable.
   If construction is permitted, normal placement instructions are displayed. Unaffordable or unplaceable tiles remain consultable without activating placement mode, highlights or ghost preview on the board.
 - **Status**: Approved
+
+### D109: Distinct Merchant Purchase Prices
+- **Topic**: Merchant Economy & Pricing Models
+- **Decision**: Every tile definition possesses an authoritative integer `purchase_price` representing the gold cost to acquire it from a merchant structure (Q01). This purchase price is distinct from, and independent of, the tile's `placement_cost` (construction cost). The standard beginning-of-turn tile draw remains completely free. Consulting merchant offers is free; gold is deducted exclusively upon a successfully completed purchase.
+- **Status**: Approved (Q01)
+- **Rationale**: Distinguishes the strategic cost of drafting specific inventory on demand from the cost of deploying it onto the board, creating a flexible two-tier economy without complicating free turn-start drafting.
+
+### D110: Per-Instance Turn-Based Offer Renewal
+- **Topic**: Offer Generation & Renewal Cadence
+- **Decision**: Each placed merchant instance maintains its own independent offer state, generated or renewed at the beginning of its owner's turn during the start-of-turn transition (Q02). Offers remain strictly stable throughout the entire owner turn, persisting across modal opening, consultation, cancellation, and reopening. Opponent turns never renew or mutate another player's merchant offers.
+- **Status**: Approved (Q02)
+- **Rationale**: Eliminates exploitative rerolling through UI reopening and guarantees that merchants provide stable, dependable tactical drafting choices during the owner's active turn.
+
+### D111: Merchant Purchase Allowance
+- **Topic**: Ability Usage Frequency & Cadence
+- **Decision**: Each placed merchant instance grants exactly one successful commercial purchase per owner turn (`purchase_allowance = 1`) (Q03). Owning multiple merchant structures provides multiple independent purchase opportunities, with each structure tracking its own allowance. Viewing offers, modal cancellation, and rejected purchase attempts do not consume the allowance. The cadence model is data-driven without introducing a generic scripting engine.
+- **Status**: Approved (Q03; fulfills D049)
+- **Rationale**: Bounds drafting velocity to one transaction per structure per turn while rewarding territorial investment in multiple merchant establishments.
+
+### D112: Full-Reserve Replacement During Merchant Purchase
+- **Topic**: Inventory Management & Full Reserve
+- **Decision**: When purchasing a tile from a merchant while the personal reserve is full (6/6 slots occupied), the interaction seamlessly transitions to the established reserve replacement workflow (Q04). Confirming a replacement atomically deducts the merchant purchase price, overwrites the selected reserve slot with the purchased tile, and consumes the merchant's purchase allowance. The replaced tile is permanently discarded with zero gold compensation. Cancellation leaves reserve, gold, allowance, and merchant offers unmodified. Decision D100 is extended to authorize full-reserve replacement during merchant purchases in the ACTIONS phase; standalone discard remains strictly prohibited.
+- **Status**: Approved (Q04; extends D100)
+- **Rationale**: Maintains the strict 6-slot inventory constraint without deadlocking players who wish to purchase specialized tiles with a full reserve.
+
+### D113: Immediate Availability Upon Construction
+- **Topic**: Construction Timing & Initial Availability
+- **Decision**: Newly constructed merchant structures immediately sample their initial offers upon placement and become available for commercial interaction during the very turn of their construction, provided their road connection activation condition is satisfied (Q05). Constructing a merchant consumes the active player's normal placement allowance. Successfully purchasing from a merchant adds a tile to reserve and does not consume or grant placement allowances.
+- **Status**: Approved (Q05; fulfills D048)
+- **Rationale**: Eliminates artificial cooldowns and rewards timely infrastructure construction by granting immediate commercial utility upon placement.
+
+### D114: Three Merchant Archetypes and Declarative Catalogs
+- **Topic**: Merchant Specialization & Catalog Filtering
+- **Decision**: Iteration I05 introduces exactly three merchant archetypes with declarative, data-driven catalog memberships (Q06):
+  1. **General Market** (`general_market` / Marché généraliste): Offers all nine accessible production definitions.
+  2. **Materials Merchant** (`materials_merchant` / Marchand de matériaux): Thematic infrastructure specialist offering the three road definitions (`straight_road`, `road_curve`, `road_end`).
+  3. **Merchants Guild** (`merchants_guild` / Guilde des marchands): Prestigious civil guild offering the three core economic buildings (`house`, `trading_post`, `bank`).
+- **Status**: Approved (Q06; fulfills D040)
+- **Rationale**: Provides clear strategic identities—broad flexibility versus targeted infrastructure or heavy economy—without hardcoding definition lists in controller logic.
+
+### D115: Merchant Acquisition Channels
+- **Topic**: Drafting Pools & Progression
+- **Decision**: All three merchant definitions are fully accessible through the standard, free beginning-of-turn draw (Q07). Additionally, the General Market includes all three merchant definitions (including its own) in its accessible catalog. No unlocking prerequisites, player level gates, or progression requirements are imposed.
+- **Status**: Approved (Q07)
+- **Rationale**: Ensures immediate strategic accessibility for both players from round 1, consistent with the open competitive board game design.
+
+### D116: Road Connection Requirement for Commercial Abilities
+- **Topic**: Territorial Activation Conditions
+- **Decision**: All three merchant structures can be legally constructed on any valid orthogonal adjacency without requiring an active road connection at placement time (Q08). However, their commercial abilities remain inactive until at least one compatible road connection is established. Disconnected merchants display visual desaturation via the established luminance shader/texture mechanism. Supersedes earlier proposals for merchant-specific activation conditions in the initial catalog.
+- **Status**: Approved (Q08; supersedes prior merchant-specific condition draft)
+- **Rationale**: Aligns merchant activation with the proven, readable road connectivity model of the Trading Post, ensuring clear visual state feedback across the board.
+
+### D117: Owner-Independent Connection and Exclusive Owner Usage
+- **Topic**: Connectivity Ownership & Access Rights
+- **Decision**: A merchant's road connection requirement is satisfied by contacting a compatible road edge belonging to *either* player (friendly or opponent) (Q09). Regardless of who owns the adjacent road, the merchant's commercial ability is strictly reserved for the owner of the merchant tile, and may only be activated during the owner's active ACTIONS phase.
+- **Status**: Approved (Q09; aligns with D090)
+- **Rationale**: Encourages tactical exploitation of opponent road networks while guaranteeing strict ownership boundaries over economic abilities.
+
+### D118: Fixed Merchant Edge Topologies
+- **Topic**: Physical Tile Edge Composition
+- **Decision**: The three merchant tiles adhere to canonical cardinal edge orders (North, East, South, West) (Q10):
+  - **General Market**: Grass, Grass, Road, Grass (Road on South).
+  - **Materials Merchant**: Road, Grass, Road, Grass (Roads on North and South).
+  - **Merchants Guild**: Grass, Road, Road, Road (Roads on East, South, and West).
+  All placements must strictly satisfy 4-edge compatibility across all neighboring occupied cells.
+- **Status**: Approved (Q10)
+- **Rationale**: Offers distinct tactical connectivity footprints, ranging from easy single-road integration (Market) to complex multi-road junctions (Guild).
+
+### D119: Activation via Any Candidate Connected Road Edge
+- **Topic**: Multi-Edge Activation Threshold
+- **Decision**: For merchant tiles with multiple road edges (Materials Merchant and Merchants Guild), connecting *at least one* road edge to an adjacent road tile is necessary and sufficient to activate the merchant's ability (and passive production where applicable) (Q11). Additional valid connections beyond the first do not increase production, purchase allowance, or offer variety. The condition model is generalized to test candidate connection edges, while preserving the Trading Post's South-only rule.
+- **Status**: Approved (Q11)
+- **Rationale**: Prevents overly restrictive connectivity constraints on multi-road tiles while keeping bonus mechanics binary and straightforward.
+
+### D120: Fixed Orientation for Merchants (No Rotation)
+- **Topic**: Rotation Governance
+- **Decision**: All three merchant definitions possess a fixed orientation of 0° (Q12). They do not authorize alternative rotations, do not generate rotated orientation textures, and do not display rotation controls during construction or inspection. Road rotation rules introduced in D102 remain strictly limited to road tiles. Exactly three original graphical tile assets are required for I05.
+- **Status**: Approved (Q12; confirms D102 boundaries)
+- **Rationale**: Focuses art and gameplay scope on merchant mechanics and spatial placement constraints without multiplying asset variants prematurely.
+
+### D121: Decoupled Passive Production and Commercial Abilities
+- **Topic**: Tile Yields & Income Forecasting
+- **Decision**: Passive turn-end gold production is structurally decoupled from activatable commercial abilities (Q13, Q14). Passive yields are defined as:
+  - **General Market**: 0 ordinary gold.
+  - **Materials Merchant**: 0 ordinary gold.
+  - **Merchants Guild**: +2 ordinary gold per owner turn when road-connected (0 gold when disconnected).
+  Guild production resolves during the end-of-turn resolution phase and is integrated into the HUD income forecast (`(+Y)`). No interest or connection count multipliers apply.
+- **Status**: Approved (Q13, Q14)
+- **Rationale**: Reflects thematic differences—the Guild generates passive guild dues while smaller specialized markets focus purely on transactional drafting.
+
+### D122: Merchant Construction Costs
+- **Topic**: Placement Economics
+- **Decision**: Constructing a merchant from reserve requires deducting its designated `placement_cost` from the player's treasury upon placement (Q15):
+  - **Materials Merchant**: 3 gold.
+  - **General Market**: 4 gold.
+  - **Merchants Guild**: 6 gold.
+  Attempting to place a merchant without sufficient gold is rejected with explicit prioritized feedback pursuant to D108.
+- **Status**: Approved (Q15)
+- **Rationale**: Calibrates investment thresholds according to economic potency and edge versatility.
+
+### D123: Production Catalog Purchase Prices
+- **Topic**: Merchant Purchase Price Schedule
+- **Decision**: Authoritative merchant purchase prices are established across all nine definitions in the I05 catalog (Q16):
+  - **Roads** (`straight_road`, `road_curve`, `road_end`): 1 gold (placement cost 0).
+  - **House** (`house`): 2 gold (placement cost 0).
+  - **Trading Post** (`trading_post`): 2 gold (placement cost 4).
+  - **General Market** (`general_market`): 2 gold (placement cost 4).
+  - **Materials Merchant** (`materials_merchant`): 2 gold (placement cost 3).
+  - **Bank** (`bank`): 3 gold (placement cost 8).
+  - **Merchants Guild** (`merchants_guild`): 3 gold (placement cost 6).
+  Existing I04 construction costs remain completely unchanged.
+- **Status**: Approved (Q16)
+- **Rationale**: Provides balanced transactional drafting fees that scale moderately with long-term strategic yield.
+
+### D124: Merchant Inspection and Commercial Modal Flow
+- **Topic**: User Interface & Ability Invocation
+- **Decision**: Commercial interaction is initiated via the existing board tile inspection workflow (Q17). Left-clicking an owned, connected merchant outside placement mode displays its status in the sidebar along with an active « Consulter les offres » (« Consult Offers ») button. Activating the button opens a dedicated commercial modal displaying up to three proposals with artwork, name, purchase cost, construction cost, and real-time geometric compatibility. If the player has insufficient gold for the purchase price, the purchase button is disabled with explicit affordability feedback. Inspecting opposing merchants or inspecting during end-of-turn resolution remains strictly read-only.
+- **Status**: Approved (Q17)
+- **Rationale**: Harmonizes ability access with established inspection interactions, avoiding cluttered board controls while providing rich transactional clarity.
+
+### D125: Permanent Compact Board Ability Indicator
+- **Topic**: Visual Status & Ability Readiness
+- **Decision**: Placed merchant tiles feature a compact, permanent ability status indicator on the board presentation, independent of the player ownership banner (Q18):
+  - **Green**: Ability available and ready for use this owner turn.
+  - **Gray**: Ability already successfully used during the current owner turn.
+  - **Amber**: Ability inactive because the road connection condition is unsatisfied.
+  The indicator remains clearly legible against pixel art textures without obscuring ownership identification or tile features.
+- **Status**: Approved (Q18)
+- **Rationale**: Gives players immediate board-level situational awareness regarding available commercial actions without requiring manual tile-by-tile inspection.
+
+### D126: Uniform Random Offer Sampling Without Replacement
+- **Topic**: Merchant Drafting Mechanics
+- **Decision**: Merchant offer generation executes uniform random sampling without replacement from the merchant's declared catalog (Q19). Up to three distinct offers are presented. When a catalog contains three or fewer definitions (as with the Materials Merchant and Merchants Guild), all distinct definitions are offered without duplicates. Offer generation is strictly independent of current player gold, placement allowance, or board compatibility. No anti-blocking algorithms, weighted probabilities, rarity tiers, or paid rerolls are introduced.
+- **Status**: Approved (Q19; extends D099 principles)
+- **Rationale**: Preserves transparent, deterministic board-game fairness across all drafting mechanisms.
+
+### D127: Scope Limitation for Iteration I05
+- **Topic**: Iteration Boundary & Feature Governance
+- **Decision**: Iteration I05 is strictly restricted to implementing the three merchant archetypes, their declarative catalogs, road connectivity conditions, commercial purchase transactions, board indicators, and associated UI/inspection flows (Q20). Explicitly excluded: extra placement allowances, reserve expansions beyond 6 slots, military or religious mechanics, alternative currencies, merchant tile rotation, tile rarity classifications, and persistent progression/unlocking systems. The final playable catalog contains exactly nine definitions.
+- **Status**: Approved (Q20)
+- **Rationale**: Protects development focus and ensures delivery of a robust, fully validated playable milestone adhering to the Gameplay First principle.
+
+### D128: Historical Decision Reconciliation for I05
+- **Topic**: Architecture Harmonization & Decision Consistency
+- **Decision**: Formally reconciles prior decisions with I05 mechanics:
+  - **D037 (Tile Acquisition and Merchants)**: Confirmed and operationalized; standard turn draw remains free, while merchants provide paid drafting from thematic catalogs.
+  - **D040 (Merchant Specialization)**: Operationalized via declarative `merchant_catalog_ids`.
+  - **D041 (Tile Abilities)**: Operationalized for merchant purchasing; generic ability scripting engines remain deferred.
+  - **D048 (Ability Activation Delay)**: Clarified; newly constructed merchants are immediately available once road-connected.
+  - **D049 (Ability Usage Frequency)**: Operationalized as 1 purchase per merchant instance per owner turn.
+  - **D070 (Free Drawing and Paid Placement)**: Reaffirmed; drawing is free, placement is paid, merchant acquisition is paid via separate purchase price.
+  - **D099 (Remove Anti-Blocking Guarantee)**: Reaffirmed; merchant offer generation uses pure uniform sampling without anti-blocking logic.
+  - **D100 (Discard Only Through Full-Reserve Replacement)**: Extended to permit replacement during merchant purchases in ACTIONS phase; standalone discard remains prohibited.
+  - **D102 (Selective Pre-Placement Rotation)**: Reaffirmed; rotation applies exclusively to road tiles; merchants are fixed at 0°.
+- **Status**: Approved
+- **Rationale**: Maintains a unified, unambiguous canonical record across iterative development stages.

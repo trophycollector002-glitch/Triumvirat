@@ -6,13 +6,13 @@ This document provides a concise operational status of the **Triumvirat** projec
 
 ## 1. Project Snapshot
 
-- **Current Iteration**: `I04 — Economy & Target Turn Lifecycle`
-- **Project State**: Iteration I04 completed and v0.4.0 released (remote CI and branch synchronization verified).
-- **Current Version**: `0.4.0` (Released; archived stable reference in `build/windows/v0.3.0-stable/`)
+- **Current Iteration**: `I05 — Tile Abilities & Merchants`
+- **Project State**: Specification phase (`I05-P01`) authorized by Product Owner.
+- **Current Version**: `0.4.0` (Released stable baseline; `v0.5.0` is the target of I05; archived stable references in `build/windows/v0.3.0-stable/`)
 - **Playable Build**: **Available** at `build/windows/Triumvirat.exe` (v0.4.0 release build, SHA-256 `38C1C3B4CCADD5774AD9293EDE0543EE704191623622890D49EAD04B7AA79ED6` with verified `build/windows/build-info.json` and passing standalone smoke test).
-- **Last Implemented Task**: `[I04-REL01] Iteration Closure and v0.4.0 Release Versioning`
-- **Current Review Status**: Iteration I04 completed and approved. The Product Owner approved all ten final I04-P06 playtest points on 2026-12-15. Release v0.4.0 published on commit `b2648e95c965988e328e91ccade0d2a012a843bd`, tag `v0.4.0` verified, remote CI run [#49650086018](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49650086018) passed.
-- **Next Planned Task**: `I05 — Tile Abilities & Merchants` (provisional; requires explicit Product Owner authorization to begin).
+- **Last Implemented Task**: `[I05-P01] Specify Tile Abilities and Merchants`
+- **Current Review Status**: Iteration I05 authorized by Product Owner. Decisions D109–D128 registered, full specification suite created (scope, functional, technical, acceptance, backlog), awaiting review of I05-P01.
+- **Next Planned Task**: `I05-P02 — Ability and Merchant Domain` (requires review and authorization of I05-P01).
 - **Trading Post Connectivity**: Verified in the six-definition production catalog. The regression earns the construction cost, draws and places the Trading Post, then draws and places a 90° Straight Road to its south. Owner resolution adds a +3 ordinary record after an earlier disconnected resolution with zero from the post.
 
 ---
@@ -148,7 +148,7 @@ This document provides a concise operational status of the **Triumvirat** projec
 
   *Deferred regression observation*: `test_genuine_end_to_end_user_driven_match()` in `tests/test_match_screen.gd` verifies accumulation and replacement through UI interactions, but terminates after replacement rather than continuing through victory, restart and quit. Completion of the full user-driven end-to-end match loop is scheduled for I04 implementation, adapted to the new target turn lifecycle.
 
-### Active Iteration Backlog (I04)
+### Completed Economic Engine & Turn Lifecycle (Iteration I04 — Approved & Closed)
 - **Economy, Turn Lifecycle & Roadmap Specifications (I04-P01, Reviewed & Approved)**:
   Consolidated Product Owner decisions D070 through D101 in `docs/decisions.md`. Reconciled historical decisions (D028, D029, D037, D039, D046, D047, D052, D057, D069). Authored complete iteration documentation suite (`scope.md`, `functional-specification.md`, `technical-specification.md`, `acceptance.md` with 45 criteria, and `backlog.md`). Extended `ROADMAP.md` through Final v1.0.0 and post-release. Remote CI run [#49154016442](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49154016442) completed successfully. Product Owner approved.
 
@@ -173,16 +173,19 @@ This document provides a concise operational status of the **Triumvirat** projec
 - **Iteration Closure & v0.4.0 Release Versioning (I04-REL01, Completed & Approved, CI 49650086018)**:
   Completed milestone closure for Iteration I04. Remote CI run [#49650086018](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49650086018) passed on release commit `b2648e95c965988e328e91ccade0d2a012a843bd`. Master and develop synchronized via fast-forward merge. Annotated tag `v0.4.0` created and pushed. Standalone Windows release executable at `build/windows/Triumvirat.exe` verified with SHA-256 `38C1C3B4CCADD5774AD9293EDE0543EE704191623622890D49EAD04B7AA79ED6` and clean provenance manifest (`working_tree_dirty = false`). Stable `v0.3.0` archive preserved.
 
+### Active Implementation (Iteration I05 — In Progress)
+
+- **Tile Abilities & Merchant Gameplay Specifications (I05-P01, Implemented)**:
+  Consolidated approved Product Owner decisions `D109` through `D128` (addressing Q01–Q20) in `docs/decisions.md`. Reconciled historical decisions (`D037`, `D040`, `D041`, `D048`, `D049`, `D070`, `D099`, `D100`, `D102`). Authored complete I05 documentation suite (`scope.md`, `functional-specification.md`, `technical-specification.md`, `acceptance.md` with 36 criteria, and `backlog.md`). Preserved `v0.4.0` as the released baseline.
+
 | Task ID | Description | Status |
 | :--- | :--- | :--- |
-| `I04-P01` | Economy, target turn lifecycle & updated roadmap specifications | **Reviewed and approved** (CI 49154016442) |
-| `I04-P02` | Economy and turn lifecycle domain | **Reviewed and approved** (CI 49379230441) |
-| `I04-P03` | Conditional and periodic production domain | **Reviewed and approved** (CI 49385599719) |
-| `I04-P04` | Economic tile assets (Trading Post & Bank) | **Reviewed and approved** |
-| `I04-P04B` | Selective pre-placement road rotation | **Reviewed and approved** (CI 49399019146) |
-| `I04-P05` | Economy interface and inspection | **Reviewed and approved** (CI 49642032440, ten playtest points) |
-| `I04-P06` | Resource feedback and complete playable integration | **Reviewed and approved** (CI 49647776038) |
-| `I04-REL01` | Iteration closure and v0.4.0 release versioning | **Completed and approved** (CI 49650086018) |
+| `I05-P01` | Tile abilities & merchant gameplay specifications | **Implemented** (in review) |
+| `I05-P02` | Ability and merchant domain | Planned |
+| `I05-P03` | Merchant tile assets (General Market, Materials, Guild) | Planned |
+| `I05-P04` | Merchant UI, commercial modal & inspection | Planned |
+| `I05-P05` | Resource spending feedback & playable integration | Planned |
+| `I05-REL01` | Iteration closure and v0.5.0 release versioning | Planned |
 
 ---
 
@@ -190,12 +193,13 @@ This document provides a concise operational status of the **Triumvirat** projec
 
 - [WORKFLOW.md](WORKFLOW.md) — Collaboration rules, lifecycle, and definition of done.
 - [AGENTS.md](AGENTS.md) — Mandatory development and validation constraints for AI agents.
-- [docs/decisions.md](docs/decisions.md) — Canonical architectural and design decisions (D001–D069).
+- [docs/decisions.md](docs/decisions.md) — Canonical architectural and design decisions (D001–D128).
 - [docs/art/art-direction.md](docs/art/art-direction.md) — Artistic identity, pixel art standards, and rendering baseline.
 - [docs/art/asset-pipeline.md](docs/art/asset-pipeline.md) — Asset production workflow, technical validation, and budgets.
-- [docs/iterations/I03/scope.md](docs/iterations/I03/scope.md) — Scope and goals for iteration I03.
-- [docs/iterations/I03/functional-specification.md](docs/iterations/I03/functional-specification.md) — Authoritative gameplay rules and match lifecycle for I03.
-- [docs/iterations/I03/technical-specification.md](docs/iterations/I03/technical-specification.md) — Component architecture, reserve model, and i18n architecture.
-- [docs/iterations/I03/acceptance.md](docs/iterations/I03/acceptance.md) — Acceptance criteria and verification scenarios for I03.
+- [docs/iterations/I05/scope.md](docs/iterations/I05/scope.md) — Scope and goals for iteration I05.
+- [docs/iterations/I05/functional-specification.md](docs/iterations/I05/functional-specification.md) — Authoritative gameplay rules and merchant mechanics for I05.
+- [docs/iterations/I05/technical-specification.md](docs/iterations/I05/technical-specification.md) — Component architecture, merchant domain models, and transaction contracts.
+- [docs/iterations/I05/acceptance.md](docs/iterations/I05/acceptance.md) — Acceptance criteria and verification scenarios for I05.
+- [docs/iterations/I05/backlog.md](docs/iterations/I05/backlog.md) — Task breakdown and status for I05.
 - [docs/technical/validation.md](docs/technical/validation.md) — Unified validation command and test framework guide.
 - [docs/technical/build-and-export.md](docs/technical/build-and-export.md) — Windows build pipeline & export guide.
