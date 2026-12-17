@@ -11,6 +11,7 @@ description_key = &"TILE_BANK_DESC"
 texture_path = "res://assets/tiles/bank.png"
 base_gold_production = 0
 placement_cost = 8
+purchase_price = 3
 edge_north = &"grass"
 edge_east = &"grass"
 edge_south = &"grass"

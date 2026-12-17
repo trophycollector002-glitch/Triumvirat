@@ -10,6 +10,9 @@ func test_production_orientation_matrix_and_texture_mapping() -> void:
 		&"road_end": ["GGGR", "RGGG", "GRGG", "GGRG"],
 		&"trading_post": ["GGRG"],
 		&"bank": ["GGGG"],
+		&"general_market": ["GGRG"],
+		&"materials_merchant": ["RGRG"],
+		&"merchants_guild": ["GRRR"],
 	}
 	assert_eq(catalog.get_all_definitions().size(), matrix.size())
 	for id: StringName in matrix:
@@ -93,7 +96,7 @@ func test_production_catalog_trading_post_from_real_draw_to_connected_income() -
 	rng.seed = 428
 	engine.set_rng(rng)
 	assert_true(engine.initialize_match(MatchConfig.new()))
-	assert_eq(engine.get_all_tile_definitions().size(), 6)
+	assert_eq(engine.get_all_tile_definitions().size(), 9)
 	var post := Vector2i(1, 5)
 	var road := post + Vector2i.DOWN
 

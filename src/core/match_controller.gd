@@ -3,6 +3,8 @@ extends RefCounted
 
 ## Emitted once per accepted command, after all state changes have committed.
 signal state_changed
+## Emitted upon successful merchant purchase transaction.
+signal merchant_purchase_completed(player_id: int, coords: Vector2i, definition_id: StringName, cost: int)
 
 enum State { UNINITIALIZED, PLAYER_TURN, MATCH_OVER }
 enum TurnPhase { DRAW = 0, ACTIONS = 1, RESOLUTION = 2, ACQUISITION = 0 }
@@ -357,6 +359,10 @@ func try_place_from_reserve(player_id: int, expected_turn_id: int, coords: Vecto
 		return false
 	_next_placement_sequence += 1
 
+	if def.is_merchant:
+		new_tile.purchase_allowance = 1
+		new_tile.merchant_offers = _sample_merchant_offers(def)
+
 	player.gold -= def.placement_cost
 	player.remove_from_reserve(slot_index)
 	player.placement_allowance -= 1
@@ -484,6 +490,7 @@ func _start_turn() -> void:
 	_state = State.PLAYER_TURN
 	_turn_phase = TurnPhase.DRAW
 	_generate_proposals()
+	_renew_active_player_merchants()
 
 
 ## Uniform random sampling without replacement from all accessible definitions (D099).
@@ -509,6 +516,159 @@ func _sample_without_replacement(pool: Array[StringName], count: int) -> Array[S
 		result.append(available[idx])
 		available.remove_at(idx)
 	return result
+
+
+# --- Merchant Abilities & Transactions (D109–D128) ---
+
+func get_merchant_offers(coords: Vector2i) -> Array[StringName]:
+	var tile: TileInstance = _board.get_tile(coords)
+	if tile == null:
+		return []
+	var def: TileDefinition = _catalog.get_definition(tile.definition_id)
+	if def == null or not def.is_merchant:
+		return []
+	return tile.merchant_offers.duplicate()
+
+
+func get_merchant_purchase_allowance(coords: Vector2i) -> int:
+	var tile: TileInstance = _board.get_tile(coords)
+	if tile == null:
+		return 0
+	var def: TileDefinition = _catalog.get_definition(tile.definition_id)
+	if def == null or not def.is_merchant:
+		return 0
+	return tile.purchase_allowance
+
+
+func is_merchant_connected(coords: Vector2i) -> bool:
+	var tile: TileInstance = _board.get_tile(coords)
+	if tile == null:
+		return false
+	var def: TileDefinition = _catalog.get_definition(tile.definition_id)
+	if def == null or not def.is_merchant:
+		return false
+	return ProductionService.is_tile_condition_met(_board, coords, _catalog)
+
+
+func is_merchant_eligible(coords: Vector2i) -> bool:
+	var tile: TileInstance = _board.get_tile(coords)
+	if tile == null or tile.owner_id != _active_player_id:
+		return false
+	var def: TileDefinition = _catalog.get_definition(tile.definition_id)
+	if def == null or not def.is_merchant:
+		return false
+	if tile.purchase_allowance <= 0:
+		return false
+	return is_merchant_connected(coords)
+
+
+func can_purchase_from_merchant(coords: Vector2i, definition_id: StringName) -> bool:
+	if _notifying or _state != State.PLAYER_TURN or _turn_phase != TurnPhase.ACTIONS:
+		return false
+	if not is_merchant_eligible(coords):
+		return false
+	var tile: TileInstance = _board.get_tile(coords)
+	if not (definition_id in tile.merchant_offers):
+		return false
+	var target_def: TileDefinition = _catalog.get_definition(definition_id)
+	if target_def == null or not target_def.is_valid_definition() or target_def.purchase_price < 0:
+		return false
+	var player: PlayerState = _players.get(_active_player_id)
+	if player == null or player.gold < target_def.purchase_price:
+		return false
+	return true
+
+
+func try_purchase_from_merchant(
+	coords: Vector2i,
+	definition_id: StringName,
+	expected_generation: int,
+	expected_turn_id: int,
+	expected_revision: int,
+	replace_index: int = -1,
+	player_id: int = -1
+) -> bool:
+	if _notifying or _state != State.PLAYER_TURN or _turn_phase != TurnPhase.ACTIONS:
+		return false
+	if expected_generation != _match_generation or expected_turn_id != _turn_id:
+		return false
+	if player_id != -1 and player_id != _active_player_id:
+		return false
+
+	var player: PlayerState = _players.get(_active_player_id)
+	if player == null or player.reserve_revision != expected_revision:
+		return false
+
+	var tile: TileInstance = _board.get_tile(coords)
+	if tile == null or tile.owner_id != _active_player_id:
+		return false
+
+	var merchant_def: TileDefinition = _catalog.get_definition(tile.definition_id)
+	if merchant_def == null or not merchant_def.is_valid_definition() or not merchant_def.is_merchant:
+		return false
+
+	if tile.purchase_allowance <= 0:
+		return false
+
+	if not is_merchant_connected(coords):
+		return false
+
+	if not (definition_id in tile.merchant_offers):
+		return false
+
+	var target_def: TileDefinition = _catalog.get_definition(definition_id)
+	if target_def == null or not target_def.is_valid_definition() or target_def.purchase_price < 0:
+		return false
+
+	if player.gold < target_def.purchase_price:
+		return false
+
+	var cap: int = get_reserve_capacity()
+	var is_full: bool = player.is_reserve_full(cap)
+	if is_full:
+		if replace_index < 0 or replace_index >= player.reserve.size():
+			return false
+	else:
+		if replace_index != -1:
+			return false
+
+	# Atomic state changes (D112)
+	player.gold -= target_def.purchase_price
+	tile.purchase_allowance = 0
+
+	if is_full:
+		player.replace_reserve_slot(replace_index, definition_id)
+	else:
+		player.add_to_reserve(definition_id, cap)
+
+	merchant_purchase_completed.emit(_active_player_id, coords, definition_id, target_def.purchase_price)
+	_notify_state_changed()
+	return true
+
+
+func _renew_active_player_merchants() -> void:
+	var player_tiles: Array[TileInstance] = _board.get_player_tiles(_active_player_id)
+	player_tiles.sort_custom(func(a: TileInstance, b: TileInstance) -> bool:
+		return a.placement_sequence < b.placement_sequence
+	)
+	for tile: TileInstance in player_tiles:
+		var def: TileDefinition = _catalog.get_definition(tile.definition_id)
+		if def != null and def.is_merchant:
+			tile.purchase_allowance = 1
+			tile.merchant_offers = _sample_merchant_offers(def)
+
+
+func _sample_merchant_offers(merchant_def: TileDefinition) -> Array[StringName]:
+	if merchant_def == null or not merchant_def.is_merchant:
+		return []
+	var pool: Array[StringName] = []
+	for cat_id: StringName in merchant_def.merchant_catalog_ids:
+		if _catalog.has_definition(cat_id) and not pool.has(cat_id):
+			pool.append(cat_id)
+	if pool.is_empty():
+		return []
+	var needed_count: int = mini(3, pool.size())
+	return _sample_without_replacement(pool, needed_count)
 
 
 func _notify_state_changed() -> void:

@@ -12,6 +12,7 @@ texture_path = "res://assets/tiles/straight_road.png"
 orientation_textures = Dictionary[int, String]({1: "res://assets/tiles/straight_road_90.png"})
 base_gold_production = 0
 placement_cost = 0
+purchase_price = 1
 edge_north = &"grass"
 edge_east = &"road"
 edge_south = &"grass"

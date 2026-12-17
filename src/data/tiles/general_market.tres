@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="TileDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/tile_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"general_market"
+display_name = "Marché généraliste"
+name_key = &"TILE_GENERAL_MARKET_NAME"
+description_key = &"TILE_GENERAL_MARKET_DESC"
+texture_path = "res://assets/tiles/house.png"
+base_gold_production = 0
+placement_cost = 4
+purchase_price = 2
+edge_north = &"grass"
+edge_east = &"grass"
+edge_south = &"road"
+edge_west = &"grass"
+requires_road_connection = true
+road_connection_edge = 2
+road_connection_edges = [2]
+road_connection_ownership = 0
+is_periodic = false
+periodic_cycle_turns = 0
+periodic_interest_rate_percent = 0
+is_merchant = true
+merchant_catalog_ids = [&"house", &"straight_road", &"road_curve", &"road_end", &"trading_post", &"bank", &"general_market", &"materials_merchant", &"merchants_guild"]

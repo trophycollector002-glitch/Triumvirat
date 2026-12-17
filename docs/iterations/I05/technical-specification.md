@@ -100,10 +100,11 @@ const _MERCHANTS_GUILD := preload("res://src/data/tiles/merchants_guild.tres")
 ### 3.1 Deterministic Start-of-Turn RNG Sequencing
 To maintain exact match reproducibility across seeded simulations ([D015](../../decisions.md#d015-gameplay-first-principle)):
 1. **Standard Turn Draw**: At the transition to `TurnPhase.DRAW`, 3 proposals are sampled from accessible catalog definitions using the match RNG.
-2. **Merchant Offer Renewal**: The controller iterates through all placed tiles owned by the active player sorted deterministically by `placement_sequence` (or coordinates). For each tile where `def.is_merchant`:
+2. **Merchant Offer Renewal**: The controller iterates through all placed tiles owned by the active player sorted deterministically in ascending `placement_sequence` order. For each tile where `def.is_merchant`:
    - `tile.purchase_allowance = 1`
    - `tile.merchant_offers = _sample_merchant_offers(tile)`
 3. **Modal Isolation**: Opening, inspecting, or closing merchant modals does not consume RNG.
+4. **Placement RNG Purity**: Ordinary non-merchant tile placement never consumes RNG. Successful construction of a new merchant instance is the explicit exception, as it immediately samples that merchant's initial offers upon placement. Rejected placement or purchase commands consume zero RNG.
 
 ### 3.2 Public MatchController API Contracts
 

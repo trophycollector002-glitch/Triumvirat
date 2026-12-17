@@ -16,6 +16,7 @@ orientation_textures = Dictionary[int, String]({
 })
 base_gold_production = 0
 placement_cost = 0
+purchase_price = 1
 edge_north = &"grass"
 edge_east = &"road"
 edge_south = &"road"

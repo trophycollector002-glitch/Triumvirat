@@ -8,8 +8,8 @@ This backlog tracks the tasks required to implement and deliver the fifth playab
 
 | Identifier | Description | Status | Reference |
 | :--- | :--- | :--- | :--- |
-| **`I05-P01`** | Tile abilities & merchant gameplay specifications | **Implemented** (in review) | [prompts/I05-P01.md](prompts/I05-P01.md) |
-| **`I05-P02`** | Ability and merchant domain | Planned | — |
+| **`I05-P01`** | Tile abilities & merchant gameplay specifications | **Reviewed and approved** (CI 49900477673) | [prompts/I05-P01.md](prompts/I05-P01.md) |
+| **`I05-P02`** | Ability and merchant domain | **Implemented** (in review) | [prompts/I05-P02.md](prompts/I05-P02.md) |
 | **`I05-P03`** | Merchant tile assets (General Market, Materials, Guild) | Planned | — |
 | **`I05-P04`** | Merchant UI, commercial modal & inspection | Planned | — |
 | **`I05-P05`** | Resource spending feedback & playable integration | Planned | — |
@@ -27,7 +27,7 @@ This backlog tracks the tasks required to implement and deliver the fifth playab
   - Update `STATUS.md` and `ROADMAP.md` reflecting active I05 specification work while preserving `v0.4.0` as released baseline.
   - Archive prompt to `docs/iterations/I05/prompts/I05-P01.md`.
 - **Deliverables**: Canonical I05 documentation suite.
-- **Status**: Implemented (in review).
+- **Status**: Reviewed and approved (CI 49900477673).
 
 ### I05-P02: Ability and Merchant Domain
 - **Scope**:
@@ -40,7 +40,7 @@ This backlog tracks the tasks required to implement and deliver the fifth playab
   - Implement atomic `try_purchase_from_merchant` transaction supporting direct placement and full-reserve replacement.
   - Add comprehensive unit tests in `tests/test_merchants_and_abilities.gd`.
 - **Deliverables**: Core domain models, transactional APIs, and test suite.
-- **Status**: Planned.
+- **Status**: Implemented (in review).
 
 ### I05-P03: Merchant Tile Assets
 - **Scope**:

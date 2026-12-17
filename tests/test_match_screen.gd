@@ -21,7 +21,7 @@ func before_each() -> void:
 	_open_match(MatchConfig.new(), 0.0)
 
 
-func _open_match(config: MatchConfig, animation_scale: float, seed_value: int = -1) -> void:
+func _open_match(config: MatchConfig, animation_scale: float, seed_value: int = -1, legacy_catalog: bool = false) -> void:
 	_screen = _SCENE.instantiate() as MatchScreen
 	_screen.match_config = config
 	_screen.economy_animation_scale = animation_scale
@@ -29,6 +29,22 @@ func _open_match(config: MatchConfig, animation_scale: float, seed_value: int = 
 		var rng := RandomNumberGenerator.new()
 		rng.seed = seed_value
 		_screen._match.set_rng(rng)
+	if legacy_catalog:
+		var cat := TileCatalog.new()
+		cat._definitions = {
+			&"house": cat._definitions[&"house"],
+			&"straight_road": cat._definitions[&"straight_road"],
+			&"road_curve": cat._definitions[&"road_curve"],
+			&"road_end": cat._definitions[&"road_end"],
+			&"trading_post": cat._definitions[&"trading_post"],
+			&"bank": cat._definitions[&"bank"],
+		}
+		cat._ordered_definitions = [
+			cat._definitions[&"house"], cat._definitions[&"straight_road"],
+			cat._definitions[&"road_curve"], cat._definitions[&"road_end"],
+			cat._definitions[&"trading_post"], cat._definitions[&"bank"],
+		]
+		_screen._match._catalog = cat
 	_tree.root.add_child(_screen)
 	_engine = _screen._match
 	_viewport = _screen.get_node("%BoardViewport")
@@ -452,11 +468,9 @@ func test_fresh_selection_required_for_multiple_allowances_and_stale_rejection()
 
 
 func test_genuine_end_to_end_user_driven_match() -> void:
-	# Start with a House offer so Player 1 can build with zero starting gold.
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 3
-	_engine.set_rng(rng)
-	assert_true(_engine.restart_match())
+	# Start with a House offer so Player 1 can build with zero starting gold using legacy 6-definition fixture.
+	_screen.free()
+	_open_match(MatchConfig.new(), 0.0, 3, true)
 	await _tree.process_frame
 	# Turn 1: Player 1 in Acquisition phase via visible modal
 	assert_true(_screen._acquisition.visible)
@@ -633,7 +647,7 @@ func test_complete_animated_economy_match_through_player_input() -> void:
 	config.victory_gold_threshold = 20
 	config.reserve_capacity = 1
 	config.proposal_count = 6
-	_open_match(config, 1.0, 428)
+	_open_match(config, 1.0, 428, true)
 	await _tree.process_frame
 	var house := Vector2i(0, 5)
 	var extra_house := Vector2i(1, 5)

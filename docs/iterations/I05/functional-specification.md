@@ -109,12 +109,12 @@ Iteration I05 expands the production catalog to exactly nine tile definitions ([
 ```
 
 ### 4.1 Merchant Offer Lifecycle & Cadence
-1. **Turn Start Generation**: At the start of a player's turn, the engine iterates over all merchant instances owned by the active player. For each merchant:
+1. **Turn Start Generation**: At the start of a player's turn, the engine iterates over all merchant instances owned by the active player sorted in ascending `placement_sequence` order. For each merchant:
    - Its `purchase_allowance` is reset to `1` ([D111](../../decisions.md#d111-merchant-purchase-allowance)).
    - Its active offers are refreshed by sampling up to 3 distinct definitions from its catalog using deterministic uniform random sampling ([D110](../../decisions.md#d110-per-instance-turn-based-offer-renewal), [D126](../../decisions.md#d126-uniform-random-offer-sampling-without-replacement)).
-2. **Offer Stability**: Offers remain unchanged throughout the entire owner turn. Opening the merchant modal, closing it, inspecting other cells, or placing tiles does not consume RNG or alter the generated offers.
+2. **Offer Stability & RNG Invariance**: Offers remain unchanged throughout the entire owner turn. Opening the merchant modal, closing it, inspecting other cells, or placing ordinary non-merchant tiles does not consume RNG or alter existing merchant offers. Ordinary tile placement never consumes RNG; successful construction of a new merchant is the explicit exception because it samples that instance's initial offers immediately upon placement.
 3. **Opponent Turn Invariance**: When the opposing player takes their turn, the inactive player's merchants remain unmodified: their offers are not regenerated, their allowances do not reset, and their abilities cannot be triggered.
-4. **Immediate Availability on Construction**: If a player constructs a merchant during their `ACTIONS` phase, the new instance immediately samples its initial offers from its catalog and sets its `purchase_allowance = 1` ([D113](../../decisions.md#d113-immediate-availability-upon-construction)). If its road connection condition is satisfied, it is immediately usable during that same turn.
+4. **Immediate Availability on Construction**: If a player constructs a merchant during their `ACTIONS` phase, the new instance immediately samples its initial offers from its catalog and sets its `purchase_allowance = 1` ([D113](../../decisions.md#d113-immediate-availability-upon-construction)). If its road connection condition is satisfied, it is immediately usable during that same turn. Construction consumes normal placement quota; the subsequent merchant purchase adds to reserve only and consumes zero placement quota.
 
 ### 4.2 Commercial Purchase Transaction Workflow
 1. **Inspection Activation**: Active player left-clicks an owned, connected merchant on the board while outside placement mode.
@@ -123,6 +123,7 @@ Iteration I05 expands the production catalog to exactly nine tile definitions ([
    - Card displays tile illustration, localized name, purchase price badge (`X or` / `X Gold`), construction cost (`Coût de pose: Y or`), and real-time geometric compatibility badge.
    - If player's current gold is less than `purchase_price`, the card's purchase button is disabled, displaying localized insufficient gold feedback (e.g. `Or insuffisant` / `Need X more gold`).
 4. **Purchase Execution**:
+   - Merchant purchases add a tile definition to the personal reserve or replace an existing reserve slot; they never directly place a tile onto the board and never consume placement allowance.
    - *Reserve Not Full ($< 6$ slots)*: Clicking « Acheter » (« Purchase ») on an affordable offer immediately and atomically:
      - Deducts `purchase_price` from active player's treasury.
      - Adds the purchased tile definition to the player's personal reserve in the first empty slot.

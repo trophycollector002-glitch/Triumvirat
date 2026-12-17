@@ -33,40 +33,51 @@ static func is_road_connected(
 ) -> bool:
 	if board == null or tile == null or def == null or catalog == null:
 		return false
-	var direction: int = posmod(def.road_connection_edge + tile.orientation, TileDefinition.DIRECTIONS.size())
-	var offset: Vector2i = TileDefinition.get_direction_offset(direction)
-	var neighbor_coords: Vector2i = tile.grid_coords + offset
-	if not board.is_within_bounds(neighbor_coords):
-		return false
-	var neighbor_tile: TileInstance = board.get_tile(neighbor_coords)
-	if neighbor_tile == null:
+	if not def.requires_road_connection:
+		return true
+
+	var candidate_edges: Array[int] = def.get_road_connection_edges()
+	if candidate_edges.is_empty():
 		return false
 
-	# Check neighbor ownership condition (D090)
-	match def.road_connection_ownership:
-		TileDefinition.OwnershipMode.ANY:
-			pass
-		TileDefinition.OwnershipMode.OWN:
-			if neighbor_tile.owner_id != tile.owner_id:
-				return false
-		TileDefinition.OwnershipMode.OPPONENT:
-			if neighbor_tile.owner_id == tile.owner_id:
-				return false
-		_:
-			return false
+	for base_edge: int in candidate_edges:
+		var direction: int = posmod(base_edge + tile.orientation, TileDefinition.DIRECTIONS.size())
+		var offset: Vector2i = TileDefinition.get_direction_offset(direction)
+		var neighbor_coords: Vector2i = tile.grid_coords + offset
+		if not board.is_within_bounds(neighbor_coords):
+			continue
+		var neighbor_tile: TileInstance = board.get_tile(neighbor_coords)
+		if neighbor_tile == null:
+			continue
 
-	# Check that our configured edge is ROAD
-	var our_edge: StringName = def.get_edge(direction, tile.orientation)
-	if our_edge != TileDefinition.EDGE_ROAD:
-		return false
+		# Check neighbor ownership condition (D090, D117)
+		match def.road_connection_ownership:
+			TileDefinition.OwnershipMode.ANY:
+				pass
+			TileDefinition.OwnershipMode.OWN:
+				if neighbor_tile.owner_id != tile.owner_id:
+					continue
+			TileDefinition.OwnershipMode.OPPONENT:
+				if neighbor_tile.owner_id == tile.owner_id:
+					continue
+			_:
+				continue
 
-	# Check that neighbor's contacting edge is ROAD
-	var neighbor_def: TileDefinition = catalog.get_definition(neighbor_tile.definition_id)
-	if neighbor_def == null or not neighbor_def.is_valid_definition():
-		return false
-	var opposite_dir: int = TileDefinition.get_opposite_direction(direction)
-	var neighbor_edge: StringName = neighbor_def.get_edge(opposite_dir, neighbor_tile.orientation)
-	return neighbor_edge == TileDefinition.EDGE_ROAD
+		# Check that our configured edge is ROAD
+		var our_edge: StringName = def.get_edge(direction, tile.orientation)
+		if our_edge != TileDefinition.EDGE_ROAD:
+			continue
+
+		# Check that neighbor's contacting edge is ROAD
+		var neighbor_def: TileDefinition = catalog.get_definition(neighbor_tile.definition_id)
+		if neighbor_def == null or not neighbor_def.is_valid_definition():
+			continue
+		var opposite_dir: int = TileDefinition.get_opposite_direction(direction)
+		var neighbor_edge: StringName = neighbor_def.get_edge(opposite_dir, neighbor_tile.orientation)
+		if neighbor_edge == TileDefinition.EDGE_ROAD:
+			return true
+
+	return false
 
 
 ## Returns whether the tile's production condition is satisfied.

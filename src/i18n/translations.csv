@@ -36,6 +36,12 @@ TILE_TRADING_POST_NAME,Comptoir commercial,Trading Post
 TILE_TRADING_POST_DESC,Produit 3 or par tour si sa route au sud est raccordée à une route adjacente.,Produces 3 gold per turn if its south road connects to an adjacent road.
 TILE_BANK_NAME,Banque,Bank
 TILE_BANK_DESC,Produit 5 % d'intérêts sur le trésor tous les 3 tours du propriétaire.,Produces 5% interest on treasury every 3 owner turns.
+TILE_GENERAL_MARKET_NAME,Marché généraliste,General Market
+TILE_GENERAL_MARKET_DESC,Propose jusqu'à 3 tuiles de tout le catalogue si raccordé à une route.,Offers up to 3 tiles from the full catalog if connected to a road.
+TILE_MATERIALS_MERCHANT_NAME,Marchand de matériaux,Materials Merchant
+TILE_MATERIALS_MERCHANT_DESC,Propose les 3 routes du catalogue si raccordé à une route.,Offers the 3 road tiles if connected to a road.
+TILE_MERCHANTS_GUILD_NAME,Guilde des marchands,Merchants Guild
+TILE_MERCHANTS_GUILD_DESC,Produit 2 or par tour et propose 3 bâtiments si raccordé à une route.,Produces 2 gold per turn and offers 3 building tiles if connected to a road.
 TEST_FIXTURE_DESC,Effet spécial : produit de l’or supplémentaire si adjacent à une route.,Special effect: produces additional gold if adjacent to a road.
 PROD_GOLD_PER_TURN,Production : +{amount} or / tour,Production: +{amount} gold / turn
 PROD_ROAD_CONNECTED,Production : +{amount} or / tour (si raccordée),Production: +{amount} gold / turn (if connected)

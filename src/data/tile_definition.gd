@@ -57,12 +57,18 @@ const OPPOSITE_DIRECTIONS: Array[int] = [
 # Conditional production metadata (D088, D089, D090)
 @export var requires_road_connection: bool = false
 @export var road_connection_edge: int = Direction.SOUTH
+@export var road_connection_edges: Array[int] = []
 @export var road_connection_ownership: int = OwnershipMode.ANY
 
 # Periodic production metadata (D079, D080)
 @export var is_periodic: bool = false
 @export var periodic_cycle_turns: int = 0
 @export var periodic_interest_rate_percent: int = 0
+
+# Merchant ability and pricing metadata (D109, D114, D119, D123)
+@export var purchase_price: int = 0
+@export var is_merchant: bool = false
+@export var merchant_catalog_ids: Array[StringName] = []
 
 
 static func is_valid_edge(edge: StringName) -> bool:
@@ -79,6 +85,14 @@ static func get_direction_offset(direction: int) -> Vector2i:
 	if direction >= 0 and direction < DIRECTION_OFFSETS.size():
 		return DIRECTION_OFFSETS[direction]
 	return Vector2i.ZERO
+
+
+func get_road_connection_edges() -> Array[int]:
+	if not road_connection_edges.is_empty():
+		return road_connection_edges.duplicate()
+	if requires_road_connection:
+		return [road_connection_edge]
+	return []
 
 
 func allows_orientation(orientation: int) -> bool:
@@ -131,7 +145,7 @@ func is_valid_definition() -> bool:
 		return false
 	if not is_valid_edge(edge_south) or not is_valid_edge(edge_west):
 		return false
-	if placement_cost < 0 or base_gold_production < 0:
+	if placement_cost < 0 or base_gold_production < 0 or purchase_price < 0:
 		return false
 	if is_periodic:
 		if periodic_cycle_turns <= 0 or periodic_interest_rate_percent <= 0 or periodic_interest_rate_percent > 1000:
@@ -139,11 +153,31 @@ func is_valid_definition() -> bool:
 	elif periodic_cycle_turns < 0 or periodic_interest_rate_percent < 0:
 		return false
 	if requires_road_connection:
-		if not (road_connection_edge in DIRECTIONS):
-			return false
 		if not (road_connection_ownership in [OwnershipMode.ANY, OwnershipMode.OWN, OwnershipMode.OPPONENT]):
 			return false
-		if get_edge(road_connection_edge) != EDGE_ROAD:
+		var edges_to_check := get_road_connection_edges()
+		if edges_to_check.is_empty():
+			return false
+		var seen_edges := {}
+		for edge: int in edges_to_check:
+			if not (edge in DIRECTIONS) or seen_edges.has(edge):
+				return false
+			seen_edges[edge] = true
+			if get_edge(edge) != EDGE_ROAD:
+				return false
+	else:
+		if not road_connection_edges.is_empty():
+			return false
+	if is_merchant:
+		if merchant_catalog_ids.is_empty():
+			return false
+		var seen_ids := {}
+		for cat_id: StringName in merchant_catalog_ids:
+			if cat_id.is_empty() or seen_ids.has(cat_id):
+				return false
+			seen_ids[cat_id] = true
+	else:
+		if not merchant_catalog_ids.is_empty():
 			return false
 	return true
 
