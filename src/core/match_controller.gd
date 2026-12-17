@@ -641,8 +641,10 @@ func try_purchase_from_merchant(
 	else:
 		player.add_to_reserve(definition_id, cap)
 
+	_notifying = true
 	merchant_purchase_completed.emit(_active_player_id, coords, definition_id, target_def.purchase_price)
-	_notify_state_changed()
+	state_changed.emit()
+	_notifying = false
 	return true
 
 

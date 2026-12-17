@@ -438,3 +438,83 @@ func test_merchant_purchase_updates_treasury_and_interest_forecast() -> void:
 	var res := engine.begin_turn_resolution(turn)
 	assert_eq(res.credited_gold, 4)
 	assert_eq(res.resulting_gold, 21, "17 + 4 = 21 gold")
+
+
+func test_merchant_purchase_notification_reentrancy_guard() -> void:
+	var engine := MatchController.new()
+	assert_true(engine.initialize_match(MatchConfig.new()))
+	var coords := Vector2i(1, 5)
+	var merchant := TileInstance.new(&"general_market", 1, coords)
+	merchant.placement_sequence = 2
+	merchant.purchase_allowance = 1
+	merchant.merchant_offers = [&"straight_road", &"house", &"bank"]
+	engine._board.place_tile(merchant)
+	engine._board.place_tile(TileInstance.new(&"straight_road", 1, Vector2i(1, 6), 1))
+
+	var p1: PlayerState = engine._players[1]
+	p1.gold = 10
+	p1.reserve = []
+	var turn: int = engine.get_turn_id()
+	assert_true(engine.resolve_draw_skip(1, turn))
+
+	var gen: int = engine.get_match_generation()
+	var rev: int = engine.get_reserve_revision(1)
+
+	var reentrant_purchase_result := [true]
+	var reentrant_placement_result := [true]
+	var reentrant_end_turn_result := [true]
+	var reentrant_restart_result := [true]
+	var observed_gold_in_callback := [-1]
+	var observed_reserve_in_callback: Array[Array] = [[]]
+	var observed_allowance_in_callback := [-1]
+
+	# Connect subscriber that attempts various re-entrant gameplay mutations during merchant_purchase_completed
+	engine.merchant_purchase_completed.connect(func(pid: int, c: Vector2i, def_id: StringName, cost: int) -> void:
+		# 1. Observe committed state
+		observed_gold_in_callback[0] = engine.get_player(1).gold
+		observed_reserve_in_callback[0] = engine.get_player_reserve(1)
+		observed_allowance_in_callback[0] = engine.get_merchant_purchase_allowance(c)
+
+		# 2. Attempt re-entrant purchase from the same or another merchant
+		reentrant_purchase_result[0] = engine.try_purchase_from_merchant(
+			c, &"house", gen, turn, engine.get_reserve_revision(1)
+		)
+
+		# 3. Attempt re-entrant tile placement from reserve
+		reentrant_placement_result[0] = engine.try_place_from_reserve(
+			pid, turn, Vector2i(2, 5), 0, engine.get_reserve_revision(1), &"straight_road", 1
+		)
+
+		# 4. Attempt re-entrant end-turn / resolution
+		reentrant_end_turn_result[0] = engine.end_turn(turn)
+
+		# 5. Attempt re-entrant match restart
+		reentrant_restart_result[0] = engine.restart_match()
+	)
+
+	# Execute the primary purchase of straight_road (costs 1 gold)
+	assert_true(engine.try_purchase_from_merchant(coords, &"straight_road", gen, turn, rev))
+
+	# Verify callback observed the committed transaction state
+	assert_eq(observed_gold_in_callback[0], 9, "Callback must observe deducted gold (10 - 1 = 9)")
+	assert_eq(observed_reserve_in_callback[0], [&"straight_road"], "Callback must observe purchased tile in reserve")
+	assert_eq(observed_allowance_in_callback[0], 0, "Callback must observe consumed purchase allowance")
+
+	# Verify all re-entrant gameplay mutations were rejected
+	assert_false(reentrant_purchase_result[0], "Re-entrant purchase must be rejected")
+	assert_false(reentrant_placement_result[0], "Re-entrant placement must be rejected")
+	assert_false(reentrant_end_turn_result[0], "Re-entrant end-turn must be rejected")
+	assert_false(reentrant_restart_result[0], "Re-entrant restart must be rejected")
+
+	# Verify authoritative state remains coherent after notification completes
+	assert_eq(engine.get_player(1).gold, 9)
+	assert_eq(engine.get_player_reserve(1), [&"straight_road"])
+	assert_eq(engine.get_merchant_purchase_allowance(coords), 0)
+	assert_eq(engine.get_turn_phase(), MatchController.TurnPhase.ACTIONS)
+	assert_null(engine.get_tile(Vector2i(2, 5)), "Re-entrant placement must not have placed any tile")
+
+	# Verify normal subsequent commands remain available after notification
+	var current_rev: int = engine.get_reserve_revision(1)
+	assert_true(engine.try_place_from_reserve(1, turn, Vector2i(2, 5), 0, current_rev, &"straight_road", 1))
+	assert_not_null(engine.get_tile(Vector2i(2, 5)), "Subsequent normal placement must succeed")
+	assert_eq(engine.get_player_reserve(1), [])

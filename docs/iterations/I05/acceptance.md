@@ -2,7 +2,7 @@
 
 This document establishes the authoritative, measurable acceptance criteria for Iteration `I05` (`v0.5.0`). All criteria must be verified through automated tests, visual inspection, or playtesting before milestone completion.
 
-As of `I05-P02`, **22 of 36 criteria are verified** (domain layer completed and verified by 110 GDScript tests, 3,371 assertions, and 15 Python tests; visual assets and UI components scheduled for P03/P04).
+As of `I05-P02-F01`, **18 of 36 criteria are verified** (domain layer completed and verified by 111 GDScript tests, 3,389 assertions, and 15 Python tests; UI modal views, board indicator pips, and visual assets pending P03/P04).
 
 ---
 
@@ -37,19 +37,19 @@ As of `I05-P02`, **22 of 36 criteria are verified** (domain layer completed and 
 - [x] **AC-DRAFT-01 (Uniform Random Sampling from Declared Catalog)**: Merchant offers are sampled uniformly without replacement from their declared catalog definitions (`merchant_catalog_ids`) up to a maximum of 3 distinct offers, independent of player gold, placement allowance, or board compatibility ([D114](../../decisions.md#d114-three-merchant-archetypes-and-declarative-catalogs), [D126](../../decisions.md#d126-uniform-random-offer-sampling-without-replacement)).
 - [x] **AC-DRAFT-02 (Specialized 3-Tile Catalogs Offer All Options)**: The Materials Merchant offers all 3 roads, and the Merchants Guild offers House, Trading Post, and Bank, every owner turn without duplicates ([D114](../../decisions.md#d114-three-merchant-archetypes-and-declarative-catalogs), [D126](../../decisions.md#d126-uniform-random-offer-sampling-without-replacement)).
 - [x] **AC-DRAFT-03 (Deterministic Start-of-Turn Offer Renewal Sequence)**: Seeded matches generate identical, deterministic merchant offers renewed strictly at owner turn start, executing after the standard turn draw ([D110](../../decisions.md#d110-per-instance-turn-based-offer-renewal)).
-- [x] **AC-DRAFT-04 (Offer Stability Across Consultations and Cancellations)**: Opening, inspecting, or closing a merchant modal consumes zero RNG and leaves the merchant's generated offers strictly unchanged throughout that owner turn ([D110](../../decisions.md#d110-per-instance-turn-based-offer-renewal)).
+- [ ] **AC-DRAFT-04 (Offer Stability Across Consultations and Cancellations)**: Opening, inspecting, or closing a merchant modal consumes zero RNG and leaves the merchant's generated offers strictly unchanged throughout that owner turn (domain RNG stability verified; modal UI pending P04) ([D110](../../decisions.md#d110-per-instance-turn-based-offer-renewal)).
 - [x] **AC-DRAFT-05 (Opponent Turn Invariance)**: An opponent's turn never regenerates, alters, or consumes an inactive player's merchant offers or purchase allowances ([D110](../../decisions.md#d110-per-instance-turn-based-offer-renewal)).
 
 ---
 
 ## 5. Purchase Transactions & Reserve Management
 
-- [x] **AC-TX-01 (Atomic Purchase into Free Reserve Slot)**: Purchasing an affordable offer with an available reserve slot ($< 6$) atomically deducts `purchase_price`, adds the tile to reserve, decrements the merchant instance's `purchase_allowance` to 0, and updates the board indicator to gray ([D109](../../decisions.md#d109-distinct-merchant-purchase-prices), [D111](../../decisions.md#d111-merchant-purchase-allowance)).
-- [x] **AC-TX-02 (Full-Reserve Atomic Replacement in Actions Phase)**: Purchasing an affordable offer with a full reserve (6/6) opens the replacement view; confirming replacement atomically deducts `purchase_price`, replaces the chosen slot, sets `purchase_allowance = 0`, and discards the old tile with zero compensation ([D112](../../decisions.md#d112-full-reserve-replacement-during-merchant-purchase)).
-- [x] **AC-TX-03 (Cancellation & Rollback Safety)**: Canceling a full-reserve replacement or closing the merchant modal without purchasing leaves treasury, reserve contents, reserve revision, merchant offers, and allowances completely unmodified ([D112](../../decisions.md#d112-full-reserve-replacement-during-merchant-purchase)).
+- [ ] **AC-TX-01 (Atomic Purchase into Free Reserve Slot)**: Purchasing an affordable offer with an available reserve slot ($< 6$) atomically deducts `purchase_price`, adds the tile to reserve, decrements the merchant instance's `purchase_allowance` to 0, and updates the board indicator to gray (domain atomic purchase verified; board indicator pip pending P04) ([D109](../../decisions.md#d109-distinct-merchant-purchase-prices), [D111](../../decisions.md#d111-merchant-purchase-allowance)).
+- [ ] **AC-TX-02 (Full-Reserve Atomic Replacement in Actions Phase)**: Purchasing an affordable offer with a full reserve (6/6) opens the replacement view; confirming replacement atomically deducts `purchase_price`, replaces the chosen slot, sets `purchase_allowance = 0`, and discards the old tile with zero compensation (domain atomic replacement verified; replacement UI view pending P04) ([D112](../../decisions.md#d112-full-reserve-replacement-during-merchant-purchase)).
+- [ ] **AC-TX-03 (Cancellation & Rollback Safety)**: Canceling a full-reserve replacement or closing the merchant modal without purchasing leaves treasury, reserve contents, reserve revision, merchant offers, and allowances completely unmodified (domain zero mutation on cancel/rejection verified; modal cancellation UI pending P04) ([D112](../../decisions.md#d112-full-reserve-replacement-during-merchant-purchase)).
 - [x] **AC-TX-04 (Purchase Allowance Independence & Cadence)**: Each merchant instance allows exactly 1 purchase per owner turn; purchasing from one merchant leaves other owned merchants' allowances unaffected; purchasing consumes 0 placement allowance ([D111](../../decisions.md#d111-merchant-purchase-allowance), [D113](../../decisions.md#d113-immediate-availability-upon-construction)).
 - [x] **AC-TX-05 (Immediate Usability on Construction Turn)**: A newly constructed merchant immediately generates offers upon placement and can be used to purchase a tile in the same turn, provided its road connection is satisfied ([D113](../../decisions.md#d113-immediate-availability-upon-construction)).
-- [x] **AC-TX-06 (Stale Command & Re-Entrance Protection)**: Duplicate purchase clicks, outdated `reserve_revision` tokens, or commands with mismatched `turn_id` / `match_generation` are rejected with zero state mutation.
+- [x] **AC-TX-06 (Stale Command & Re-Entrance Protection)**: Duplicate purchase clicks, outdated `reserve_revision` tokens, commands with mismatched `turn_id` / `match_generation`, or synchronous re-entrant gameplay mutations during notifications are rejected with zero state mutation ([D112](../../decisions.md#d112-full-reserve-replacement-during-merchant-purchase)).
 
 ---
 

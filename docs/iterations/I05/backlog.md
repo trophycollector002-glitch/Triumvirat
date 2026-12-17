@@ -38,6 +38,7 @@ This backlog tracks the tasks required to implement and deliver the fifth playab
   - Register definitions `general_market`, `materials_merchant`, and `merchants_guild` in `TileCatalog` (using placeholder references if needed).
   - Implement deterministic offer generation and independent merchant instance allowances in `MatchController`.
   - Implement atomic `try_purchase_from_merchant` transaction supporting direct placement and full-reserve replacement.
+  - Implement mutation guard re-entrancy protection for synchronous merchant purchase notifications (I05-P02-F01).
   - Add comprehensive unit tests in `tests/test_merchants_and_abilities.gd`.
 - **Deliverables**: Core domain models, transactional APIs, and test suite.
 - **Status**: Implemented (in review).
