@@ -7,12 +7,12 @@ This document provides a concise operational status of the **Triumvirat** projec
 ## 1. Project Snapshot
 
 - **Current Iteration**: `I05 — Tile Abilities & Merchants`
-- **Project State**: Active implementation of I05 (`I05-P02` / `I05-P02-F01` completed, in review).
+- **Project State**: Active implementation of I05 (`I05-P03` completed, in review).
 - **Current Version**: `0.4.0` (Released stable baseline; `v0.5.0` is the target of I05; archived stable references in `build/windows/v0.3.0-stable/`)
 - **Playable Build**: **Available** at `build/windows/Triumvirat.exe` (v0.4.0 release build, SHA-256 `38C1C3B4CCADD5774AD9293EDE0543EE704191623622890D49EAD04B7AA79ED6` with verified `build/windows/build-info.json` and passing standalone smoke test).
-- **Last Implemented Task**: `[I05-P02-F01] Merchant Transaction Re-entrancy Protection`
-- **Current Review Status**: `I05-P01` approved at commit `45a8678` following successful remote CI run [#49900477673](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49900477673). `I05-P02` domain implementation and `I05-P02-F01` re-entrancy protection completed (111 GDScript tests, 3,389 assertions, 15 Python tests passing; 18/36 acceptance criteria verified).
-- **Next Planned Task**: `I05-P03 — Merchant Tile Assets` (General Market, Materials Merchant, Merchants Guild).
+- **Last Implemented Task**: `[I05-P03] Merchant Tile Assets Integration`
+- **Current Review Status**: `I05-P01` approved at commit `45a8678` (CI [#49900477673](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49900477673)). `I05-P02` domain implementation and `I05-P02-F01` re-entrancy protection reviewed and approved at commit `7b843cfc82dc193984623c8d3f75c44371ce82a6` following successful remote CI run [#50148077391](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/50148077391). `I05-P03` merchant tile assets integrated and verified (111 GDScript tests, 3,431 assertions, 19 Python tests passing; 19/36 acceptance criteria verified).
+- **Next Planned Task**: `I05-P04 — Merchant UI, Commercial Modal & Inspection`.
 - **Trading Post Connectivity**: Verified in the six-definition production catalog. The regression earns the construction cost, draws and places the Trading Post, then draws and places a 90° Straight Road to its south. Owner resolution adds a +3 ordinary record after an earlier disconnected resolution with zero from the post.
 
 ---
@@ -178,14 +178,17 @@ This document provides a concise operational status of the **Triumvirat** projec
 - **Tile Abilities & Merchant Gameplay Specifications (I05-P01, Reviewed & Approved, CI 49900477673)**:
   Consolidated approved Product Owner decisions `D109` through `D128` (addressing Q01–Q20) in `docs/decisions.md`. Reconciled historical decisions (`D037`, `D040`, `D041`, `D048`, `D049`, `D070`, `D099`, `D100`, `D102`). Authored complete I05 documentation suite (`scope.md`, `functional-specification.md`, `technical-specification.md`, `acceptance.md` with 36 criteria, and `backlog.md`). Preserved `v0.4.0` as the released baseline. Verified remote CI run [#49900477673](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49900477673).
 
-- **Ability and Merchant Domain & Re-entrancy Protection (I05-P02 / I05-P02-F01, Implemented)**:
-  Implemented concrete merchant ability domain: `TileDefinition` merchant metadata (`purchase_price`, `is_merchant`, `merchant_catalog_ids`, `road_connection_edges`), `TileInstance` ability state (`purchase_allowance`, `merchant_offers`), generalized multi-edge road activation in `ProductionService`, deterministic offer generation and atomic purchase transactions (`try_purchase_from_merchant`) in `MatchController`, and passive Merchants Guild production (+2 ordinary gold when road-connected). Protected synchronous notification sequence (`merchant_purchase_completed` and `state_changed`) under the authoritative `_notifying` mutation guard against re-entrant calls (I05-P02-F01). Reconciled acceptance criteria tracking (18/36 verified). Added comprehensive unit test suite in `tests/test_merchants_and_abilities.gd` (111 tests, 3,389 assertions passing across the test runner).
+- **Ability and Merchant Domain & Re-entrancy Protection (I05-P02 / I05-P02-F01, Reviewed & Approved, CI 50148077391)**:
+  Implemented concrete merchant ability domain: `TileDefinition` merchant metadata (`purchase_price`, `is_merchant`, `merchant_catalog_ids`, `road_connection_edges`), `TileInstance` ability state (`purchase_allowance`, `merchant_offers`), generalized multi-edge road activation in `ProductionService`, deterministic offer generation and atomic purchase transactions (`try_purchase_from_merchant`) adding purchased tiles to the reserve or replacing an existing reserve slot in `MatchController`, and passive Merchants Guild production (+2 ordinary gold when road-connected). Protected synchronous notification sequence (`merchant_purchase_completed` and `state_changed`) under the authoritative `_notifying` mutation guard against re-entrant calls (I05-P02-F01). Verified remote CI run [#50148077391](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/50148077391) at commit `7b843cfc82dc193984623c8d3f75c44371ce82a6`.
+
+- **Merchant Tile Assets Integration (I05-P03, Implemented)**:
+  Normalized, aligned, and feathered the three Product Owner-selected AI-generated merchant illustrations (`general_market.png`, `materials_merchant.png`, `merchants_guild.png`) into production tile assets under `assets/tiles/` using `tools/assets/prepare_i05_merchant_tiles.py`. Preserved canonical grass borders and centered 32px road contacts with exact seam continuity. Replaced placeholder textures in `src/data/tiles/*.tres` resources and integrated assets into `src/scenes/review/asset_review.gd`. Extended Python asset validator (`tests/test_validate_assets.py`) and GDScript production test suite (`tests/test_production.gd`) with format, opacity, cardinal edge, and road connection assertions (111 GDScript tests, 3,431 assertions, 19 Python tests passing). Verified AC-CAT-03 (19/36 acceptance criteria verified). Generated review previews and technical road seam evidence under `build/previews/i05-p03/`. Preserved `v0.4.0` release executable and provenance manifest byte-for-byte.
 
 | Task ID | Description | Status |
 | :--- | :--- | :--- |
 | `I05-P01` | Tile abilities & merchant gameplay specifications | **Reviewed and approved** (CI 49900477673) |
-| `I05-P02` | Ability and merchant domain | **Implemented** (in review; includes I05-P02-F01) |
-| `I05-P03` | Merchant tile assets (General Market, Materials, Guild) | Planned |
+| `I05-P02` | Ability and merchant domain | **Reviewed and approved** (CI 50148077391) |
+| `I05-P03` | Merchant tile assets (General Market, Materials, Guild) | **Implemented** (in review) |
 | `I05-P04` | Merchant UI, commercial modal & inspection | Planned |
 | `I05-P05` | Resource spending feedback & playable integration | Planned |
 | `I05-REL01` | Iteration closure and v0.5.0 release versioning | Planned |

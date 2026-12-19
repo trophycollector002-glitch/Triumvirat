@@ -142,7 +142,8 @@ class TestAssetValidator(unittest.TestCase):
 
 
 class TestProductionTileAssets(unittest.TestCase):
-    ASSET_ROOT = Path(__file__).resolve().parents[1] / "assets"
+    REPO_ROOT = Path(__file__).resolve().parents[1]
+    ASSET_ROOT = REPO_ROOT / "assets"
 
     def test_economic_pngs_are_opaque_rgba(self):
         for name in ("bank", "trading_post"):
@@ -151,6 +152,96 @@ class TestProductionTileAssets(unittest.TestCase):
                 self.assertEqual(image.size, (128, 128))
                 self.assertEqual(image.mode, "RGBA")
                 self.assertEqual(image.getchannel("A").getextrema(), (255, 255))
+
+    def test_merchant_pngs_are_opaque_rgba(self):
+        for name in ("general_market", "materials_merchant", "merchants_guild"):
+            with self.subTest(tile=name), Image.open(self.ASSET_ROOT / "tiles" / f"{name}.png") as image:
+                self.assertEqual(image.format, "PNG")
+                self.assertEqual(image.size, (128, 128))
+                self.assertEqual(image.mode, "RGBA")
+                self.assertEqual(image.getchannel("A").getextrema(), (255, 255))
+
+    def test_merchant_resource_bindings(self):
+        tiles_dir = self.REPO_ROOT / "src" / "data" / "tiles"
+        for name in ("general_market", "materials_merchant", "merchants_guild"):
+            with self.subTest(tile=name):
+                tres_path = tiles_dir / f"{name}.tres"
+                self.assertTrue(tres_path.is_file(), f"Missing .tres resource: {tres_path}")
+                content = tres_path.read_text(encoding="utf-8")
+                expected = f'texture_path = "res://assets/tiles/{name}.png"'
+                self.assertIn(expected, content, f"{tres_path} must bind to res://assets/tiles/{name}.png")
+
+    def test_merchant_cardinal_edges_and_road_connections(self):
+        tile_dir = self.ASSET_ROOT / "tiles"
+        ground = Image.open(tile_dir / "ground.png")
+        straight = Image.open(tile_dir / "straight_road.png")
+        straight_90 = Image.open(tile_dir / "straight_road_90.png")
+        gravel = [straight.getpixel((0, offset)) for offset in range(48, 80)]
+        edges = {
+            "N": [(offset, 0) for offset in range(128)],
+            "E": [(127, offset) for offset in range(128)],
+            "S": [(offset, 127) for offset in range(128)],
+            "W": [(0, offset) for offset in range(128)],
+        }
+        merchants = {
+            "general_market": {"roads": "S"},
+            "materials_merchant": {"roads": "NS"},
+            "merchants_guild": {"roads": "ESW"},
+        }
+        for name, config in merchants.items():
+            road_sides = config["roads"]
+            with self.subTest(tile=name), Image.open(tile_dir / f"{name}.png") as image:
+                self.assertEqual((image.format, image.size, image.mode), ("PNG", (128, 128), "RGBA"))
+                self.assertEqual(image.getchannel("A").getextrema(), (255, 255))
+                for side, points in edges.items():
+                    expected = [ground.getpixel(p) for p in points]
+                    if side in road_sides:
+                        expected[48:80] = gravel
+                    self.assertEqual([image.getpixel(p) for p in points], expected, f"{name} side {side}")
+
+        # Exact pixel-level seam checks with connected road assets
+        gm = Image.open(tile_dir / "general_market.png")
+        mm = Image.open(tile_dir / "materials_merchant.png")
+        mg = Image.open(tile_dir / "merchants_guild.png")
+
+        # general_market S <-> straight_road_90 N
+        self.assertEqual(
+            [gm.getpixel((x, 127)) for x in range(48, 80)],
+            [straight_90.getpixel((x, 0)) for x in range(48, 80)],
+        )
+        # materials_merchant N <-> straight_road_90 S, S <-> straight_road_90 N
+        self.assertEqual(
+            [mm.getpixel((x, 0)) for x in range(48, 80)],
+            [straight_90.getpixel((x, 127)) for x in range(48, 80)],
+        )
+        self.assertEqual(
+            [mm.getpixel((x, 127)) for x in range(48, 80)],
+            [straight_90.getpixel((x, 0)) for x in range(48, 80)],
+        )
+        # merchants_guild E <-> straight_road W, W <-> straight_road E, S <-> straight_road_90 N
+        self.assertEqual(
+            [mg.getpixel((127, y)) for y in range(48, 80)],
+            [straight.getpixel((0, y)) for y in range(48, 80)],
+        )
+        self.assertEqual(
+            [mg.getpixel((0, y)) for y in range(48, 80)],
+            [straight.getpixel((127, y)) for y in range(48, 80)],
+        )
+        self.assertEqual(
+            [mg.getpixel((x, 127)) for x in range(48, 80)],
+            [straight_90.getpixel((x, 0)) for x in range(48, 80)],
+        )
+
+    def test_approved_merchant_pngs_match_i05_p03_bytes(self):
+        approved_merchants = {
+            "general_market": "5f68ed500852cec8160c8806536ac67063963813bbd2e80d5b245f6af5410622",
+            "materials_merchant": "2827e0a58a433b9852639635ae5c7dfbf4f88c6ca4e9d644ad7f4d26f859137b",
+            "merchants_guild": "5fbe8332d247e5551e99c5604760aebe02736a3a1c324994dd7590160478d8b0",
+        }
+        for name, digest in approved_merchants.items():
+            with self.subTest(tile=name):
+                data = (self.ASSET_ROOT / "tiles" / f"{name}.png").read_bytes()
+                self.assertEqual(hashlib.sha256(data).hexdigest(), digest)
 
     def test_rotation_pngs_match_contacts_and_preserve_ground_orientation(self):
         tile_dir = self.ASSET_ROOT / "tiles"

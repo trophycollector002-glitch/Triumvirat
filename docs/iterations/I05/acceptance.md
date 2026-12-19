@@ -2,7 +2,7 @@
 
 This document establishes the authoritative, measurable acceptance criteria for Iteration `I05` (`v0.5.0`). All criteria must be verified through automated tests, visual inspection, or playtesting before milestone completion.
 
-As of `I05-P02-F01`, **18 of 36 criteria are verified** (domain layer completed and verified by 111 GDScript tests, 3,389 assertions, and 15 Python tests; UI modal views, board indicator pips, and visual assets pending P03/P04).
+As of `I05-P03`, **19 of 36 criteria are verified** (domain layer and production tile assets completed and verified by 111 GDScript tests, 3,431 assertions, and 19 Python tests; UI modal views, commercial transactions, and board indicator pips pending P04/P05).
 
 ---
 
@@ -10,7 +10,7 @@ As of `I05-P02-F01`, **18 of 36 criteria are verified** (domain layer completed 
 
 - [x] **AC-CAT-01 (Nine-Definition Production Catalog)**: The production catalog registers exactly 9 valid definitions: `house`, `straight_road`, `road_curve`, `road_end`, `trading_post`, `bank`, `general_market`, `materials_merchant`, and `merchants_guild` ([D114](../../decisions.md#d114-three-merchant-archetypes-and-declarative-catalogs), [D127](../../decisions.md#d127-scope-limitation-for-iteration-i05)).
 - [x] **AC-CAT-02 (Merchant Fixed Topologies and Orientation)**: The three merchants adhere to canonical N/E/S/W edge orders (`general_market`: Grass/Grass/Road/Grass, `materials_merchant`: Road/Grass/Road/Grass, `merchants_guild`: Grass/Road/Road/Road), have fixed orientation 0°, and authorize no rotation ([D118](../../decisions.md#d118-fixed-merchant-edge-topologies), [D120](../../decisions.md#d120-fixed-orientation-for-merchants-no-rotation)).
-- [ ] **AC-CAT-03 (Three Production-Quality Tile Assets)**: `general_market.png`, `materials_merchant.png`, and `merchants_guild.png` adhere to 128 × 128 pixel-art standards, centered 32px road contacts, match medieval art direction, and pass Python asset validation ([D011](../../decisions.md#d011-medieval-pixel-art), [D014](../../decisions.md#d014-technical-asset-tooling)).
+- [x] **AC-CAT-03 (Three Production-Quality Tile Assets)**: `general_market.png`, `materials_merchant.png`, and `merchants_guild.png` adhere to 128 × 128 pixel-art standards, centered 32px road contacts, match medieval art direction, and pass Python asset validation ([D011](../../decisions.md#d011-medieval-pixel-art), [D014](../../decisions.md#d014-technical-asset-tooling)).
 
 ---
 

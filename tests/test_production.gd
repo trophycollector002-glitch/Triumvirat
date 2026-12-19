@@ -118,6 +118,24 @@ func test_six_tile_catalog_definitions_and_edges() -> void:
 	assert_true(catalog.has_definition(&"road_end"))
 	assert_true(catalog.has_definition(&"trading_post"))
 	assert_true(catalog.has_definition(&"bank"))
+	assert_true(catalog.has_definition(&"general_market"))
+	assert_true(catalog.has_definition(&"materials_merchant"))
+	assert_true(catalog.has_definition(&"merchants_guild"))
+
+	var market: TileDefinition = catalog.get_definition(&"general_market")
+	assert_not_null(market)
+	assert_eq(market.texture_path, "res://assets/tiles/general_market.png")
+	assert_true(market.is_valid_definition())
+
+	var materials: TileDefinition = catalog.get_definition(&"materials_merchant")
+	assert_not_null(materials)
+	assert_eq(materials.texture_path, "res://assets/tiles/materials_merchant.png")
+	assert_true(materials.is_valid_definition())
+
+	var guild: TileDefinition = catalog.get_definition(&"merchants_guild")
+	assert_not_null(guild)
+	assert_eq(guild.texture_path, "res://assets/tiles/merchants_guild.png")
+	assert_true(guild.is_valid_definition())
 
 
 func test_tile_definition_validation_and_accessors() -> void:
@@ -474,7 +492,7 @@ func test_road_textures_load_and_match_cardinal_contacts() -> void:
 	for offset: int in range(48, 80):
 		road_span.append(offset)
 
-	for id: StringName in [&"straight_road", &"road_curve", &"road_end", &"trading_post", &"bank"]:
+	for id: StringName in [&"straight_road", &"road_curve", &"road_end", &"trading_post", &"bank", &"general_market", &"materials_merchant", &"merchants_guild"]:
 		var definition: TileDefinition = catalog.get_definition(id)
 		assert_eq(definition.texture_path, "res://assets/tiles/%s.png" % id)
 		var texture := load(definition.texture_path) as Texture2D
