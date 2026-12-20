@@ -480,6 +480,7 @@ func test_13_stale_revision_turn_and_generation_rejection() -> void:
 
 	# Simulate out-of-band reserve mutation while modal is open
 	_engine._players[1].reserve_revision += 1
+	var rng_state_before: int = _engine._rng.state if _engine._rng != null else 0
 
 	var purchase_btn: Button = _merchant_modal.get_node("%Offers").get_child(0).get_child(0).get_child(-1)
 	purchase_btn.emit_signal(&"pressed")
@@ -491,6 +492,8 @@ func test_13_stale_revision_turn_and_generation_rejection() -> void:
 	assert_eq(merchant.purchase_allowance, 1, "Allowance must not be consumed on stale revision")
 	assert_eq(merchant.merchant_offers, initial_offers, "Offers must not be modified")
 	assert_eq(_engine.get_player(1).reserve, [], "Reserve must remain unchanged")
+	if _engine._rng != null:
+		assert_eq(_engine._rng.state, rng_state_before, "RNG state must remain completely unmodified on rejected transaction")
 	_merchant_modal.close()
 	await _settle()
 
@@ -741,6 +744,7 @@ func test_16_desaturation_and_recovery_after_road_connection() -> void:
 	# Renders in full color when connected
 	assert_true(_engine.is_tile_condition_met(merchant_coords))
 	assert_eq(_board.get_merchant_indicator_state(merchant_coords), BoardView.MerchantIndicatorState.READY)
+	assert_true(_board._textures.has("general_market:0"), "Normal saturated texture must be cached upon connection")
 
 
 func test_17_owner_turn_allowance_reset() -> void:
@@ -888,3 +892,230 @@ func test_20_restart_cleanup() -> void:
 	assert_false(_merchant_modal.visible, "MerchantModal must close on match restart")
 	assert_false(_construction.is_inspecting_board())
 	assert_eq(_board.get_merchant_indicator_state(coords), BoardView.MerchantIndicatorState.NONE)
+
+
+# -------------------------------------------------------------------------
+# Tests 21-25: Spending Feedback, Pop Presentation & Chaining (I05-P05)
+# -------------------------------------------------------------------------
+
+func _get_resource_pops() -> Array[ResourcePop]:
+	var pops: Array[ResourcePop] = []
+	for child: Node in _board.get_children():
+		if child is ResourcePop:
+			pops.append(child as ResourcePop)
+	return pops
+
+
+func test_21_merchant_purchase_spending_feedback_and_pop_presentation() -> void:
+	_screen.economy_animation_scale = 1.0
+	await _skip_draw()
+	var coords := Vector2i(1, 4)
+	var merchant := _setup_connected_merchant(1, coords, Vector2i(1, 5), &"general_market", 1)
+	merchant.merchant_offers = [&"house"]
+	_engine._players[1].gold = 10
+	await _settle()
+
+	_board.tile_inspected.emit(coords)
+	await _settle()
+	_construction.get_node("%SelectedTileInfo").get_node("%ConsultOffersButton").emit_signal(&"pressed")
+	await _settle()
+
+	var purchase_btn: Button = _merchant_modal.get_node("%Offers").get_child(0).get_child(0).get_child(-1)
+	purchase_btn.emit_signal(&"pressed")
+	await _tree.process_frame
+
+	# Verify exactly one ResourcePop is created over merchant cell
+	var pops := _get_resource_pops()
+	assert_eq(pops.size(), 1, "Exactly one resource pop must be spawned on purchase")
+	var pop: ResourcePop = pops[0]
+	assert_eq(pop.source_cell, coords, "Resource pop must be anchored at merchant cell")
+	assert_eq(pop.text, "-2", "Resource pop must display negative purchase price")
+	assert_eq(pop.get_theme_color(&"font_color"), Color("#ffb59c"), "Pop must use spending color")
+
+	# Verify progressive treasury countdown
+	assert_not_null(_screen._economy_tween, "Economy tween must be active during spending")
+	var progress: ProgressBar = _screen._hud.get_node("%PlayerOne/Content/Progress")
+	assert_eq(progress.value, float(_screen._displayed_gold), "Progress bar must synchronize with displayed gold")
+
+	# Step tween to completion
+	_screen._economy_tween.custom_step(2.0)
+	await _settle()
+
+	assert_null(_screen._economy_tween, "Tween must be cleared after completion")
+	assert_eq(_screen._displayed_gold, 8, "Displayed gold must converge to authoritative treasury")
+	assert_eq(_engine.get_player(1).gold, 8)
+	assert_eq(progress.value, 8.0)
+
+
+func test_22_full_reserve_replacement_spending_feedback() -> void:
+	_screen.economy_animation_scale = 1.0
+	await _skip_draw()
+	var coords := Vector2i(1, 4)
+	var merchant := _setup_connected_merchant(1, coords, Vector2i(1, 5), &"general_market", 1)
+	merchant.merchant_offers = [&"bank"] # Bank price 3g
+	_engine._players[1].gold = 10
+	_engine._players[1].reserve = [&"house", &"house", &"house", &"house", &"house", &"house"]
+	await _settle()
+
+	_board.tile_inspected.emit(coords)
+	await _settle()
+	_construction.get_node("%SelectedTileInfo").get_node("%ConsultOffersButton").emit_signal(&"pressed")
+	await _settle()
+
+	var purchase_btn: Button = _merchant_modal.get_node("%Offers").get_child(0).get_child(0).get_child(-1)
+	purchase_btn.emit_signal(&"pressed")
+	await _settle()
+
+	# Select slot 0 and confirm
+	var slot_btn: Button = _merchant_modal.get_node("%ReplacementSlots").get_child(0)
+	slot_btn.button_pressed = true
+	slot_btn.emit_signal(&"pressed")
+	await _settle()
+
+	_merchant_modal.get_node("%ConfirmReplacement").emit_signal(&"pressed")
+	await _tree.process_frame
+
+	# Verify spending pop spawned on replacement confirmation
+	var pops := _get_resource_pops()
+	assert_eq(pops.size(), 1)
+	assert_eq(pops[0].source_cell, coords)
+	assert_eq(pops[0].text, "-3", "Must display -3 for Bank purchase")
+
+	_screen._economy_tween.custom_step(2.0)
+	await _settle()
+	assert_eq(_engine.get_player(1).gold, 7)
+	assert_eq(_screen._displayed_gold, 7)
+
+
+func test_23_no_spending_feedback_on_rejected_or_cancelled_transactions() -> void:
+	_screen.economy_animation_scale = 1.0
+	await _skip_draw()
+	var coords := Vector2i(1, 4)
+	var merchant := _setup_connected_merchant(1, coords, Vector2i(1, 5), &"general_market", 1)
+	merchant.merchant_offers = [&"bank"]
+	_engine._players[1].gold = 10
+	_engine._players[1].reserve = [&"house", &"house", &"house", &"house", &"house", &"house"]
+	await _settle()
+
+	# Case A: Replacement cancelled
+	_board.tile_inspected.emit(coords)
+	await _settle()
+	_construction.get_node("%SelectedTileInfo").get_node("%ConsultOffersButton").emit_signal(&"pressed")
+	await _settle()
+
+	var purchase_btn: Button = _merchant_modal.get_node("%Offers").get_child(0).get_child(0).get_child(-1)
+	purchase_btn.emit_signal(&"pressed")
+	await _settle()
+
+	_merchant_modal.get_node("%CancelReplacement").emit_signal(&"pressed")
+	await _settle()
+	assert_eq(_get_resource_pops().size(), 0, "No resource pops on cancellation")
+	assert_null(_screen._economy_tween)
+
+	# Case B: Stale revision rejection
+	_engine._players[1].reserve_revision += 1
+	purchase_btn.emit_signal(&"pressed")
+	await _settle()
+
+	var slot_btn: Button = _merchant_modal.get_node("%ReplacementSlots").get_child(0)
+	slot_btn.button_pressed = true
+	slot_btn.emit_signal(&"pressed")
+	await _settle()
+
+	_merchant_modal.get_node("%ConfirmReplacement").emit_signal(&"pressed")
+	await _settle()
+	assert_eq(_get_resource_pops().size(), 0, "No resource pops on rejected transaction")
+	assert_null(_screen._economy_tween)
+
+	# Case C: Modal closure
+	_merchant_modal.get_node("%CancelReplacement").emit_signal(&"pressed")
+	await _settle()
+	_merchant_modal.get_node("%CloseButton").emit_signal(&"pressed")
+	await _settle()
+	assert_eq(_get_resource_pops().size(), 0, "No resource pops on modal closure")
+
+
+func test_24_successive_spending_animations_chaining() -> void:
+	_screen.economy_animation_scale = 1.0
+	await _skip_draw()
+	var m1_coords := Vector2i(1, 4)
+	var m2_coords := Vector2i(1, 6)
+	var m1 := _setup_connected_merchant(1, m1_coords, Vector2i(1, 5), &"general_market", 1)
+	m1.merchant_offers = [&"house"] # Price 2g
+	# materials_merchant has North road connection, connecting to road at (1, 5)
+	var m2 := TileInstance.new(&"materials_merchant", 1, m2_coords, 0)
+	m2.purchase_allowance = 1
+	m2.merchant_offers = [&"straight_road"] # Price 1g
+	_engine._board.place_tile(m2)
+
+	_engine._players[1].gold = 10
+	await _settle()
+
+	# First purchase at m1 (10g -> 8g)
+	_board.tile_inspected.emit(m1_coords)
+	await _settle()
+	_construction.get_node("%SelectedTileInfo").get_node("%ConsultOffersButton").emit_signal(&"pressed")
+	await _settle()
+	var purchase_btn: Button = _merchant_modal.get_node("%Offers").get_child(0).get_child(0).get_child(-1)
+	purchase_btn.emit_signal(&"pressed")
+	await _tree.process_frame
+
+	assert_not_null(_screen._economy_tween)
+	# Advance partially (mid-flight countdown)
+	_screen._economy_tween.custom_step(0.1)
+
+	# Second purchase at m2 immediately (8g -> 7g)
+	_board.tile_inspected.emit(m2_coords)
+	await _settle()
+	_construction.get_node("%SelectedTileInfo").get_node("%ConsultOffersButton").emit_signal(&"pressed")
+	await _settle()
+	purchase_btn = _merchant_modal.get_node("%Offers").get_child(0).get_child(0).get_child(-1)
+	purchase_btn.emit_signal(&"pressed")
+	await _tree.process_frame
+
+	# Complete all tweens
+	if _screen._economy_tween != null:
+		_screen._economy_tween.custom_step(2.0)
+	await _settle()
+
+	assert_eq(_engine.get_player(1).gold, 7, "Authoritative gold must be 7 (10 - 2 - 1)")
+	assert_eq(_screen._displayed_gold, 7, "Displayed gold must settle at 7")
+
+
+func test_25_end_turn_and_restart_clean_up_spending_animation() -> void:
+	_screen.economy_animation_scale = 1.0
+	await _skip_draw()
+	var coords := Vector2i(1, 4)
+	var merchant := _setup_connected_merchant(1, coords, Vector2i(1, 5), &"general_market", 1)
+	merchant.merchant_offers = [&"house"]
+	_engine._players[1].gold = 10
+	await _settle()
+
+	# Start purchase animation
+	_board.tile_inspected.emit(coords)
+	await _settle()
+	_construction.get_node("%SelectedTileInfo").get_node("%ConsultOffersButton").emit_signal(&"pressed")
+	await _settle()
+	var purchase_btn: Button = _merchant_modal.get_node("%Offers").get_child(0).get_child(0).get_child(-1)
+	purchase_btn.emit_signal(&"pressed")
+	await _tree.process_frame
+
+	assert_not_null(_screen._economy_tween, "Tween active during purchase")
+	assert_true(_get_resource_pops().size() > 0)
+
+	# Ending turn immediately cancels spending animation, settles displayed gold at starting gold (8),
+	# and starts the resolution tween
+	_screen._construction.get_node("%EndTurn").emit_signal(&"pressed")
+	await _settle()
+
+	# Step resolution tween to finish Turn 1
+	if _screen._economy_tween != null:
+		_screen._economy_tween.custom_step(5.0)
+	await _settle()
+
+	# Restart match clears all active pops and tweens
+	_engine.restart_match()
+	await _settle()
+
+	assert_eq(_get_resource_pops().size(), 0, "Restart must clear all resource pops")
+	assert_null(_screen._economy_tween, "Restart must kill any economy tween")

@@ -41,6 +41,7 @@ func _ready() -> void:
 	_board.board_reset.connect(_on_board_reset)
 	_board.tile_inspected.connect(_on_tile_inspected)
 	_board.inspection_cleared.connect(_on_inspection_cleared)
+	_match.merchant_purchase_completed.connect(_on_merchant_purchase_completed)
 	_construction.slot_selected.connect(_on_slot_selected)
 	_construction.rotation_requested.connect(_on_rotation_requested)
 	_construction.end_turn_requested.connect(_on_end_turn_requested)
@@ -241,6 +242,24 @@ func _on_construction_paid(cell: Vector2i, player_id: int, before: int, after: i
 	_animated_player_id = player_id
 	_displayed_gold = from
 	_board.show_resource_pop(cell, after - before, POP_DURATION * economy_animation_scale, theme)
+	_economy_tween = create_tween()
+	_economy_tween.tween_method(_set_displayed_gold, from, after, SPENDING_COUNT_DURATION * economy_animation_scale)
+	_economy_tween.finished.connect(_cancel_economy_animation)
+
+
+func _on_merchant_purchase_completed(player_id: int, coords: Vector2i, _def_id: StringName, price: int) -> void:
+	if economy_animation_scale <= 0.0 or price <= 0:
+		return
+	var player: PlayerState = _match.get_player(player_id)
+	if player == null:
+		return
+	var after: int = player.gold
+	var before: int = after + price
+	var from: int = _displayed_gold if _animated_player_id == player_id else before
+	_cancel_economy_animation()
+	_animated_player_id = player_id
+	_displayed_gold = from
+	_board.show_resource_pop(coords, -price, POP_DURATION * economy_animation_scale, theme)
 	_economy_tween = create_tween()
 	_economy_tween.tween_method(_set_displayed_gold, from, after, SPENDING_COUNT_DURATION * economy_animation_scale)
 	_economy_tween.finished.connect(_cancel_economy_animation)

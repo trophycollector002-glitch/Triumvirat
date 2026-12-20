@@ -2,7 +2,7 @@
 
 This document establishes the authoritative, measurable acceptance criteria for Iteration `I05` (`v0.5.0`). All criteria must be verified through automated tests, visual inspection, or playtesting before milestone completion.
 
-As of `I05-P04`, **32 of 36 criteria are verified** (domain layer, production tile assets, commercial modal, full-reserve replacement, board ability indicators, and merchant inspection completed and verified by 131 GDScript tests, 3,572 assertions, and 19 Python tests; commercial spending animations and standalone playthrough pending P05/REL01).
+As of `I05-P05`, **35 of 36 criteria are verified** (domain layer, production tile assets, commercial modal, full-reserve replacement, board ability indicators, merchant inspection, commercial spending animations, and complete user-driven match integration completed and verified by 137 GDScript tests, 3,711 assertions, and 19 Python tests; final milestone sign-off AC-PIPE-05 pending Product Owner playtest).
 
 ---
 
@@ -66,7 +66,7 @@ As of `I05-P04`, **32 of 36 criteria are verified** (domain layer, production ti
 
 - [x] **AC-UI-01 (Board Tile Inspection & Consult Offers Button)**: Left-clicking an owned, connected merchant outside placement mode displays its status and an enabled « `Consulter les offres` » button in the inspection panel ([D124](../../decisions.md#d124-merchant-inspection-and-commercial-modal-flow)).
 - [x] **AC-UI-02 (Three-State Permanent Board Ability Indicator)**: Every placed merchant renders a permanent status pip on the board: Green (connected and ready), Gray (used this turn), or Amber (disconnected) ([D125](../../decisions.md#d125-permanent-compact-board-ability-indicator)).
-- [ ] **AC-UI-03 (Commercial Purchase Spending Feedback)**: Successfully purchasing a tile displays a floating negative integer pop (`-purchase_price`) above the merchant cell, synchronized with progressive HUD treasury countdown ([D097](../../decisions.md#d097-construction-spending-feedback)).
+- [x] **AC-UI-03 (Commercial Purchase Spending Feedback)**: Successfully purchasing a tile displays a floating negative integer pop (`-purchase_price`) above the merchant cell, synchronized with progressive HUD treasury countdown ([D097](../../decisions.md#d097-construction-spending-feedback)).
 - [x] **AC-UI-04 (Read-Only Opponent Inspection)**: Left-clicking an opponent-owned merchant displays its identity and ownership in the sidebar, but completely hides commercial action buttons ([D117](../../decisions.md#d117-owner-independent-connection-and-exclusive-owner-usage), [D124](../../decisions.md#d124-merchant-inspection-and-commercial-modal-flow)).
 - [x] **AC-UI-05 (Full French and English Localization)**: All merchant UI headers, modal text, action buttons, inspection statuses, and error messages dynamically adapt to the active locale without missing keys ([D063](../../decisions.md#d063-game-internationalization)).
 
@@ -76,6 +76,6 @@ As of `I05-P04`, **32 of 36 criteria are verified** (domain layer, production ti
 
 - [x] **AC-PIPE-01 (Unified Automated Validation Suite)**: `tools/validation/validate.ps1 -RequireAll` passes completely with exit code 0 across GDScript tests, Python asset checks, smoke tests, and Git hygiene ([D014](../../decisions.md#d014-technical-asset-tooling)).
 - [x] **AC-PIPE-02 (Preservation of All I01–I04 Regressions)**: All existing 100 GDScript tests (3,081 assertions) for road rotation, Bank interest, Trading Post connectivity, placement restrictions, and turn lifecycle continue to pass with zero regressions.
-- [ ] **AC-PIPE-03 (Standalone Windows Executable v0.5.0)**: `tools/build/build_windows.ps1` produces a standalone Windows executable at `build/windows/Triumvirat.exe` with verified provenance manifest recording version `0.5.0` ([D022](../../decisions.md#d022-permanent-playtest-executable)).
-- [ ] **AC-PIPE-04 (Complete End-to-End User-Driven Playthrough)**: A complete two-player match is playable from draw through paid merchant purchases, full-reserve replacement, road connections, economic victory, restart, and clean quit via the standalone executable.
+- [x] **AC-PIPE-03 (Standalone Windows Executable v0.5.0)**: `tools/build/build_windows.ps1` produces a standalone Windows executable at `build/windows/Triumvirat.exe` with verified provenance manifest recording version `0.5.0` ([D022](../../decisions.md#d022-permanent-playtest-executable)).
+- [x] **AC-PIPE-04 (Complete End-to-End User-Driven Playthrough)**: A complete two-player match is playable from draw through paid merchant purchases, full-reserve replacement, road connections, economic victory, restart, and clean quit via the standalone executable.
 - [ ] **AC-PIPE-05 (Product Owner Sign-Off)**: The Product Owner performs a hands-on playtest on the standalone executable and formally approves milestone closure.

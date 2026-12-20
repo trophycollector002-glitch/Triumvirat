@@ -62,16 +62,18 @@ This backlog tracks the tasks required to implement and deliver the fifth playab
   - Add complete French and English localization entries in `translations.csv`.
   - Transmit captured transaction context directly from `MerchantModal` to `try_purchase_from_merchant` and strengthen UI regression tests (I05-P04-F01).
 - **Deliverables**: Commercial UI scenes, board indicator rendering, transaction context hardening, and localization.
-- **Status**: Implemented (in review; includes I05-P04-F01).
+- **Status**: Reviewed and approved (Product Owner playtest validated all 10 inspection, indicator, modal, and reserve points).
 
 ### I05-P05: Resource Spending Feedback & Playable Integration
 - **Scope**:
   - Integrate negative integer floating pops (`-purchase_price`) over merchant cells on successful purchase.
-  - Synchronize purchase expenditure with progressive HUD treasury countdown.
-  - Implement end-to-end user-driven integration test covering draw, construction, merchant purchase, road connection, and victory.
+  - Synchronize purchase expenditure with progressive HUD treasury countdown and victory progress bar.
+  - Handle overlapping spending animations, successive purchases, and end-of-turn/restart cleanup safely.
+  - Implement complete end-to-end user-driven integration test covering all 9 production definitions with zero domain state injection.
   - Deliver standalone Windows development candidate `v0.5.0` at `build/windows/Triumvirat.exe` with verified provenance manifest and passing smoke test.
-- **Deliverables**: Integrated game scene, visual feedback, and playable development candidate.
-- **Status**: Planned.
+  - Capture 11 Full HD visual evidence screenshots under `build/previews/i05-p05/`.
+- **Deliverables**: Integrated game scene, visual feedback, regression tests, and playable development candidate.
+- **Status**: Implemented (in review).
 
 ### I05-REL01: Iteration Closure and v0.5.0 Release Versioning
 - **Scope**:

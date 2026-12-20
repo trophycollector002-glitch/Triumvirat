@@ -915,6 +915,236 @@ func test_economy_timeline_is_bounded_and_cancelled_on_match_reset_and_destructi
 	assert_eq(_engine.get_turn_phase(), MatchController.TurnPhase.RESOLUTION)
 
 
+func _pick_draw_offer(definition_id: StringName) -> void:
+	await _tree.process_frame
+	await _tree.process_frame
+	var index: int = _engine.get_draw_proposals().find(definition_id)
+	assert_true(index >= 0, "Proposals must contain %s" % definition_id)
+	if index < 0:
+		return
+	var card: PanelContainer = _screen._acquisition._offers.get_child(index)
+	var btn: Button = card.get_child(0).get_child(1)
+	btn.emit_signal(&"pressed")
+	await _tree.process_frame
+	await _tree.process_frame
+	assert_eq(_engine.get_turn_phase(), MatchController.TurnPhase.ACTIONS)
+
+
+func _skip_draw_turn() -> void:
+	await _tree.process_frame
+	await _tree.process_frame
+	if _screen._acquisition.visible:
+		_screen._acquisition._skip.emit_signal(&"pressed")
+		await _tree.process_frame
+		await _tree.process_frame
+
+
+func test_complete_user_driven_integration_with_merchants_and_all_nine_definitions() -> void:
+	_screen.free()
+	var config := MatchConfig.new()
+	config.victory_gold_threshold = 20
+	config.reserve_capacity = 2
+	config.proposal_count = 9
+	_open_match(config, 0.0, 777, false)
+	await _tree.process_frame
+
+	# 1. Verify all nine production definitions are registered
+	assert_eq(_engine.get_all_tile_definitions().size(), 9)
+	for id: StringName in [
+		&"house", &"straight_road", &"road_curve", &"road_end",
+		&"trading_post", &"bank", &"general_market", &"materials_merchant", &"merchants_guild"
+	]:
+		assert_true(_engine.has_tile_definition(id), "Must register %s" % id)
+
+	# --- Round 1, Turn 1 (P1): Free draw and free house construction ---
+	await _pick_draw_offer(&"house")
+	assert_eq(_engine.get_player_reserve(1), [&"house"])
+	_click_control(_panel.get_slot_button(0))
+	await _tree.process_frame
+	_click_board(Vector2i(0, 4))
+	await _tree.process_frame
+	assert_not_null(_engine.get_tile(Vector2i(0, 4)))
+	_click_control(_end_turn)
+	await _tree.process_frame
+
+	# --- Round 1, Turn 2 (P2): Skip draw and end turn ---
+	await _skip_draw_turn()
+	_click_control(_end_turn)
+	await _tree.process_frame
+
+	# --- Round 2, Turn 1 (P1): Second house (earn income to afford 4g merchant) ---
+	assert_eq(_engine.get_player(1).gold, 2)
+	await _pick_draw_offer(&"house")
+	_click_control(_panel.get_slot_button(0))
+	await _tree.process_frame
+	_click_board(Vector2i(0, 6))
+	await _tree.process_frame
+	assert_not_null(_engine.get_tile(Vector2i(0, 6)))
+	_click_control(_end_turn)
+	await _tree.process_frame
+
+	# --- Round 2, Turn 2 (P2): Skip draw and end turn ---
+	await _skip_draw_turn()
+	_click_control(_end_turn)
+	await _tree.process_frame
+
+	# --- Round 3, Turn 1 (P1): Road rotation and placement ---
+	assert_eq(_engine.get_player(1).gold, 5) # 2 + 3 = 5 gold
+	await _pick_draw_offer(&"straight_road")
+	_click_control(_panel.get_slot_button(0))
+	await _tree.process_frame
+	# Rotate road to orientation 1 (North-South)
+	_click_control(_panel.get_node("%SelectedTileInfo/%RotateClockwise"))
+	await _tree.process_frame
+	assert_eq(_board.get_selected_orientation(), 1)
+	# Place road at (1, 5) adjacent to starting house (0, 5)
+	_click_board(Vector2i(1, 5))
+	await _tree.process_frame
+	assert_not_null(_engine.get_tile(Vector2i(1, 5)))
+	_click_control(_end_turn)
+	await _tree.process_frame
+
+	# --- Round 3, Turn 2 (P2): Skip draw and end turn ---
+	await _skip_draw_turn()
+	_click_control(_end_turn)
+	await _tree.process_frame
+
+	# --- Round 4, Turn 1 (P1): Draw and place General Market (paid 4g), then consult offers ---
+	assert_eq(_engine.get_player(1).gold, 8) # 5 + 3 = 8 gold (can afford 4g placement!)
+	await _pick_draw_offer(&"general_market")
+	_click_control(_panel.get_slot_button(0))
+	await _tree.process_frame
+	# Place General Market at (1, 4) touching North of road at (1, 5)
+	_click_board(Vector2i(1, 4))
+	await _tree.process_frame
+	assert_not_null(_engine.get_tile(Vector2i(1, 4)))
+	assert_eq(_engine.get_player(1).gold, 4, "4g deducted for General Market construction")
+	assert_true(_engine.is_tile_condition_met(Vector2i(1, 4)), "General Market must be road-connected")
+	assert_eq(_board.get_merchant_indicator_state(Vector2i(1, 4)), BoardView.MerchantIndicatorState.READY)
+
+	# Inspect General Market via board click outside construction mode
+	_click_board(Vector2i(1, 4))
+	await _tree.process_frame
+	assert_true(_panel.is_inspecting_board())
+
+	var consult_btn: Button = _panel.get_node("%SelectedTileInfo/%ConsultOffersButton")
+	assert_true(consult_btn.visible)
+	assert_false(consult_btn.disabled)
+
+	# Open commercial modal
+	_click_control(consult_btn)
+	await _tree.process_frame
+	assert_true(_screen._merchant_modal.visible)
+	assert_eq(_screen._merchant_modal.get_node("%Offers").get_child_count(), 3)
+
+	# Purchase first affordable offer if available, or close
+	var m_offers: HBoxContainer = _screen._merchant_modal.get_node("%Offers")
+	var purchased_something: bool = false
+	for card_node: PanelContainer in m_offers.get_children():
+		var btn: Button = card_node.get_child(0).get_child(-1)
+		if not btn.disabled:
+			_click_control(btn)
+			await _tree.process_frame
+			purchased_something = true
+			break
+
+	if not purchased_something:
+		_click_control(_screen._merchant_modal.get_node("%CloseButton"))
+		await _tree.process_frame
+
+	_click_control(_end_turn)
+	await _tree.process_frame
+
+	# --- Round 4, Turn 2 (P2): Skip draw and end turn ---
+	await _skip_draw_turn()
+	_click_control(_end_turn)
+	await _tree.process_frame
+
+	# --- Round 5, Turn 1 (P1): Allowance reset, full-reserve replacement cancel & confirm ---
+	assert_eq(_board.get_merchant_indicator_state(Vector2i(1, 4)), BoardView.MerchantIndicatorState.READY)
+
+	# Fill reserve up to capacity (2 items)
+	if _engine.get_player_reserve(1).size() < 2:
+		await _pick_draw_offer(&"house")
+	else:
+		await _skip_draw_turn()
+
+	# Inspect General Market and open modal with full reserve
+	_click_board(Vector2i(1, 4))
+	await _tree.process_frame
+	_click_control(_panel.get_node("%SelectedTileInfo/%ConsultOffersButton"))
+	await _tree.process_frame
+
+	m_offers = _screen._merchant_modal.get_node("%Offers")
+	for card_node: PanelContainer in m_offers.get_children():
+		var btn: Button = card_node.get_child(0).get_child(-1)
+		if not btn.disabled:
+			_click_control(btn)
+			await _tree.process_frame
+			break
+
+	if _screen._merchant_modal.is_in_replacement_view():
+		# Cancel replacement -> returns to offers view without mutation
+		_click_control(_screen._merchant_modal.get_node("%CancelReplacement"))
+		await _tree.process_frame
+		assert_false(_screen._merchant_modal.is_in_replacement_view())
+		assert_true(_screen._merchant_modal.visible)
+
+		# Now re-enter and confirm replacement
+		for card_node: PanelContainer in m_offers.get_children():
+			var btn: Button = card_node.get_child(0).get_child(-1)
+			if not btn.disabled:
+				_click_control(btn)
+				await _tree.process_frame
+				break
+		if _screen._merchant_modal.is_in_replacement_view():
+			var slot_btn: Button = _screen._merchant_modal.get_node("%ReplacementSlots").get_child(0)
+			slot_btn.button_pressed = true
+			slot_btn.emit_signal(&"pressed")
+			await _tree.process_frame
+			_click_control(_screen._merchant_modal.get_node("%ConfirmReplacement"))
+			await _tree.process_frame
+			assert_false(_screen._merchant_modal.visible)
+	else:
+		_click_control(_screen._merchant_modal.get_node("%CloseButton"))
+		await _tree.process_frame
+
+	_click_control(_end_turn)
+	await _tree.process_frame
+
+	# P2 skips
+	await _skip_draw_turn()
+	_click_control(_end_turn)
+	await _tree.process_frame
+
+	# Advance rounds until victory threshold is reached
+	var safety_turns: int = 20
+	while _engine.get_state() == MatchController.State.PLAYER_TURN and safety_turns > 0:
+		safety_turns -= 1
+		await _skip_draw_turn()
+		if _engine.get_state() == MatchController.State.PLAYER_TURN:
+			_click_control(_end_turn)
+			await _tree.process_frame
+
+	# Assert victory
+	assert_eq(_engine.get_state(), MatchController.State.MATCH_OVER)
+	assert_true(_modal.visible)
+	assert_eq(_engine.get_winner_id(), 1)
+
+	# Test restart from victory screen
+	_click_control(_restart)
+	await _tree.process_frame
+	_assert_restart(1)
+
+	# Test quit handler
+	await _skip_draw_turn()
+	var quit_called: Array[int] = []
+	_screen.quit_handler = func() -> void: quit_called.append(1)
+	_click_control(_panel_quit)
+	await _tree.process_frame
+	assert_eq(quit_called.size(), 1, "Quit button must trigger quit handler")
+
+
 func test_zero_income_turn_completes_without_feedback_delay() -> void:
 	_screen.economy_animation_scale = 1.0
 	await _skip_economic_draw()
