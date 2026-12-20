@@ -977,7 +977,7 @@ In I04, the indicator checks all authorized orientations independently of constr
 - **Topic**: Resources and Win Conditions
 - **Decision**: Introduce three independent integer resources: Gold, Military power, and Faith.
 - **Status**: Approved
-- **Rationale**: Gold supports commercial purchases and construction. Military power and Faith progress toward corresponding victory thresholds, with future use for destruction and conversion mechanics. All three may eventually be used for construction costs.
+- **Rationale**: Gold supports commercial purchases and construction. Military power and Faith progress toward corresponding victory thresholds, with future use for destruction and conversion mechanics. All three resources can already participate in construction costs under D140.
 
 ### D130: Configurable Victory Thresholds
 - **Topic**: Win Conditions
@@ -993,7 +993,7 @@ In I04, the indicator checks all authorized orientations independently of constr
 
 ### D132: Minimal Catalog Extension
 - **Topic**: Tile Definitions
-- **Decision**: Add exactly two new tile definitions: arracks and church.
+- **Decision**: Add exactly two new tile definitions: `barracks` and `church`.
 - **Status**: Approved
 - **Rationale**: Provides the minimal foundation for the Military and Religious paths without overcomplicating the catalog.
 

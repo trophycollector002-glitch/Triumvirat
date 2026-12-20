@@ -46,9 +46,31 @@ const OPPOSITE_DIRECTIONS: Array[int] = [
 @export var texture_path: String
 # Zero uses texture_path. Each additional quarter-turn has a dedicated image.
 @export var orientation_textures: Dictionary[int, String] = {}
-@export var base_gold_production: int = 0
-@export var placement_cost: int = 0
 
+@export_group("Construction Costs")
+@export var placement_cost_gold: int = 0
+@export var placement_cost_military: int = 0
+@export var placement_cost_faith: int = 0
+
+@export_group("Production")
+@export var production_gold: int = 0
+@export var production_military: int = 0
+@export var production_faith: int = 0
+
+# Transitional compatibility forwarding accessors (D140, I06-P02; to be retired in future milestone)
+var placement_cost: int:
+	get:
+		return placement_cost_gold
+	set(val):
+		placement_cost_gold = val
+
+var base_gold_production: int:
+	get:
+		return production_gold
+	set(val):
+		production_gold = val
+
+@export_group("Topology")
 @export var edge_north: StringName = EDGE_GRASS
 @export var edge_east: StringName = EDGE_GRASS
 @export var edge_south: StringName = EDGE_GRASS
@@ -145,7 +167,11 @@ func is_valid_definition() -> bool:
 		return false
 	if not is_valid_edge(edge_south) or not is_valid_edge(edge_west):
 		return false
-	if placement_cost < 0 or base_gold_production < 0 or purchase_price < 0:
+	if placement_cost_gold < 0 or placement_cost_military < 0 or placement_cost_faith < 0:
+		return false
+	if production_gold < 0 or production_military < 0 or production_faith < 0:
+		return false
+	if purchase_price < 0:
 		return false
 	if is_periodic:
 		if periodic_cycle_turns <= 0 or periodic_interest_rate_percent <= 0 or periodic_interest_rate_percent > 1000:
@@ -184,3 +210,27 @@ func is_valid_definition() -> bool:
 
 func has_description() -> bool:
 	return description_key != &""
+
+
+func get_placement_cost(type: ResourceType.Type) -> int:
+	match type:
+		ResourceType.Type.GOLD:
+			return placement_cost_gold
+		ResourceType.Type.MILITARY:
+			return placement_cost_military
+		ResourceType.Type.FAITH:
+			return placement_cost_faith
+		_:
+			return 0
+
+
+func get_ordinary_production(type: ResourceType.Type) -> int:
+	match type:
+		ResourceType.Type.GOLD:
+			return production_gold
+		ResourceType.Type.MILITARY:
+			return production_military
+		ResourceType.Type.FAITH:
+			return production_faith
+		_:
+			return 0

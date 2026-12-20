@@ -4,7 +4,7 @@ extends "res://tests/test_case.gd"
 func test_six_tile_catalog_definitions_and_edges() -> void:
 	var catalog := TileCatalog.new()
 	var definitions: Array[TileDefinition] = catalog.get_all_definitions()
-	assert_eq(definitions.size(), 9, "Catalog must contain exactly 9 registered definitions (D127)")
+	assert_eq(definitions.size(), 11, "Catalog must contain exactly 11 registered definitions (D132)")
 	assert_eq(definitions[0].id, &"house")
 	assert_eq(definitions[1].id, &"straight_road")
 	assert_eq(definitions[2].id, &"road_curve")
@@ -14,6 +14,8 @@ func test_six_tile_catalog_definitions_and_edges() -> void:
 	assert_eq(definitions[6].id, &"general_market")
 	assert_eq(definitions[7].id, &"materials_merchant")
 	assert_eq(definitions[8].id, &"merchants_guild")
+	assert_eq(definitions[9].id, &"barracks")
+	assert_eq(definitions[10].id, &"church")
 
 	var house: TileDefinition = catalog.get_definition(&"house")
 	assert_not_null(house)
@@ -211,7 +213,7 @@ func test_catalog_isolation_and_presentation_snapshot_protection() -> void:
 		"Mutating detached presentation snapshot must not alter authoritative catalog")
 
 	var all_snapshots: Array[TileDefinition] = match_engine.get_all_tile_definitions()
-	assert_eq(all_snapshots.size(), 9)
+	assert_eq(all_snapshots.size(), 11)
 	all_snapshots[0].display_name = "Corrupted"
 	assert_eq(match_engine.get_tile_definition(&"house").display_name, "Maison")
 

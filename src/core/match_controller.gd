@@ -19,6 +19,7 @@ var _board: BoardState
 var _players: Dictionary[int, PlayerState] = {}
 var _active_player_id: int = 0
 var _winner_id: int = 0
+var _winner_victory_paths: Array[ResourceType.Type] = []
 var _round_number: int = 0
 var _turn_id: int = 0
 var _match_generation: int = 0
@@ -66,6 +67,10 @@ func get_winner_id() -> int:
 	return _winner_id
 
 
+func get_winner_victory_paths() -> Array[ResourceType.Type]:
+	return _winner_victory_paths.duplicate()
+
+
 func get_round_number() -> int:
 	return _round_number
 
@@ -79,7 +84,25 @@ func get_match_generation() -> int:
 
 
 func get_victory_gold_threshold() -> int:
-	return _config.victory_gold_threshold if _config != null else 0
+	return _config.victory_threshold_gold if _config != null else 100
+
+
+func get_victory_threshold_gold() -> int:
+	return _config.victory_threshold_gold if _config != null else 100
+
+
+func get_victory_threshold_military() -> int:
+	return _config.victory_threshold_military if _config != null else 100
+
+
+func get_victory_threshold_faith() -> int:
+	return _config.victory_threshold_faith if _config != null else 100
+
+
+func get_victory_threshold(type: ResourceType.Type) -> int:
+	if _config == null:
+		return 100
+	return _config.get_victory_threshold(type)
 
 
 func get_board_size() -> Vector2i:
@@ -123,7 +146,8 @@ func forecast_turn_production(player_id: int) -> ProductionService.ProductionRes
 		return null
 	var player: PlayerState = _players[player_id]
 	var result: ProductionService.ProductionResult = ProductionService.calculate_turn_production(
-		_board, player.id, player.gold, _config.victory_gold_threshold, _catalog
+		_board, player.id, player.gold, _config.victory_threshold_gold, _catalog,
+		player.military, player.faith, _config.victory_threshold_military, _config.victory_threshold_faith
 	)
 	return result.copy()
 
@@ -138,11 +162,7 @@ func get_player(player_id: int) -> PlayerState:
 	var player: PlayerState = _players.get(player_id)
 	if player == null:
 		return null
-	var snapshot := PlayerState.new(player.id, player.color, player.gold)
-	snapshot.placement_allowance = player.placement_allowance
-	snapshot.reserve_revision = player.reserve_revision
-	snapshot.reserve = player.get_reserve()
-	return snapshot
+	return player.copy()
 
 
 func get_tile(coords: Vector2i) -> TileInstance:
@@ -313,12 +333,33 @@ func get_placement_diagnostics_from_reserve(player_id: int, expected_turn_id: in
 			diag.is_definition_valid = false
 		else:
 			definition = _catalog.get_definition(def_id)
-			if definition == null or not definition.is_valid_definition() or definition.placement_cost < 0:
+			if definition == null or not definition.is_valid_definition() \
+					or definition.placement_cost_gold < 0 or definition.placement_cost_military < 0 or definition.placement_cost_faith < 0:
 				diag.is_definition_valid = false
 
 	if player != null and definition != null:
-		if player.gold < definition.placement_cost:
+		var cost_gold: int = definition.placement_cost_gold
+		var cost_mil: int = definition.placement_cost_military
+		var cost_faith: int = definition.placement_cost_faith
+
+		diag.resource_costs[ResourceType.Type.GOLD] = cost_gold
+		diag.resource_costs[ResourceType.Type.MILITARY] = cost_mil
+		diag.resource_costs[ResourceType.Type.FAITH] = cost_faith
+
+		if player.gold < cost_gold:
 			diag.has_sufficient_gold = false
+			diag.insufficient_resources.append(ResourceType.Type.GOLD)
+			diag.missing_resources[ResourceType.Type.GOLD] = cost_gold - player.gold
+		if player.military < cost_mil:
+			diag.has_sufficient_military = false
+			diag.insufficient_resources.append(ResourceType.Type.MILITARY)
+			diag.missing_resources[ResourceType.Type.MILITARY] = cost_mil - player.military
+		if player.faith < cost_faith:
+			diag.has_sufficient_faith = false
+			diag.insufficient_resources.append(ResourceType.Type.FAITH)
+			diag.missing_resources[ResourceType.Type.FAITH] = cost_faith - player.faith
+
+		diag.is_affordable = diag.has_sufficient_gold and diag.has_sufficient_military and diag.has_sufficient_faith
 
 	if not diag.not_reentrant or not diag.is_match_active or not diag.is_action_phase \
 			or not diag.is_turn_valid or not diag.is_player_active or not diag.is_definition_valid \
@@ -328,7 +369,14 @@ func get_placement_diagnostics_from_reserve(player_id: int, expected_turn_id: in
 
 	var validation_diag := PlacementValidator.validate_placement(_board, player, coords, definition, _catalog, orientation)
 	validation_diag.has_sufficient_gold = diag.has_sufficient_gold
-	if not validation_diag.has_sufficient_gold:
+	validation_diag.has_sufficient_military = diag.has_sufficient_military
+	validation_diag.has_sufficient_faith = diag.has_sufficient_faith
+	validation_diag.is_affordable = diag.is_affordable
+	validation_diag.insufficient_resources = diag.insufficient_resources.duplicate()
+	validation_diag.resource_costs = diag.resource_costs.duplicate()
+	validation_diag.missing_resources = diag.missing_resources.duplicate()
+
+	if not validation_diag.is_affordable:
 		validation_diag.is_valid = false
 	return validation_diag
 
@@ -349,7 +397,9 @@ func try_place_from_reserve(player_id: int, expected_turn_id: int, coords: Vecto
 	var player: PlayerState = _players[player_id]
 	var def_id: StringName = player.reserve[slot_index]
 	var def: TileDefinition = _catalog.get_definition(def_id)
-	if def == null or def.placement_cost < 0 or player.gold < def.placement_cost:
+	if def == null:
+		return false
+	if player.gold < def.placement_cost_gold or player.military < def.placement_cost_military or player.faith < def.placement_cost_faith:
 		return false
 
 	var new_tile := TileInstance.new(def_id, player_id, coords, orientation)
@@ -363,7 +413,10 @@ func try_place_from_reserve(player_id: int, expected_turn_id: int, coords: Vecto
 		new_tile.purchase_allowance = 1
 		new_tile.merchant_offers = _sample_merchant_offers(def)
 
-	player.gold -= def.placement_cost
+	# Atomic multi-resource deduction (D140)
+	player.gold -= def.placement_cost_gold
+	player.military -= def.placement_cost_military
+	player.faith -= def.placement_cost_faith
 	player.remove_from_reserve(slot_index)
 	player.placement_allowance -= 1
 	_notify_state_changed()
@@ -406,9 +459,12 @@ func begin_turn_resolution(expected_turn_id: int) -> ProductionService.Productio
 	player.placement_allowance = 0
 
 	var result: ProductionService.ProductionResult = ProductionService.calculate_turn_production(
-		_board, player.id, player.gold, _config.victory_gold_threshold, _catalog
+		_board, player.id, player.gold, _config.victory_threshold_gold, _catalog,
+		player.military, player.faith, _config.victory_threshold_military, _config.victory_threshold_faith
 	)
 	player.gold = result.resulting_gold
+	player.military = result.resulting_military
+	player.faith = result.resulting_faith
 	for coords: Vector2i in result.updated_cycle_progress:
 		var tile: TileInstance = _board.get_tile(coords)
 		if tile != null:
@@ -416,6 +472,7 @@ func begin_turn_resolution(expected_turn_id: int) -> ProductionService.Productio
 
 	if result.is_victory:
 		_winner_id = player.id
+		_winner_victory_paths = result.victory_paths.duplicate()
 
 	_resolution_result = result
 	_notify_state_changed()
@@ -467,8 +524,8 @@ func _reset_match() -> void:
 	_resolution_result = null
 	_board = BoardState.new(Vector2i(_config.board_width, _config.board_height))
 	_players = {
-		1: PlayerState.new(1, Color("#2E68B2"), _config.starting_gold),
-		2: PlayerState.new(2, Color("#B22E2E"), _config.starting_gold),
+		1: PlayerState.new(1, Color("#2E68B2"), _config.starting_gold, _config.starting_military, _config.starting_faith),
+		2: PlayerState.new(2, Color("#B22E2E"), _config.starting_gold, _config.starting_military, _config.starting_faith),
 	}
 	for player_id: int in _players:
 		var coords: Vector2i = _config.get_initial_house_coords(player_id)
@@ -478,6 +535,7 @@ func _reset_match() -> void:
 		_board.place_tile(starting_house)
 	_active_player_id = 1
 	_winner_id = 0
+	_winner_victory_paths.clear()
 	_round_number = 1
 	_start_turn()
 	_notify_state_changed()

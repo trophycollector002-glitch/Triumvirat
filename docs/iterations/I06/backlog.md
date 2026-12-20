@@ -8,7 +8,7 @@
 ### I06-P02: Multi-resource Domain Engine
 - **Scope**: Implement independent resource tracking (Gold, Military, Faith), configurable thresholds, typed multi-resource construction costs and production fields, atomic deduction logic, resource-aware forecasting, and simultaneous multi-path victory evaluation. Register the `barracks` and `church` data definitions (placeholder assets).
 - **Deliverables**: Hardened domain logic, comprehensive unit tests for mixed-resource mechanics.
-- **Status**: Planned.
+- **Status**: Implemented (in review).
 
 ### I06-P03: Production Artwork
 - **Scope**: Generate, normalize, and integrate the `barracks` and `church` 128x128 pixel-art assets along with UI icons for Gold, Military, and Faith. Ensure seamless grass boundary compatibility.
@@ -26,7 +26,7 @@
 - **Status**: Planned.
 
 ### I06-VAL01: Iteration Validation
-- **Scope**: Execute full unified regression testing, verify all 36 acceptance criteria, and perform Product Owner visual and gameplay manual reviews.
+- **Scope**: Execute full unified regression testing, verify all 25 acceptance criteria, and perform Product Owner visual and gameplay manual reviews.
 - **Deliverables**: Quality assurance sign-off, visual evidence logs.
 - **Status**: Planned.
 

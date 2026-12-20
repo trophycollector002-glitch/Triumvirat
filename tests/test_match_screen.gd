@@ -948,11 +948,12 @@ func test_complete_user_driven_integration_with_merchants_and_all_nine_definitio
 	_open_match(config, 0.0, 777, false)
 	await _tree.process_frame
 
-	# 1. Verify all nine production definitions are registered
-	assert_eq(_engine.get_all_tile_definitions().size(), 9)
+	# 1. Verify all eleven production definitions are registered
+	assert_eq(_engine.get_all_tile_definitions().size(), 11)
 	for id: StringName in [
 		&"house", &"straight_road", &"road_curve", &"road_end",
-		&"trading_post", &"bank", &"general_market", &"materials_merchant", &"merchants_guild"
+		&"trading_post", &"bank", &"general_market", &"materials_merchant", &"merchants_guild",
+		&"barracks", &"church"
 	]:
 		assert_true(_engine.has_tile_definition(id), "Must register %s" % id)
 

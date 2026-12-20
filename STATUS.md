@@ -6,14 +6,14 @@ This document provides a concise operational status of the **Triumvirat** projec
 
 ## 1. Project Snapshot
 
-- **Current Iteration**: `I05 — Tile Abilities & Merchants`
-- **Project State**: Completed (`I05` milestone reached and closed).
-- **Current Version**: `0.5.0` (Released stable baseline; archived stable references in `build/windows/v0.3.0-stable/`, `build/windows/v0.4.0-stable/`, and `build/windows/v0.5.0-stable/`)
+- **Current Iteration**: `I06 — Tri-Pillar Victory Paths`
+- **Project State**: Active implementation of I06 (`I06-P02` implemented, in review).
+- **Current Version**: `0.5.0` (Released stable baseline; `v0.6.0` is the target of I06; archived stable references in `build/windows/v0.3.0-stable/`, `build/windows/v0.4.0-stable/`, and `build/windows/v0.5.0-stable/`)
 - **Playable Build**: **Available** at `build/windows/Triumvirat.exe` (v0.5.0 release build, SHA-256 `C5786F6D98F18A39B4132681DA82D5AF4F96DA679944033114565BBC493DD466` with verified `build/windows/build-info.json` and passing standalone smoke test; stable v0.4.0 archived in `build/windows/v0.4.0-stable/` with SHA-256 `38C1C3B4CCADD5774AD9293EDE0543EE704191623622890D49EAD04B7AA79ED6`).
-- **Last Implemented Task**: `[I05-REL01] Iteration Closure and v0.5.0 Release Versioning`
-- **Current Review Status**: `I05` completely reviewed and approved. Product Owner explicitly authorized release closure after validating 9 manual points (spending pop, countdown, reserve updates, replacement feedback, cancellation safety, successive purchases, complete victory, clean restart, clean exit) and accepting automated integration for spending-to-production transitions. 36/36 criteria verified (137 GDScript tests, 3,717 assertions, 19 Python tests passing 100%).
-- **Next Planned Task**: `I06 — Military and Religious Resources & Victory Conditions` (Provisional, pending explicit PO authorization to begin).
-- **Trading Post Connectivity**: Verified in the nine-definition production catalog. The regression earns the construction cost, draws and places the Trading Post, then draws and places a 90° Straight Road to its south. Owner resolution adds a +3 ordinary record after an earlier disconnected resolution with zero from the post.
+- **Last Implemented Task**: `[I06-P02] Multi-resource Domain Engine`
+- **Current Review Status**: `I06-P01` specifications reviewed and approved. `I06-P02` multi-resource domain engine implemented and verified: `ResourceType` enum introduced, `PlayerState` and `MatchConfig` extended with gold/military/faith balances and configurable independent thresholds, `TileDefinition` extended with typed placement costs and production yields with transitional forwarding accessors, production catalog expanded to 11 definitions (`barracks` and `church`), atomic multi-resource construction and affordability diagnostics implemented, multi-resource production and forecasts implemented with deterministic within-tile ordering, all seven victory path combinations supported and evaluated at end of turn (148 GDScript tests, 4,011 assertions, 19 Python tests passing 100%; 16/25 acceptance criteria verified).
+- **Next Planned Task**: `I06-P03 — Production Artwork (Barracks, Church, Resource Icons)`.
+- **Trading Post Connectivity**: Verified in the eleven-definition production catalog. The regression earns the construction cost, draws and places the Trading Post, then draws and places a 90° Straight Road to its south. Owner resolution adds a +3 ordinary record after an earlier disconnected resolution with zero from the post.
 
 ---
 
@@ -188,17 +188,24 @@ This document provides a concise operational status of the **Triumvirat** projec
   Implemented complete commercial interface: extended `TileInformation` and `ConstructionPanel` with merchant ability inspection, dynamic connection/allowance status, and « Consulter les offres » / « View offers » action button (gated by ownership and ACTIONS phase); implemented permanent 3-state compact ability indicator (Green = ready, Gray = used, Amber = disconnected) in `BoardView`; integrated desaturation shader for disconnected merchants and restored saturation upon connection; created `MerchantModal` (`merchant_modal.tscn` / `.gd`) displaying merchant identity, treasury, proposal cards with distinct purchase price and construction cost, affordability gating with missing gold feedback, and atomic full-reserve replacement view; wired transaction flow to `MatchController.try_purchase_from_merchant` with strict modal input isolation, double-click protection, and stale command rejection; integrated Merchants Guild +2 ordinary gold forecast into HUD; added comprehensive bilingual French/English translations in `translations.csv`. Corrected transaction token propagation by transmitting captured tokens directly from `MerchantModal` into `try_purchase_from_merchant` (I05-P04-F01).
   **Product Owner Hands-On Playtest Sign-Off**: The Product Owner explicitly approved I05-P04 and I05-P04-F01 after validating all 10 hands-on playtest points: (1) visual coherence of merchant assets, (2) disconnected desaturation and amber indicator, (3) road connection color restoration and green indicator, (4) modal readability and offer stability, (5) distinct purchase and construction costs with missing-gold feedback, (6) successful purchase with treasury deduction and gray indicator, (7) full-reserve replacement and cancellation, (8) purchase after placement allowance exhaustion, (9) opponent inspection and owner-turn allowance renewal, and (10) Guild production and dynamic HUD forecast.
 
-- **Resource Spending Feedback & Playable Integration (I05-P05, Implemented)**:
-  Connected authoritative `merchant_purchase_completed` signal to the economic presentation layer in `MatchScreen`; displays floating negative integer pop (`-purchase_price`, e.g. `-2`, `-3`) above merchant cell using existing red/salmon spending visual language (`#ffb59c`); progressively animates treasury countdown and synchronizes victory progress bar; safely chains successive spending events, paid construction followed by purchase, and purchase followed by paid construction; cancels active spending tweens and settles treasury immediately upon turn end or match restart; strengthened regression test suite in `tests/test_merchant_ui_and_modals.gd` (tests 21-25) + explicit RNG state invariance and texture cache checks; implemented complete end-to-end user-driven integration test in `tests/test_match_screen.gd` exercising all 9 production definitions with zero domain state injection; delivered final standalone Windows candidate `v0.5.0` at `build/windows/Triumvirat.exe` (SHA-256: `C5786F6D98F18A39B4132681DA82D5AF4F96DA679944033114565BBC493DD466`); generated 11 Full HD visual evidence captures under `build/previews/i05-p05/`; preserved v0.3.0 and v0.4.0 release archives byte-for-byte; verified 35/36 acceptance criteria (137 GDScript tests, 3,711 assertions, 19 Python tests passing 100%).
+- **Iteration Closure & v0.5.0 Release Versioning (I05-REL01, Completed)**:
+  Unified automated validation passed cleanly (137 GDScript tests, 3,711 assertions, 19 Python tests). Standalone candidate v0.5.0 validated in hands-on playtest by Product Owner. Fast-forward merged `develop` into `master`, created annotated tag `v0.5.0`, generated official release notes (`docs/releases/v0.5.0.md`), and archived stable v0.5.0 binary and manifest under `build/windows/v0.5.0-stable/`.
+
+### Active Tri-Pillar Victory Paths (Iteration I06 — In Progress)
+- **Tri-Pillar Specifications & Architecture (I06-P01, Reviewed & Approved)**:
+  Consolidated approved decisions D129–D142 into `docs/decisions.md`. Established iteration scope, functional and technical specifications, backlog, and measurable acceptance criteria. Reconciled I05 documentation and archived v0.5.0 executable baseline.
+- **Multi-Resource Domain Engine (I06-P02, Implemented)**:
+  Implemented core multi-resource domain architecture: introduced `ResourceType` typed enum (`GOLD`, `MILITARY`, `FAITH`); extended `PlayerState` and `MatchConfig` with independent non-negative balances and configurable thresholds; extended `TileDefinition` with multi-resource construction costs and ordinary production fields along with transitional forwarding accessors; expanded production catalog to 11 definitions with `barracks` and `church`; integrated both into standard draft and General Market catalogs; implemented atomic multi-resource construction and affordability diagnostics; extended `ProductionService` for multi-resource yields with deterministic within-tile ordering (Gold -> Military -> Faith) and gold-only bank interest; evaluated all seven victory path combinations at end of turn; verified 16/25 acceptance criteria with comprehensive test suite (`tests/test_multi_resource_engine.gd`, 148 GDScript tests, 4,011 assertions, 19 Python tests passing 100%).
 
 | Task ID | Description | Status |
 | :--- | :--- | :--- |
-| `I05-P01` | Tile abilities & merchant gameplay specifications | **Reviewed and approved** (CI 49900477673) |
-| `I05-P02` | Ability and merchant domain | **Reviewed and approved** (CI 50148077391) |
-| `I05-P03` | Merchant tile assets (General Market, Materials, Guild) | **Reviewed and approved** (CI 50479457198) |
-| `I05-P04` | Merchant UI, commercial modal & inspection | **Reviewed and approved** (PO playtested, all 10 points validated) |
-| `I05-P05` | Resource spending feedback & playable integration | **Reviewed and approved** (CI 50650087455) |
-| `I05-REL01` | Iteration closure and v0.5.0 release versioning | **Completed** |
+| `I06-P01` | Tri-pillar victory paths specifications | **Reviewed and approved** |
+| `I06-P02` | Multi-resource domain engine | **Implemented** (in review) |
+| `I06-P03` | Production artwork (Barracks, Church, Icons) | Planned |
+| `I06-P04` | Resource presentation and feedback | Planned |
+| `I06-P05` | Victory presentation and playable integration | Planned |
+| `I06-VAL01` | Iteration validation | Planned |
+| `I06-REL01` | Release closure and v0.6.0 release versioning | Planned |
 
 ---
 
@@ -206,13 +213,13 @@ This document provides a concise operational status of the **Triumvirat** projec
 
 - [WORKFLOW.md](WORKFLOW.md) — Collaboration rules, lifecycle, and definition of done.
 - [AGENTS.md](AGENTS.md) — Mandatory development and validation constraints for AI agents.
-- [docs/decisions.md](docs/decisions.md) — Canonical architectural and design decisions (D001–D128).
+- [docs/decisions.md](docs/decisions.md) — Canonical architectural and design decisions (D001–D142).
 - [docs/art/art-direction.md](docs/art/art-direction.md) — Artistic identity, pixel art standards, and rendering baseline.
 - [docs/art/asset-pipeline.md](docs/art/asset-pipeline.md) — Asset production workflow, technical validation, and budgets.
-- [docs/iterations/I05/scope.md](docs/iterations/I05/scope.md) — Scope and goals for iteration I05.
-- [docs/iterations/I05/functional-specification.md](docs/iterations/I05/functional-specification.md) — Authoritative gameplay rules and merchant mechanics for I05.
-- [docs/iterations/I05/technical-specification.md](docs/iterations/I05/technical-specification.md) — Component architecture, merchant domain models, and transaction contracts.
-- [docs/iterations/I05/acceptance.md](docs/iterations/I05/acceptance.md) — Acceptance criteria and verification scenarios for I05.
-- [docs/iterations/I05/backlog.md](docs/iterations/I05/backlog.md) — Task breakdown and status for I05.
+- [docs/iterations/I06/scope.md](docs/iterations/I06/scope.md) — Scope and goals for iteration I06.
+- [docs/iterations/I06/functional-specification.md](docs/iterations/I06/functional-specification.md) — Authoritative gameplay rules and tri-pillar mechanics for I06.
+- [docs/iterations/I06/technical-specification.md](docs/iterations/I06/technical-specification.md) — Component architecture, resource domain models, and transaction contracts.
+- [docs/iterations/I06/acceptance.md](docs/iterations/I06/acceptance.md) — Acceptance criteria and verification scenarios for I06.
+- [docs/iterations/I06/backlog.md](docs/iterations/I06/backlog.md) — Task breakdown and status for I06.
 - [docs/technical/validation.md](docs/technical/validation.md) — Unified validation command and test framework guide.
 - [docs/technical/build-and-export.md](docs/technical/build-and-export.md) — Windows build pipeline & export guide.

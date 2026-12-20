@@ -10,6 +10,8 @@ const BANK_ID: StringName = &"bank"
 const GENERAL_MARKET_ID: StringName = &"general_market"
 const MATERIALS_MERCHANT_ID: StringName = &"materials_merchant"
 const MERCHANTS_GUILD_ID: StringName = &"merchants_guild"
+const BARRACKS_ID: StringName = &"barracks"
+const CHURCH_ID: StringName = &"church"
 
 const _HOUSE := preload("res://src/data/tiles/house.tres")
 const _STRAIGHT_ROAD := preload("res://src/data/tiles/straight_road.tres")
@@ -20,6 +22,8 @@ const _BANK := preload("res://src/data/tiles/bank.tres")
 const _GENERAL_MARKET := preload("res://src/data/tiles/general_market.tres")
 const _MATERIALS_MERCHANT := preload("res://src/data/tiles/materials_merchant.tres")
 const _MERCHANTS_GUILD := preload("res://src/data/tiles/merchants_guild.tres")
+const _BARRACKS := preload("res://src/data/tiles/barracks.tres")
+const _CHURCH := preload("res://src/data/tiles/church.tres")
 
 var _definitions: Dictionary[StringName, TileDefinition] = {}
 var _ordered_definitions: Array[TileDefinition] = []
@@ -35,6 +39,8 @@ func _init() -> void:
 	_register_definition(_GENERAL_MARKET)
 	_register_definition(_MATERIALS_MERCHANT)
 	_register_definition(_MERCHANTS_GUILD)
+	_register_definition(_BARRACKS)
+	_register_definition(_CHURCH)
 
 
 func get_definition(definition_id: StringName) -> TileDefinition:

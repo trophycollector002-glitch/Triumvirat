@@ -4,18 +4,19 @@ extends "res://tests/test_case.gd"
 func test_nine_tile_catalog_integrity_and_merchant_metadata() -> void:
 	var catalog := TileCatalog.new()
 	var definitions: Array[TileDefinition] = catalog.get_all_definitions()
-	assert_eq(definitions.size(), 9, "Production catalog must register exactly 9 definitions (D127)")
+	assert_eq(definitions.size(), 11, "Production catalog must register exactly 11 definitions (D132)")
 	assert_true(catalog.is_catalog_valid(), "All catalog references must be valid")
 
 	var expected_ids: Array[StringName] = [
 		&"house", &"straight_road", &"road_curve", &"road_end",
 		&"trading_post", &"bank",
-		&"general_market", &"materials_merchant", &"merchants_guild"
+		&"general_market", &"materials_merchant", &"merchants_guild",
+		&"barracks", &"church"
 	]
 	for i: int in range(expected_ids.size()):
 		assert_eq(definitions[i].id, expected_ids[i])
 
-	# Test purchase prices (D123) and placement costs (D122)
+	# Test purchase prices (D123, D136) and placement costs (D122, D133)
 	var expected_pricing: Dictionary = {
 		&"house": {"purchase": 2, "placement": 0, "prod": 1, "merchant": false},
 		&"straight_road": {"purchase": 1, "placement": 0, "prod": 0, "merchant": false},
@@ -26,6 +27,8 @@ func test_nine_tile_catalog_integrity_and_merchant_metadata() -> void:
 		&"general_market": {"purchase": 2, "placement": 4, "prod": 0, "merchant": true},
 		&"materials_merchant": {"purchase": 2, "placement": 3, "prod": 0, "merchant": true},
 		&"merchants_guild": {"purchase": 3, "placement": 6, "prod": 2, "merchant": true},
+		&"barracks": {"purchase": 2, "placement": 3, "prod": 0, "merchant": false},
+		&"church": {"purchase": 2, "placement": 3, "prod": 0, "merchant": false},
 	}
 	for id: StringName in expected_pricing:
 		var def := catalog.get_definition(id)
@@ -36,12 +39,12 @@ func test_nine_tile_catalog_integrity_and_merchant_metadata() -> void:
 		assert_eq(def.is_merchant, expected_pricing[id]["merchant"], "%s is_merchant flag" % id)
 		assert_true(def.is_valid_definition(), "%s definition validation" % id)
 
-	# Test merchant catalogs (D114)
+	# Test merchant catalogs (D114, D135)
 	var market := catalog.get_definition(&"general_market")
-	assert_eq(market.merchant_catalog_ids.size(), 9)
+	assert_eq(market.merchant_catalog_ids.size(), 11)
 	for id: StringName in expected_ids:
 		assert_true(market.merchant_catalog_ids.has(id))
-	assert_eq(catalog.get_merchant_catalog(&"general_market").size(), 9)
+	assert_eq(catalog.get_merchant_catalog(&"general_market").size(), 11)
 
 	var materials := catalog.get_definition(&"materials_merchant")
 	assert_eq(materials.merchant_catalog_ids, [&"straight_road", &"road_curve", &"road_end"])

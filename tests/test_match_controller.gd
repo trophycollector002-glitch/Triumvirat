@@ -269,7 +269,7 @@ func test_match_controller_diagnostics_and_catalog_enumeration() -> void:
 
 	# Catalog enumeration
 	var all_defs: Array[TileDefinition] = match_engine.get_all_tile_definitions()
-	assert_eq(all_defs.size(), 9)
+	assert_eq(all_defs.size(), 11)
 	assert_eq(all_defs[0].id, &"house")
 	assert_eq(all_defs[1].id, &"straight_road")
 	assert_eq(all_defs[2].id, &"road_curve")
@@ -279,10 +279,14 @@ func test_match_controller_diagnostics_and_catalog_enumeration() -> void:
 	assert_eq(all_defs[6].id, &"general_market")
 	assert_eq(all_defs[7].id, &"materials_merchant")
 	assert_eq(all_defs[8].id, &"merchants_guild")
+	assert_eq(all_defs[9].id, &"barracks")
+	assert_eq(all_defs[10].id, &"church")
 
 	assert_true(match_engine.has_tile_definition(&"house"))
 	assert_true(match_engine.has_tile_definition(&"straight_road"))
 	assert_true(match_engine.has_tile_definition(&"road_curve"))
+	assert_true(match_engine.has_tile_definition(&"barracks"))
+	assert_true(match_engine.has_tile_definition(&"church"))
 	assert_true(match_engine.has_tile_definition(&"road_end"))
 	assert_true(match_engine.has_tile_definition(&"trading_post"))
 	assert_true(match_engine.has_tile_definition(&"bank"))

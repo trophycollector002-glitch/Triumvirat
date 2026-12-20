@@ -15,7 +15,9 @@ orientation_textures = Dictionary[int, String]({
 3: "res://assets/tiles/road_curve_270.png"
 })
 base_gold_production = 0
+production_gold = 0
 placement_cost = 0
+placement_cost_gold = 0
 purchase_price = 1
 edge_north = &"grass"
 edge_east = &"road"

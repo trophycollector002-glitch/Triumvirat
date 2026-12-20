@@ -13,6 +13,8 @@ func test_production_orientation_matrix_and_texture_mapping() -> void:
 		&"general_market": ["GGRG"],
 		&"materials_merchant": ["RGRG"],
 		&"merchants_guild": ["GRRR"],
+		&"barracks": ["GGGG"],
+		&"church": ["GGGG"],
 	}
 	assert_eq(catalog.get_all_definitions().size(), matrix.size())
 	for id: StringName in matrix:
@@ -96,7 +98,7 @@ func test_production_catalog_trading_post_from_real_draw_to_connected_income() -
 	rng.seed = 428
 	engine.set_rng(rng)
 	assert_true(engine.initialize_match(MatchConfig.new()))
-	assert_eq(engine.get_all_tile_definitions().size(), 9)
+	assert_eq(engine.get_all_tile_definitions().size(), 11)
 	var post := Vector2i(1, 5)
 	var road := post + Vector2i.DOWN
 
@@ -154,8 +156,9 @@ func test_production_catalog_trading_post_from_real_draw_to_connected_income() -
 	assert_eq(connected.credited_gold, 4)
 	assert_eq(connected.gain_records.size(), 2)
 	assert_eq(connected.gain_records.back(), {
-		"coords": post, "tile_id": &"trading_post", "sequence": 3,
-		"category": "ordinary", "is_interest": false, "gain": 3,
+		"coords": post, "player_id": 1, "resource_type": ResourceType.Type.GOLD,
+		"tile_id": &"trading_post", "sequence": 3,
+		"category": "ordinary", "is_interest": false, "gain": 3, "amount": 3,
 	})
 	assert_eq(connected.gain_records, forecast.gain_records)
 	assert_eq(engine.get_player(1).gold, before.gold + 4)

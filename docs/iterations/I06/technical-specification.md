@@ -23,7 +23,18 @@ var gold: int = 0
 var military: int = 0
 var faith: int = 0
 ```
-This guarantees contiguous memory alignment and statically verified access. `PlayerState.copy()` must faithfully detach all three values.
+This guarantees explicit, statically verified typed access and clean state isolation. `PlayerState.copy()` must faithfully detach all three values.
+
+### 1.3 Shared Resource Identification
+A single authoritative typed resource enumeration is defined in `src/core/resource_type.gd` (or within the core domain namespace):
+```gdscript
+enum ResourceType {
+	GOLD,
+	MILITARY,
+	FAITH
+}
+```
+All production records, diagnostics, queries, and victory paths share this exact typed enum with stable deterministic ordering: Gold, Military, Faith.
 
 ## 2. Tile Definitions
 
@@ -45,12 +56,12 @@ Update `TileDefinition` (`src/data/tile_definition.gd`) to support multiple cost
 
 ### 3.1 Production Result
 Update `ProductionService.ProductionResult` to report multi-resource gains.
-`gain_records` should track which resource was produced. A lightweight enum `ResourceType { GOLD, MILITARY, FAITH }` or a string `&"gold"` can be used. Given the requirements for atomic resolution and deterministic order, a structured object per record is recommended:
+`gain_records` track which resource was produced using the shared `ResourceType` enum. Given the requirements for atomic resolution and deterministic order, a structured object per record is defined:
 ```gdscript
 class GainRecord:
 	var tile_cell: Vector2i
 	var player_id: int
-	var resource_id: StringName # &"gold", &"military", &"faith"
+	var resource_type: ResourceType # ResourceType.GOLD, MILITARY, FAITH
 	var amount: int
 ```
 Instead of `credited_gold` and `resulting_gold`, the result tracks absolute resulting states or deltas for all three resources to support accurate forecasts and animations.

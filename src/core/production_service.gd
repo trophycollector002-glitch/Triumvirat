@@ -6,18 +6,60 @@ const MAX_TREASURY: int = 2147483647
 
 class ProductionResult extends RefCounted:
 	var starting_gold: int = 0
+	var starting_military: int = 0
+	var starting_faith: int = 0
+
 	var credited_gold: int = 0
+	var credited_military: int = 0
+	var credited_faith: int = 0
+
 	var resulting_gold: int = 0
+	var resulting_military: int = 0
+	var resulting_faith: int = 0
+
 	var is_victory: bool = false
+	var victory_paths: Array[ResourceType.Type] = []
+	var winner_id: int = 0
+
 	var gain_records: Array[Dictionary] = []
 	var updated_cycle_progress: Dictionary = {} # Vector2i -> int
+
+	func get_credited_amount(type: ResourceType.Type) -> int:
+		match type:
+			ResourceType.Type.GOLD:
+				return credited_gold
+			ResourceType.Type.MILITARY:
+				return credited_military
+			ResourceType.Type.FAITH:
+				return credited_faith
+			_:
+				return 0
+
+	func get_resulting_amount(type: ResourceType.Type) -> int:
+		match type:
+			ResourceType.Type.GOLD:
+				return resulting_gold
+			ResourceType.Type.MILITARY:
+				return resulting_military
+			ResourceType.Type.FAITH:
+				return resulting_faith
+			_:
+				return 0
 
 	func copy() -> ProductionResult:
 		var dup := ProductionResult.new()
 		dup.starting_gold = starting_gold
+		dup.starting_military = starting_military
+		dup.starting_faith = starting_faith
 		dup.credited_gold = credited_gold
+		dup.credited_military = credited_military
+		dup.credited_faith = credited_faith
 		dup.resulting_gold = resulting_gold
+		dup.resulting_military = resulting_military
+		dup.resulting_faith = resulting_faith
 		dup.is_victory = is_victory
+		dup.victory_paths = victory_paths.duplicate()
+		dup.winner_id = winner_id
 		dup.gain_records = []
 		for record: Dictionary in gain_records:
 			dup.gain_records.append(record.duplicate(true))
@@ -81,7 +123,7 @@ static func is_road_connected(
 
 
 ## Returns whether the tile's production condition is satisfied.
-## Tiles without special conditions (House, Roads, Banks) return true.
+## Tiles without special conditions (House, Roads, Banks, Barracks, Church) return true.
 static func is_tile_condition_met(board: BoardState, coords: Vector2i, catalog: TileCatalog) -> bool:
 	if board == null or catalog == null:
 		return false
@@ -96,19 +138,37 @@ static func is_tile_condition_met(board: BoardState, coords: Vector2i, catalog: 
 	return is_road_connected(board, tile, def, catalog)
 
 
-## Pure, deterministic, read-only calculation for both forecasting and actual resolution (P03-T01).
+## Pure, deterministic, read-only calculation for both forecasting and actual resolution (D138, D140).
 static func calculate_turn_production(
 	board: BoardState,
 	player_id: int,
 	current_gold: int,
 	victory_threshold: int,
-	catalog: TileCatalog
+	catalog: TileCatalog,
+	current_military: int = 0,
+	current_faith: int = 0,
+	victory_threshold_military: int = 100,
+	victory_threshold_faith: int = 100
 ) -> ProductionResult:
 	var result := ProductionResult.new()
 	result.starting_gold = current_gold
+	result.starting_military = current_military
+	result.starting_faith = current_faith
+
+	var running_gold: int = current_gold
+	var running_military: int = current_military
+	var running_faith: int = current_faith
+
+	var total_credited_gold: int = 0
+	var total_credited_military: int = 0
+	var total_credited_faith: int = 0
+
 	if board == null or catalog == null:
-		result.resulting_gold = current_gold
-		result.is_victory = result.resulting_gold >= victory_threshold
+		result.resulting_gold = running_gold
+		result.resulting_military = running_military
+		result.resulting_faith = running_faith
+		_evaluate_victory_paths(result, running_gold, running_military, running_faith,
+			victory_threshold, victory_threshold_military, victory_threshold_faith, player_id)
 		return result
 
 	var player_tiles: Array[TileInstance] = board.get_player_tiles(player_id)
@@ -117,34 +177,78 @@ static func calculate_turn_production(
 		return a.placement_sequence < b.placement_sequence
 	)
 
-	var running_gold: int = current_gold
-	var total_credited: int = 0
-
 	# Step 1: Ordinary eligible production (Oldest to newest)
+	# Within each tile, multi-resource yields resolve in deterministic order: Gold, Military, Faith (D138, D140)
 	for tile: TileInstance in player_tiles:
 		var def: TileDefinition = catalog.get_definition(tile.definition_id)
 		if def == null or not def.is_valid_definition():
 			continue
-		if def.base_gold_production > 0:
-			var eligible: bool = true
-			if def.requires_road_connection:
-				eligible = is_road_connected(board, tile, def, catalog)
-			if eligible:
-				var available: int = maxi(0, MAX_TREASURY - running_gold)
-				var gain: int = mini(def.base_gold_production, available)
-				running_gold += gain
-				total_credited += gain
-				if gain > 0:
-					result.gain_records.append({
-						"coords": tile.grid_coords,
-						"tile_id": tile.definition_id,
-						"sequence": tile.placement_sequence,
-						"category": "ordinary",
-						"is_interest": false,
-						"gain": gain,
-					})
 
-	# Step 2: Periodic interest production (Oldest to newest, compounding)
+		var eligible: bool = true
+		if def.requires_road_connection:
+			eligible = is_road_connected(board, tile, def, catalog)
+
+		if not eligible:
+			continue
+
+		# 1.1 Ordinary Gold
+		if def.production_gold > 0:
+			var available_gold: int = maxi(0, MAX_TREASURY - running_gold)
+			var gain_gold: int = mini(def.production_gold, available_gold)
+			running_gold += gain_gold
+			total_credited_gold += gain_gold
+			if gain_gold > 0:
+				result.gain_records.append({
+					"coords": tile.grid_coords,
+					"player_id": player_id,
+					"resource_type": ResourceType.Type.GOLD,
+					"tile_id": tile.definition_id,
+					"sequence": tile.placement_sequence,
+					"category": "ordinary",
+					"is_interest": false,
+					"gain": gain_gold,
+					"amount": gain_gold,
+				})
+
+		# 1.2 Ordinary Military Power
+		if def.production_military > 0:
+			var available_mil: int = maxi(0, MAX_TREASURY - running_military)
+			var gain_mil: int = mini(def.production_military, available_mil)
+			running_military += gain_mil
+			total_credited_military += gain_mil
+			if gain_mil > 0:
+				result.gain_records.append({
+					"coords": tile.grid_coords,
+					"player_id": player_id,
+					"resource_type": ResourceType.Type.MILITARY,
+					"tile_id": tile.definition_id,
+					"sequence": tile.placement_sequence,
+					"category": "ordinary",
+					"is_interest": false,
+					"gain": gain_mil,
+					"amount": gain_mil,
+				})
+
+		# 1.3 Ordinary Faith
+		if def.production_faith > 0:
+			var available_faith: int = maxi(0, MAX_TREASURY - running_faith)
+			var gain_faith: int = mini(def.production_faith, available_faith)
+			running_faith += gain_faith
+			total_credited_faith += gain_faith
+			if gain_faith > 0:
+				result.gain_records.append({
+					"coords": tile.grid_coords,
+					"player_id": player_id,
+					"resource_type": ResourceType.Type.FAITH,
+					"tile_id": tile.definition_id,
+					"sequence": tile.placement_sequence,
+					"category": "ordinary",
+					"is_interest": false,
+					"gain": gain_faith,
+					"amount": gain_faith,
+				})
+
+	# Step 2: Periodic interest production (Bank interest on Gold only, compounding) (D082, D138)
 	for tile: TileInstance in player_tiles:
 		var def: TileDefinition = catalog.get_definition(tile.definition_id)
 		if def == null or not def.is_valid_definition():
@@ -152,7 +256,7 @@ static func calculate_turn_production(
 		if def.is_periodic:
 			var progress: int = tile.periodic_cycle_progress + 1
 			if progress >= def.periodic_cycle_turns:
-				# Safe saturating integer arithmetic with half-up rounding (D082, P03-F02):
+				# Safe saturating integer arithmetic with half-up rounding (D082):
 				var rate: int = clampi(def.periodic_interest_rate_percent, 0, 1000)
 				var product: int = running_gold * rate
 				@warning_ignore("integer_division")
@@ -160,24 +264,57 @@ static func calculate_turn_production(
 				var available: int = maxi(0, MAX_TREASURY - running_gold)
 				var gain: int = mini(interest_amount, available)
 				running_gold += gain
-				total_credited += gain
+				total_credited_gold += gain
 				if gain > 0:
 					result.gain_records.append({
 						"coords": tile.grid_coords,
+						"player_id": player_id,
+						"resource_type": ResourceType.Type.GOLD,
 						"tile_id": tile.definition_id,
 						"sequence": tile.placement_sequence,
 						"category": "interest",
 						"is_interest": true,
 						"gain": gain,
+						"amount": gain,
 					})
 				result.updated_cycle_progress[tile.grid_coords] = 0
 			else:
 				result.updated_cycle_progress[tile.grid_coords] = progress
 
-	result.credited_gold = total_credited
+	result.credited_gold = total_credited_gold
+	result.credited_military = total_credited_military
+	result.credited_faith = total_credited_faith
+
 	result.resulting_gold = running_gold
-	result.is_victory = running_gold >= victory_threshold
+	result.resulting_military = running_military
+	result.resulting_faith = running_faith
+
+	_evaluate_victory_paths(result, running_gold, running_military, running_faith,
+		victory_threshold, victory_threshold_military, victory_threshold_faith, player_id)
+
 	return result
+
+
+static func _evaluate_victory_paths(
+	result: ProductionResult,
+	gold: int,
+	military: int,
+	faith: int,
+	thresh_gold: int,
+	thresh_military: int,
+	thresh_faith: int,
+	player_id: int
+) -> void:
+	result.victory_paths.clear()
+	if gold >= thresh_gold:
+		result.victory_paths.append(ResourceType.Type.GOLD)
+	if military >= thresh_military:
+		result.victory_paths.append(ResourceType.Type.MILITARY)
+	if faith >= thresh_faith:
+		result.victory_paths.append(ResourceType.Type.FAITH)
+
+	result.is_victory = not result.victory_paths.is_empty()
+	result.winner_id = player_id if result.is_victory else 0
 
 
 ## Legacy/convenience wrapper delegating to calculate_turn_production
@@ -186,6 +323,11 @@ static func resolve_production(
 	player_id: int,
 	current_gold: int,
 	victory_threshold: int,
-	catalog: TileCatalog
+	catalog: TileCatalog,
+	current_military: int = 0,
+	current_faith: int = 0,
+	victory_threshold_military: int = 100,
+	victory_threshold_faith: int = 100
 ) -> ProductionResult:
-	return calculate_turn_production(board, player_id, current_gold, victory_threshold, catalog)
+	return calculate_turn_production(board, player_id, current_gold, victory_threshold, catalog,
+		current_military, current_faith, victory_threshold_military, victory_threshold_faith)

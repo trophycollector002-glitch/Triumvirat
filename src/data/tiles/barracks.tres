@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="TileDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/tile_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"barracks"
+display_name = "Caserne"
+name_key = &"TILE_BARRACKS_NAME"
+description_key = &"TILE_BARRACKS_DESC"
+texture_path = "res://assets/tiles/house.png"
+base_gold_production = 0
+production_gold = 0
+production_military = 2
+production_faith = 0
+placement_cost = 3
+placement_cost_gold = 3
+placement_cost_military = 0
+placement_cost_faith = 0
+purchase_price = 2
+edge_north = &"grass"
+edge_east = &"grass"
+edge_south = &"grass"
+edge_west = &"grass"

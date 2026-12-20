@@ -42,6 +42,10 @@ TILE_MATERIALS_MERCHANT_NAME,Marchand de matériaux,Materials Merchant
 TILE_MATERIALS_MERCHANT_DESC,Propose les 3 routes du catalogue si raccordé à une route.,Offers the 3 road tiles if connected to a road.
 TILE_MERCHANTS_GUILD_NAME,Guilde des marchands,Merchants Guild
 TILE_MERCHANTS_GUILD_DESC,Produit 2 or par tour et propose 3 bâtiments si raccordé à une route.,Produces 2 gold per turn and offers 3 building tiles if connected to a road.
+TILE_BARRACKS_NAME,Caserne,Barracks
+TILE_BARRACKS_DESC,Produit 2 puissance militaire par tour.,Produces 2 military power per turn.
+TILE_CHURCH_NAME,Église,Church
+TILE_CHURCH_DESC,Produit 2 foi par tour.,Produces 2 faith per turn.
 TEST_FIXTURE_DESC,Effet spécial : produit de l’or supplémentaire si adjacent à une route.,Special effect: produces additional gold if adjacent to a road.
 PROD_GOLD_PER_TURN,Production : +{amount} or / tour,Production: +{amount} gold / turn
 PROD_ROAD_CONNECTED,Production : +{amount} or / tour (si raccordée),Production: +{amount} gold / turn (if connected)
