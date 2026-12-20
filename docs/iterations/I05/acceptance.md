@@ -2,7 +2,7 @@
 
 This document establishes the authoritative, measurable acceptance criteria for Iteration `I05` (`v0.5.0`). All criteria must be verified through automated tests, visual inspection, or playtesting before milestone completion.
 
-As of `I05-P05`, **35 of 36 criteria are verified** (domain layer, production tile assets, commercial modal, full-reserve replacement, board ability indicators, merchant inspection, commercial spending animations, and complete user-driven match integration completed and verified by 137 GDScript tests, 3,711 assertions, and 19 Python tests; final milestone sign-off AC-PIPE-05 pending Product Owner playtest).
+As of `I05-REL01`, **36 of 36 criteria are verified** (domain layer, production tile assets, commercial modal, full-reserve replacement, board ability indicators, merchant inspection, commercial spending animations, and complete user-driven match integration completed and verified by 137 GDScript tests, 3,717 assertions, and 19 Python tests; final milestone sign-off AC-PIPE-05 explicitly approved by Product Owner).
 
 ---
 
@@ -78,4 +78,4 @@ As of `I05-P05`, **35 of 36 criteria are verified** (domain layer, production ti
 - [x] **AC-PIPE-02 (Preservation of All I01–I04 Regressions)**: All existing 100 GDScript tests (3,081 assertions) for road rotation, Bank interest, Trading Post connectivity, placement restrictions, and turn lifecycle continue to pass with zero regressions.
 - [x] **AC-PIPE-03 (Standalone Windows Executable v0.5.0)**: `tools/build/build_windows.ps1` produces a standalone Windows executable at `build/windows/Triumvirat.exe` with verified provenance manifest recording version `0.5.0` ([D022](../../decisions.md#d022-permanent-playtest-executable)).
 - [x] **AC-PIPE-04 (Complete End-to-End User-Driven Playthrough)**: A complete two-player match is playable from draw through paid merchant purchases, full-reserve replacement, road connections, economic victory, restart, and clean quit via the standalone executable.
-- [ ] **AC-PIPE-05 (Product Owner Sign-Off)**: The Product Owner performs a hands-on playtest on the standalone executable and formally approves milestone closure.
+- [x] **AC-PIPE-05 (Product Owner Sign-Off)**: The Product Owner performs a hands-on playtest on the standalone executable and formally approves milestone closure.

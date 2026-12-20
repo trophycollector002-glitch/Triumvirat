@@ -1087,7 +1087,7 @@ func test_25_end_turn_and_restart_clean_up_spending_animation() -> void:
 	await _skip_draw()
 	var coords := Vector2i(1, 4)
 	var merchant := _setup_connected_merchant(1, coords, Vector2i(1, 5), &"general_market", 1)
-	merchant.merchant_offers = [&"house"]
+	merchant.merchant_offers = [&"house"] # Costs 2g
 	_engine._players[1].gold = 10
 	await _settle()
 
@@ -1102,16 +1102,28 @@ func test_25_end_turn_and_restart_clean_up_spending_animation() -> void:
 
 	assert_not_null(_screen._economy_tween, "Tween active during purchase")
 	assert_true(_get_resource_pops().size() > 0)
+	
+	# Authoritative treasury immediately updated
+	assert_eq(_engine.get_player(1).gold, 8)
+	var progress: ProgressBar = _screen._hud.get_node("%PlayerOne/Content/Progress")
 
 	# Ending turn immediately cancels spending animation, settles displayed gold at starting gold (8),
 	# and starts the resolution tween
 	_screen._construction.get_node("%EndTurn").emit_signal(&"pressed")
 	await _settle()
 
+	assert_eq(_screen._displayed_gold, 8, "Displayed gold must settle to 8 before production starts")
+
 	# Step resolution tween to finish Turn 1
 	if _screen._economy_tween != null:
 		_screen._economy_tween.custom_step(5.0)
 	await _settle()
+
+	# Production gained from starting house = 1g
+	assert_eq(_engine.get_player(1).gold, 9, "Final authoritative gold must be 8 + 1 = 9")
+	assert_eq(_screen._displayed_gold, 9, "Final displayed gold must be 9")
+	assert_eq(progress.value, 9.0, "Victory progress bar must be synchronized to final gold")
+	assert_eq(_screen._hud.get_node("%PlayerOne/Content/Row/Balance").text, "9 / 100 or")
 
 	# Restart match clears all active pops and tweens
 	_engine.restart_match()

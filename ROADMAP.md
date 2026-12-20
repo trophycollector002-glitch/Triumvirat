@@ -15,7 +15,7 @@ This document outlines the delivery roadmap for **Triumvirat**. In accordance wi
 | **I02** | `v0.2.0` | Tile Connectivity | Strategic placement governed by 4-edge compatibility, minimal road catalog, and edge mismatch feedback | **Completed** |
 | **I03** | `v0.3.0` | Acquisition & Reserve | Turn-by-turn acquisition from 3 offers, personal reserve (6 tiles), discard replacement, direct placement | **Completed** |
 | **I04** | `v0.4.0` | Economy & Turn Lifecycle | Target 3-phase turn lifecycle (Draw -> Actions -> End-of-turn production & victory), paid construction, Trading Post & Bank, selective road rotation | **Completed** |
-| **I05** | `v0.5.0` | Abilities & Merchants | Activatable tile abilities, merchant structures, and specialized drafting catalogs | **In Progress** |
+| **I05** | `v0.5.0` | Abilities & Merchants | Activatable tile abilities, merchant structures, and specialized drafting catalogs | **Completed** |
 | **I06** | `v0.6.0` | Tri-Pillar Victory Paths | Three distinct strategic victory routes: Economic, Military, and Religious | *Provisional* |
 | **I07** | `v0.7.0` | Provinces & Rewards | Board provinces, majority control, and regional resource rewards | *Provisional* |
 | **I08** | `v0.8.0` | Territorial Confrontation | Opponent tile replacement, territorial contestation, and defense mechanics | *Provisional* |
@@ -66,7 +66,7 @@ This document outlines the delivery roadmap for **Triumvirat**. In accordance wi
 - **Target Version**: `v0.5.0`
 - **Objective**: Integrate activatable abilities and specialized merchant drafting ([D040](docs/decisions.md#d040-merchant-specialization), [D041](docs/decisions.md#d041-tile-abilities), [D048](docs/decisions.md#d048-ability-activation-delay), [D049](docs/decisions.md#d049-ability-usage-frequency), [D109](docs/decisions.md#d109-distinct-merchant-purchase-prices)–[D128](docs/decisions.md#d128-historical-decision-reconciliation-for-i05)).
 - **Expected Playable Result**: Three merchant structures (General Market, Materials Merchant, Merchants Guild) with thematic drafting catalogs, dedicated purchase pricing, road-connected activation, independent per-instance allowances, full-reserve replacement in actions phase, board ability indicators, and connected Guild passive revenue (+2 gold).
-- **Status**: **In Progress** (Specification phase `I05-P01`).
+- **Status**: **Completed** (Formally approved by Product Owner; Windows executable `v0.5.0` delivered; remote CI #50650087455 verified; 36/36 acceptance criteria verified; standalone playtest approved).
 
 ### I06 — Tri-Pillar Victory Paths
 - **Target Version**: `v0.6.0`

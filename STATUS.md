@@ -7,13 +7,13 @@ This document provides a concise operational status of the **Triumvirat** projec
 ## 1. Project Snapshot
 
 - **Current Iteration**: `I05 — Tile Abilities & Merchants`
-- **Project State**: Active implementation of I05 (`I05-P05` implemented, in review).
-- **Current Version**: `0.5.0` (Milestone development candidate; `v0.5.0` is the target of I05; archived stable references in `build/windows/v0.3.0-stable/` and `build/windows/v0.4.0-stable/`)
-- **Playable Build**: **Available** at `build/windows/Triumvirat.exe` (v0.5.0 development candidate build, SHA-256 `C5786F6D98F18A39B4132681DA82D5AF4F96DA679944033114565BBC493DD466` with verified `build/windows/build-info.json` and passing standalone smoke test; stable v0.4.0 archived in `build/windows/v0.4.0-stable/` with SHA-256 `38C1C3B4CCADD5774AD9293EDE0543EE704191623622890D49EAD04B7AA79ED6`).
-- **Last Implemented Task**: `[I05-P05] Resource Spending Feedback & Playable Integration`
-- **Current Review Status**: `I05-P01` approved at commit `45a8678` (CI [#49900477673](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/49900477673)). `I05-P02` domain implementation and `I05-P02-F01` re-entrancy protection reviewed and approved at commit `7b843cfc82dc193984623c8d3f75c44371ce82a6` (CI [#50148077391](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/50148077391)). `I05-P03` merchant tile assets reviewed and approved at commit `a2e94421d7ee53b22ad471c45ad85e4001b4369c` following successful remote CI run [#50479457198](https://github.com/trophycollector002-glitch/Triumvirat/actions/runs/50479457198) (note: commit `a2e9442` was inadvertently titled `[I05-P04]` in git log, but contained exclusively I05-P03 assets and validation). `I05-P04` commercial UI and `I05-P04-F01` transaction context preservation formally approved by Product Owner following successful hands-on Windows playtest (all 10 points validated). `I05-P05` commercial spending feedback, animation chaining, and complete user-driven match integration completed and verified (137 GDScript tests, 3,711 assertions, 19 Python tests passing; 35/36 acceptance criteria verified).
-- **Next Planned Task**: `I05-REL01 — Iteration Closure and v0.5.0 Release Versioning` (requires explicit Product Owner authorization).
-- **Trading Post Connectivity**: Verified in the six-definition production catalog. The regression earns the construction cost, draws and places the Trading Post, then draws and places a 90° Straight Road to its south. Owner resolution adds a +3 ordinary record after an earlier disconnected resolution with zero from the post.
+- **Project State**: Completed (`I05` milestone reached and closed).
+- **Current Version**: `0.5.0` (Released stable baseline; archived stable references in `build/windows/v0.3.0-stable/` and `build/windows/v0.4.0-stable/`, and soon `v0.5.0-stable/`)
+- **Playable Build**: **Available** at `build/windows/Triumvirat.exe` (v0.5.0 release build pending final clean export).
+- **Last Implemented Task**: `[I05-REL01] Iteration Closure and v0.5.0 Release Versioning`
+- **Current Review Status**: `I05` completely reviewed and approved. Product Owner explicitly authorized release closure after validating 9 manual points (spending pop, countdown, reserve updates, replacement feedback, cancellation safety, successive purchases, complete victory, clean restart, clean exit) and accepting automated integration for spending-to-production transitions. 36/36 criteria verified (137 GDScript tests, 3,717 assertions, 19 Python tests passing 100%).
+- **Next Planned Task**: `I06 — Military and Religious Resources & Victory Conditions` (Provisional, pending explicit PO authorization to begin).
+- **Trading Post Connectivity**: Verified in the nine-definition production catalog. The regression earns the construction cost, draws and places the Trading Post, then draws and places a 90° Straight Road to its south. Owner resolution adds a +3 ordinary record after an earlier disconnected resolution with zero from the post.
 
 ---
 
@@ -197,8 +197,8 @@ This document provides a concise operational status of the **Triumvirat** projec
 | `I05-P02` | Ability and merchant domain | **Reviewed and approved** (CI 50148077391) |
 | `I05-P03` | Merchant tile assets (General Market, Materials, Guild) | **Reviewed and approved** (CI 50479457198) |
 | `I05-P04` | Merchant UI, commercial modal & inspection | **Reviewed and approved** (PO playtested, all 10 points validated) |
-| `I05-P05` | Resource spending feedback & playable integration | **Implemented** (in review) |
-| `I05-REL01` | Iteration closure and v0.5.0 release versioning | Planned (Requires explicit PO authorization) |
+| `I05-P05` | Resource spending feedback & playable integration | **Reviewed and approved** (CI 50650087455) |
+| `I05-REL01` | Iteration closure and v0.5.0 release versioning | **Completed** |
 
 ---
 

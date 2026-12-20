@@ -7,6 +7,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-20
+
+### Added
+- **Resource Spending Feedback and Playable Integration (I05-P05)**:
+  - Connected `merchant_purchase_completed` to the presentation layer to spawn floating negative integer pops (e.g. `-2`, `-3`) above merchant cells upon successful purchase.
+  - Implemented progressive HUD treasury countdown synchronized with the victory progress bar.
+  - Handled overlapping spending animations, successive purchases, and cancellation/rejection paths safely without feedback leaks.
+  - Cancelled active spending tweens and settled treasury immediately on end-of-turn or match restart.
+  - Verified final milestone with a complete, user-driven integration test covering all 9 definitions, merchant placement, connection, purchase, replacement, and victory with zero domain injection.
+  - Local validation passed (137 GDScript tests, 3,717 assertions, 19 Python tests).
+  - Standalone v0.5.0 Windows development candidate built, smoke-tested, and captured in Full HD evidence.
+- **Merchant UI, Commercial Modal and Inspection (I05-P04 & I05-P04-F01)**:
+  - Extended `TileInformation` and `ConstructionPanel` with merchant ability inspection and dynamic « Consulter les offres » / « View offers » button.
+  - Rendered permanent 3-state ability indicators (Green=ready, Gray=used, Amber=disconnected) on placed merchants in `BoardView`.
+  - Implemented visual desaturation shader for disconnected merchants, dynamically restoring color upon road connection.
+  - Created `MerchantModal` displaying merchant identity, treasury, proposal cards (distinct purchase/construction costs), missing gold feedback, and full-reserve replacement view.
+  - Wired transaction flow to `MatchController.try_purchase_from_merchant` with modal input isolation, double-click protection, and stale command rejection.
+  - Integrated Guild +2 ordinary gold passive forecast directly into HUD.
+  - Added bilingual French/English merchant UI translations in `translations.csv`.
+  - Preserved exact transaction context tokens directly from modal creation to purchase request execution, preventing stale execution vulnerabilities (I05-P04-F01).
+- **Merchant Tile Assets (I05-P03)**:
+  - Integrated the three Product Owner-selected AI-generated medieval merchant illustrations (`general_market.png`, `materials_merchant.png`, `merchants_guild.png`) as opaque 128×128 RGBA production assets.
+  - Feathred and aligned all assets to the strict 32px road seam continuity rules.
+  - Validated assets with format, opacity, and cardinal edge assertions in Python and GDScript.
+- **Ability and Merchant Domain (I05-P02 & I05-P02-F01)**:
+  - Implemented merchant domain models: `is_merchant`, `merchant_catalog_ids`, `road_connection_edges` in `TileDefinition`; `purchase_allowance` and `merchant_offers` in `TileInstance`.
+  - Evaluated multi-edge road activation in `ProductionService` supporting ANY owner.
+  - Implemented deterministic offer generation and atomic purchase transactions (`try_purchase_from_merchant`) adding tiles to free reserve slots or confirming full-reserve replacement.
+  - Implemented passive Merchants Guild production (+2 ordinary gold).
+  - Enforced strict mutation protection against synchronous re-entrant gameplay calls during notification cycles (`_notifying` guard).
+- **Tile Abilities & Merchant Gameplay Specifications (I05-P01)**:
+  - Consolidated Product Owner decisions D109 through D128 in `docs/decisions.md`.
+  - Formalized specialized merchant archetypes, owner-independent road connection prerequisites, strict single-use per-turn allowances, distinct drafting fees, and atomic full-reserve replacement in the actions phase.
+  - Authored full iteration documentation suite (`scope.md`, `functional-specification.md`, `technical-specification.md`, `acceptance.md`, `backlog.md`).
+
 ## [0.4.0] - 2026-12-15
 
 ### Added
