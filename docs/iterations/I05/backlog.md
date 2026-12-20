@@ -10,8 +10,8 @@ This backlog tracks the tasks required to implement and deliver the fifth playab
 | :--- | :--- | :--- | :--- |
 | **`I05-P01`** | Tile abilities & merchant gameplay specifications | **Reviewed and approved** (CI 49900477673) | [prompts/I05-P01.md](prompts/I05-P01.md) |
 | **`I05-P02`** | Ability and merchant domain | **Reviewed and approved** (CI 50148077391) | [prompts/I05-P02.md](prompts/I05-P02.md) |
-| **`I05-P03`** | Merchant tile assets (General Market, Materials, Guild) | **Implemented** (in review) | [prompts/I05-P03.md](prompts/I05-P03.md) |
-| **`I05-P04`** | Merchant UI, commercial modal & inspection | Planned | — |
+| **`I05-P03`** | Merchant tile assets (General Market, Materials, Guild) | **Reviewed and approved** (CI 50479457198) | [prompts/I05-P03.md](prompts/I05-P03.md) |
+| **`I05-P04`** | Merchant UI, commercial modal & inspection | **Implemented** (in review) | [prompts/I05-P04.md](prompts/I05-P04.md) |
 | **`I05-P05`** | Resource spending feedback & playable integration | Planned | — |
 | **`I05-REL01`** | Iteration closure and v0.5.0 release versioning | Planned | — |
 
@@ -50,7 +50,7 @@ This backlog tracks the tasks required to implement and deliver the fifth playab
   - Integrate textures into `.tres` resource files with fixed orientation 0°.
   - Preserve approved assets and checksums for existing tiles.
 - **Deliverables**: Three validated production textures and Godot resource bindings.
-- **Status**: Implemented (in review).
+- **Status**: Reviewed and approved (CI 50479457198, commit `a2e94421d7ee53b22ad471c45ad85e4001b4369c`; note: commit message was inadvertently titled `[I05-P04]` but contained exclusively I05-P03 deliverables).
 
 ### I05-P04: Merchant UI, Commercial Modal & Inspection
 - **Scope**:
@@ -61,7 +61,7 @@ This backlog tracks the tasks required to implement and deliver the fifth playab
   - Hook desaturation shaders for disconnected merchants.
   - Add complete French and English localization entries in `translations.csv`.
 - **Deliverables**: Commercial UI scenes, board indicator rendering, and localization.
-- **Status**: Planned.
+- **Status**: Implemented (in review).
 
 ### I05-P05: Resource Spending Feedback & Playable Integration
 - **Scope**:

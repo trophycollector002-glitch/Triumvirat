@@ -1,0 +1,176 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/scenes/match/merchant_modal.gd" id="1"]
+
+[node name="MerchantModal" type="ColorRect"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+color = Color(0.0627, 0.051, 0.0431, 0.76)
+script = ExtResource("1")
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Surface" type="PanelContainer" parent="Center"]
+layout_mode = 2
+theme_type_variation = &"DecisionSurface"
+
+[node name="Content" type="VBoxContainer" parent="Center/Surface"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="MerchantTitle" type="Label" parent="Center/Surface/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+horizontal_alignment = 1
+theme_type_variation = &"LabelMuted"
+
+[node name="Title" type="Label" parent="Center/Surface/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 34
+horizontal_alignment = 1
+text = "MERCHANT_MODAL_TITLE"
+
+[node name="TreasuryInfo" type="HBoxContainer" parent="Center/Surface/Content"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 24
+
+[node name="Treasury" type="Label" parent="Center/Surface/Content/TreasuryInfo"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+theme_type_variation = &"LabelMuted"
+
+[node name="Capacity" type="Label" parent="Center/Surface/Content/TreasuryInfo"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+theme_type_variation = &"LabelMuted"
+
+[node name="OffersView" type="VBoxContainer" parent="Center/Surface/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="EmptyOffers" type="Label" parent="Center/Surface/Content/OffersView"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+horizontal_alignment = 1
+text = "STATUS_NO_PROPOSALS"
+
+[node name="Offers" type="HBoxContainer" parent="Center/Surface/Content/OffersView"]
+unique_name_in_owner = true
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 16
+
+[node name="Feedback" type="Label" parent="Center/Surface/Content/OffersView"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+horizontal_alignment = 1
+text = "STATUS_MERCHANT_PURCHASE_REJECTED"
+modulate = Color(1, 0.72, 0.61, 1)
+
+[node name="CloseButton" type="Button" parent="Center/Surface/Content/OffersView"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(240, 44)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "MERCHANT_CLOSE_OFFERS"
+
+[node name="ReplacementView" type="VBoxContainer" parent="Center/Surface/Content"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="ReplacementInstructions" type="Label" parent="Center/Surface/Content/ReplacementView"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+horizontal_alignment = 1
+text = "MERCHANT_REPLACEMENT_INSTRUCTIONS"
+
+[node name="IncomingPanel" type="PanelContainer" parent="Center/Surface/Content/ReplacementView"]
+layout_mode = 2
+size_flags_horizontal = 4
+theme_type_variation = &"TileOffer"
+
+[node name="IncomingHBox" type="HBoxContainer" parent="Center/Surface/Content/ReplacementView/IncomingPanel"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="IncomingIllustration" type="TextureRect" parent="Center/Surface/Content/ReplacementView/IncomingPanel/IncomingHBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+texture_filter = 1
+expand_mode = 1
+stretch_mode = 5
+
+[node name="IncomingVBox" type="VBoxContainer" parent="Center/Surface/Content/ReplacementView/IncomingPanel/IncomingHBox"]
+layout_mode = 2
+alignment = 1
+
+[node name="IncomingTileName" type="Label" parent="Center/Surface/Content/ReplacementView/IncomingPanel/IncomingHBox/IncomingVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+
+[node name="IncomingPurchaseCost" type="Label" parent="Center/Surface/Content/ReplacementView/IncomingPanel/IncomingHBox/IncomingVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+theme_type_variation = &"LabelMuted"
+
+[node name="ReplacementSlots" type="GridContainer" parent="Center/Surface/Content/ReplacementView"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 12
+columns = 3
+
+[node name="ReplacementFeedback" type="Label" parent="Center/Surface/Content/ReplacementView"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+horizontal_alignment = 1
+text = "STATUS_MERCHANT_PURCHASE_REJECTED"
+modulate = Color(1, 0.72, 0.61, 1)
+
+[node name="ReplacementActions" type="HBoxContainer" parent="Center/Surface/Content/ReplacementView"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 16
+
+[node name="ConfirmReplacement" type="Button" parent="Center/Surface/Content/ReplacementView/ReplacementActions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 44)
+layout_mode = 2
+text = "REPLACEMENT_CONFIRM"
+theme_type_variation = &"PrimaryAction"
+
+[node name="CancelReplacement" type="Button" parent="Center/Surface/Content/ReplacementView/ReplacementActions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 44)
+layout_mode = 2
+text = "BTN_CANCEL"

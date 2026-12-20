@@ -64,3 +64,21 @@ INSPECTION_CYCLE_DUE,Échéance ce tour (+{rate} %),Due this turn (+{rate}%)
 INSPECTION_HINT,Tuile du plateau inspectée.,Board tile inspected.
 HUD_BALANCE,{current} / {target} or,{current} / {target} gold
 HUD_BALANCE_FORECAST,{current} / {target} or (+{forecast}),{current} / {target} gold (+{forecast})
+MERCHANT_CONSULT_OFFERS,Consulter les offres,View offers
+MERCHANT_MODAL_TITLE,Échoppe commerciale,Merchant Shop
+MERCHANT_PURCHASE_ACTION,Acheter,Purchase
+MERCHANT_CLOSE_OFFERS,Fermer les offres,Close offers
+MERCHANT_PURCHASE_COST,Prix d'achat : {cost} or,Purchase price: {cost} gold
+MERCHANT_CONSTRUCTION_COST,Coût de pose : {cost} or,Construction cost: {cost} gold
+MERCHANT_FREE_CONSTRUCTION,Coût de pose : gratuit,Construction cost: Free
+MERCHANT_STATUS_READY,Disponible (1 achat restant),Available (1 purchase left)
+MERCHANT_STATUS_USED,Déjà utilisé ce tour,Already used this turn
+MERCHANT_STATUS_DISCONNECTED,Inactif (non raccordé à une route),Inactive (not connected to a road)
+RESTRICTION_INSUFFICIENT_PURCHASE_GOLD,Or insuffisant pour acheter (il vous manque {missing} or).,Not enough gold to purchase (need {missing} more gold).
+RESTRICTION_MERCHANT_ALREADY_USED,Ce marchand a déjà commercé durant ce tour.,This merchant has already traded this turn.
+RESTRICTION_MERCHANT_DISCONNECTED,Ce marchand doit être raccordé à une route pour commercer.,This merchant must be connected to a road to trade.
+MERCHANT_REPLACEMENT_TITLE,Réserve pleine — Remplacer une tuile,Reserve Full — Replace a Tile
+MERCHANT_REPLACEMENT_INSTRUCTIONS,Sélectionnez une tuile de votre réserve à remplacer par l'achat.,Select a reserve tile to replace with the purchased tile.
+MERCHANT_REPLACEMENT_INCOMING,Tuile achetée,Purchased tile
+MERCHANT_TREASURY,Trésor actuel : {gold} or,Current treasury: {gold} gold
+STATUS_MERCHANT_PURCHASE_REJECTED,L'achat n'a pas pu être effectué.,The purchase could not be completed.

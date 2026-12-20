@@ -27,6 +27,7 @@ var _match_generation: int = -1
 @onready var _acquisition: AcquisitionModal = %AcquisitionModal
 @onready var _replacement: ReplacementModal = %ReplacementModal
 @onready var _victory: VictoryModal = %VictoryModal
+@onready var _merchant_modal: MerchantModal = %MerchantModal
 
 
 func _ready() -> void:
@@ -43,10 +44,13 @@ func _ready() -> void:
 	_construction.rotation_requested.connect(_on_rotation_requested)
 	_construction.end_turn_requested.connect(_on_end_turn_requested)
 	_construction.quit_requested.connect(_on_panel_quit_requested)
+	_construction.consult_offers_requested.connect(_on_consult_offers_requested)
 	_acquisition.offer_requested.connect(_on_offer_requested)
 	_acquisition.skip_requested.connect(_on_skip_requested)
 	_replacement.replacement_requested.connect(_on_replacement_requested)
 	_replacement.cancellation_requested.connect(_on_replacement_cancelled)
+	_merchant_modal.purchase_requested.connect(_on_merchant_purchase_requested)
+	_merchant_modal.closed.connect(_on_merchant_modal_closed)
 	_victory.restart_requested.connect(_match.restart_match)
 	_victory.quit_requested.connect(_on_quit_requested)
 	_match.initialize_match(match_config)
@@ -61,7 +65,7 @@ func _exit_tree() -> void:
 func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree() or _board == null:
 		return
-	var modal_active: bool = _is_acquiring() or _acquisition.visible or _replacement.visible
+	var modal_active: bool = _is_acquiring() or _acquisition.visible or _replacement.visible or _merchant_modal.visible
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		# A second press may arrive after the modal's accepting release closed it.
 		var block_repeat: bool = event.double_click and (modal_active or _last_left_press_in_modal)
@@ -72,7 +76,10 @@ func _input(event: InputEvent) -> void:
 	if modal_active:
 		if event.is_action_pressed(&"ui_cancel"):
 			get_viewport().set_input_as_handled()
-			_replacement.cancel()
+			if _replacement.visible:
+				_replacement.cancel()
+			elif _merchant_modal.visible:
+				_merchant_modal.handle_cancel()
 		return
 	if event.is_action_pressed("ui_cancel"):
 		if _board.is_constructing():
@@ -156,7 +163,9 @@ func _on_tile_inspected(coords: Vector2i) -> void:
 	var owner_state: PlayerState = _match.get_player(tile.owner_id)
 	var owner_name: String = owner_state.display_name if owner_state != null else "Joueur %d" % tile.owner_id
 	var owner_color: Color = owner_state.color if owner_state != null else Color.WHITE
-	_construction.show_inspected_tile(tile, def, condition_met, owner_name, owner_color)
+	var is_owned: bool = (tile.owner_id == _match.get_active_player_id())
+	var can_act: bool = _allows_actions()
+	_construction.show_inspected_tile(tile, def, condition_met, owner_name, owner_color, is_owned, can_act)
 
 
 func _on_inspection_cleared() -> void:
@@ -166,7 +175,8 @@ func _on_inspection_cleared() -> void:
 
 func _allows_board_inspection() -> bool:
 	return _match.get_state() == MatchController.State.PLAYER_TURN \
-		and not _is_acquiring() and not _acquisition.visible and not _replacement.visible
+		and not _is_acquiring() and not _acquisition.visible and not _replacement.visible \
+		and not _merchant_modal.visible
 
 
 func _on_end_turn_requested() -> void:
@@ -295,7 +305,7 @@ func _allows_actions() -> bool:
 	return _displayed_turn_id == _match.get_turn_id() \
 		and _match.get_state() == MatchController.State.PLAYER_TURN \
 		and _match.get_turn_phase() == MatchController.TurnPhase.ACTIONS \
-		and not _acquisition.visible and not _replacement.visible
+		and not _acquisition.visible and not _replacement.visible and not _merchant_modal.visible
 
 
 func _is_current_acquisition(player_id: int, turn_id: int) -> bool:
@@ -337,6 +347,82 @@ func _on_replacement_cancelled() -> void:
 	if _is_acquiring() and _displayed_turn_id == _match.get_turn_id():
 		_replacement.hide()
 		_acquisition.open()
+
+
+func _on_consult_offers_requested(coords: Vector2i) -> void:
+	if not _allows_actions():
+		return
+	var tile: TileInstance = _match.get_tile(coords)
+	if tile == null or tile.owner_id != _match.get_active_player_id():
+		return
+	var def: TileDefinition = _match.get_tile_definition(tile.definition_id)
+	if def == null or not def.is_merchant:
+		return
+	if tile.purchase_allowance <= 0 or not _match.is_tile_condition_met(coords):
+		return
+
+	# Cancel any active construction selection
+	_board.cancel_construction()
+	_construction.clear_selection()
+
+	var offer_ids: Array[StringName] = _match.get_merchant_offers(coords)
+	var offer_defs: Array[TileDefinition] = []
+	var offer_compat: Array[bool] = []
+	for id: StringName in offer_ids:
+		offer_defs.append(_match.get_tile_definition(id))
+		offer_compat.append(_match.is_definition_placeable_on_board(_match.get_active_player_id(), id))
+
+	var player: PlayerState = _match.get_player(_match.get_active_player_id())
+	if player == null:
+		return
+	var reserve: Array[TileDefinition] = []
+	for res_id: StringName in player.reserve:
+		reserve.append(_match.get_tile_definition(res_id))
+
+	_merchant_modal.present(
+		coords,
+		def,
+		player,
+		_match.get_turn_id(),
+		_match.get_match_generation(),
+		player.reserve_revision,
+		offer_defs,
+		offer_compat,
+		reserve,
+		_match.get_reserve_capacity()
+	)
+	_merchant_modal.open()
+	_queue_refresh()
+
+
+func _on_merchant_purchase_requested(coords: Vector2i, def_id: StringName, replace_index: int) -> void:
+	if _displayed_turn_id != _match.get_turn_id() \
+			or _match.get_state() != MatchController.State.PLAYER_TURN \
+			or _match.get_turn_phase() != MatchController.TurnPhase.ACTIONS \
+			or not _merchant_modal.visible:
+		return
+	var player_id: int = _match.get_active_player_id()
+	var player: PlayerState = _match.get_player(player_id)
+	if player == null:
+		_merchant_modal.show_rejection()
+		return
+
+	var generation: int = _match.get_match_generation()
+	var turn_id: int = _match.get_turn_id()
+	var revision: int = player.reserve_revision
+
+	var success: bool = _match.try_purchase_from_merchant(
+		coords, def_id, generation, turn_id, revision, replace_index, player_id
+	)
+	if success:
+		_merchant_modal.close()
+		_queue_refresh()
+	else:
+		_merchant_modal.show_rejection()
+
+
+func _on_merchant_modal_closed() -> void:
+	_queue_refresh()
 
 
 func _show_acquisition(turn_id: int) -> void:
@@ -421,8 +507,9 @@ func _refresh() -> void:
 		_animated_player_id, _displayed_gold)
 
 	var acquiring: bool = _is_acquiring()
-	_viewport.input_blocked = acquiring
-	$Layout.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED if acquiring or not playing \
+	var modal_open: bool = acquiring or _merchant_modal.visible
+	_viewport.input_blocked = modal_open
+	$Layout.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED if modal_open or not playing \
 		else Control.FOCUS_BEHAVIOR_INHERITED
 
 	if acquiring and (turn_changed or not (_acquisition.visible or _replacement.visible)):
@@ -431,6 +518,10 @@ func _refresh() -> void:
 	elif not acquiring:
 		_replacement.hide()
 		_acquisition.hide()
+
+	if _merchant_modal.visible:
+		if turn_changed or _match.get_turn_phase() != MatchController.TurnPhase.ACTIONS or not playing:
+			_merchant_modal.close()
 
 	var active_player: PlayerState = _match.get_player(active_id)
 	var reserve_defs: Array[TileDefinition] = []

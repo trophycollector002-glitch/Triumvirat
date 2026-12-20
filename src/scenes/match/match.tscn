@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://src/scenes/match/match.gd" id="1_match"]
 [ext_resource type="Theme" path="res://src/scenes/match/match_theme.tres" id="2_theme"]
@@ -9,6 +9,7 @@
 
 [ext_resource type="PackedScene" path="res://src/scenes/match/acquisition_modal.tscn" id="7_acquisition"]
 [ext_resource type="PackedScene" path="res://src/scenes/match/replacement_modal.tscn" id="8_replacement"]
+[ext_resource type="PackedScene" path="res://src/scenes/match/merchant_modal.tscn" id="9_merchant"]
 
 [node name="Match" type="Control"]
 layout_mode = 3
@@ -56,5 +57,9 @@ unique_name_in_owner = true
 layout_mode = 1
 
 [node name="VictoryModal" parent="." instance=ExtResource("6_modal")]
+unique_name_in_owner = true
+layout_mode = 1
+
+[node name="MerchantModal" parent="." instance=ExtResource("9_merchant")]
 unique_name_in_owner = true
 layout_mode = 1

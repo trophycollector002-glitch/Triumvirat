@@ -18,6 +18,13 @@ const _INK := Color("#151921")
 const _MISMATCH := Color("#e84a4a")
 const _MISMATCH_WIDTH: float = 4.0
 
+enum MerchantIndicatorState {
+	NONE = 0,
+	READY = 1,        # Green (#44D244): connected with unused allowance
+	USED = 2,         # Gray (#888888): connected with exhausted allowance
+	DISCONNECTED = 3, # Amber (#E5A024): disconnected
+}
+
 var _match: MatchController
 var _match_generation: int = -1
 var _refresh_pending: bool = false
@@ -389,8 +396,11 @@ func _draw() -> void:
 
 				# Draw periodic cycle pips for periodic buildings (D091)
 				var def: TileDefinition = _match.get_tile_definition(tile.definition_id)
-				if def != null and def.is_periodic and def.periodic_cycle_turns > 0:
-					_draw_periodic_pips(rect, tile.periodic_cycle_progress, def.periodic_cycle_turns)
+				if def != null:
+					if def.is_periodic and def.periodic_cycle_turns > 0:
+						_draw_periodic_pips(rect, tile.periodic_cycle_progress, def.periodic_cycle_turns)
+					elif def.is_merchant:
+						_draw_merchant_indicator(rect, cell)
 
 			draw_rect(rect, Color(0.07, 0.09, 0.08, 0.27), false, 1.0)
 
@@ -418,6 +428,52 @@ func _draw_periodic_pips(rect: Rect2, progress: int, total_steps: int) -> void:
 		var is_completed: bool = (i < progress)
 		var fill_color: Color = Color("#b7ed83") if is_completed else Color("#3b322a")
 		draw_rect(pip_rect.grow(-1.0), fill_color)
+
+
+func get_merchant_indicator_state(cell: Vector2i) -> MerchantIndicatorState:
+	if _match == null:
+		return MerchantIndicatorState.NONE
+	var tile: TileInstance = _match.get_tile(cell)
+	if tile == null:
+		return MerchantIndicatorState.NONE
+	var def: TileDefinition = _match.get_tile_definition(tile.definition_id)
+	if def == null or not def.is_merchant:
+		return MerchantIndicatorState.NONE
+	var is_connected: bool = _match.is_tile_condition_met(cell)
+	if not is_connected:
+		return MerchantIndicatorState.DISCONNECTED
+	if tile.purchase_allowance > 0:
+		return MerchantIndicatorState.READY
+	return MerchantIndicatorState.USED
+
+
+func _draw_merchant_indicator(rect: Rect2, cell: Vector2i) -> void:
+	var state: MerchantIndicatorState = get_merchant_indicator_state(cell)
+	if state == MerchantIndicatorState.NONE:
+		return
+
+	var badge_size := Vector2(16, 16)
+	var badge_pos := Vector2(rect.end.x - 22.0, rect.end.y - 22.0)
+	var badge_rect := Rect2(badge_pos, badge_size)
+
+	var color: Color
+	match state:
+		MerchantIndicatorState.READY:
+			color = Color("#44d244") # Green: ready and available
+		MerchantIndicatorState.USED:
+			color = Color("#888888") # Gray: used this turn
+		MerchantIndicatorState.DISCONNECTED:
+			color = Color("#e5a024") # Amber: disconnected
+		_:
+			return
+
+	# Dark outline and colored fill (D125)
+	draw_rect(badge_rect, Color("#2b241e"))
+	draw_rect(badge_rect.grow(-1.0), color)
+
+	# Inner commercial pip for high pixel-art contrast
+	var inner_rect := Rect2(badge_pos + Vector2(4, 4), Vector2(8, 8))
+	draw_rect(inner_rect, Color("#2b241e"))
 
 
 func _draw_construction() -> void:

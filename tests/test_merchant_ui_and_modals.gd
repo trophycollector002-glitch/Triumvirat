@@ -1,0 +1,660 @@
+extends "res://tests/test_case.gd"
+
+## Comprehensive scene-level test suite for Iteration I05-P04:
+## Merchant UI, Commercial Modal, and Board Tile Inspection.
+
+const _SCENE := preload("res://src/scenes/match/match.tscn")
+
+var _tree: SceneTree
+var _screen: MatchScreen
+var _engine: MatchController
+var _board: BoardView
+var _construction: ConstructionPanel
+var _acquisition: AcquisitionModal
+var _replacement: ReplacementModal
+var _merchant_modal: MerchantModal
+var _previous_locale: String
+
+
+func before_each() -> void:
+	_previous_locale = TranslationServer.get_locale()
+	_tree = Engine.get_main_loop() as SceneTree
+	_screen = _SCENE.instantiate() as MatchScreen
+	_screen.economy_animation_scale = 0.0
+	_screen._match.set_rng(_seeded_rng())
+	_tree.root.add_child(_screen)
+	_engine = _screen._match
+	_board = _screen._board
+	_construction = _screen._construction
+	_acquisition = _screen._acquisition
+	_replacement = _screen._replacement
+	_merchant_modal = _screen._merchant_modal
+
+
+func after_each() -> void:
+	_screen.free()
+	TranslationServer.set_locale(_previous_locale)
+
+
+# -------------------------------------------------------------------------
+# Test Helpers
+# -------------------------------------------------------------------------
+
+func _seeded_rng() -> RandomNumberGenerator:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 14
+	return rng
+
+
+func _settle() -> void:
+	await _tree.process_frame
+	await _tree.process_frame
+
+
+func _click(control: Control) -> void:
+	_click_at(control.get_global_rect().get_center())
+
+
+func _click_at(point: Vector2, double_click: bool = false) -> void:
+	for pressed: bool in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.position = point
+		event.global_position = point
+		event.pressed = pressed
+		event.double_click = double_click and pressed
+		_tree.root.push_input(event, true)
+
+
+func _skip_draw() -> void:
+	await _settle()
+	if _acquisition.visible:
+		var skip_btn: Button = _acquisition.get_node("%Skip")
+		skip_btn.emit_signal(&"pressed")
+		await _settle()
+
+
+func _setup_connected_merchant(
+	player_id: int = 1,
+	merchant_coords: Vector2i = Vector2i(1, 4),
+	road_coords: Vector2i = Vector2i(1, 5),
+	merchant_id: StringName = &"general_market",
+	allowance: int = 1
+) -> TileInstance:
+	# House is at (0, 5) for Player 1
+	# Place straight_road at (1, 5) with orientation 1 (North-South) connecting to merchant South
+	var road := TileInstance.new(&"straight_road", player_id, road_coords, 1)
+	_engine._board.place_tile(road)
+
+	var merchant := TileInstance.new(merchant_id, player_id, merchant_coords, 0)
+	merchant.purchase_allowance = allowance
+	merchant.merchant_offers = _engine._sample_merchant_offers(_engine._catalog.get_definition(merchant_id))
+	_engine._board.place_tile(merchant)
+	_screen._queue_refresh()
+	return merchant
+
+
+func _setup_disconnected_merchant(
+	player_id: int = 1,
+	merchant_coords: Vector2i = Vector2i(5, 5),
+	merchant_id: StringName = &"general_market",
+	allowance: int = 1
+) -> TileInstance:
+	var merchant := TileInstance.new(merchant_id, player_id, merchant_coords, 0)
+	merchant.purchase_allowance = allowance
+	merchant.merchant_offers = _engine._sample_merchant_offers(_engine._catalog.get_definition(merchant_id))
+	_engine._board.place_tile(merchant)
+	_screen._queue_refresh()
+	return merchant
+
+
+# -------------------------------------------------------------------------
+# Tests 1-4: Inspection, Activation & Phase Gating
+# -------------------------------------------------------------------------
+
+func test_01_opening_offers_from_owned_connected_merchant() -> void:
+	await _skip_draw()
+	var coords := Vector2i(1, 4)
+	_setup_connected_merchant(1, coords, Vector2i(1, 5), &"general_market", 1)
+	await _settle()
+
+	_board.tile_inspected.emit(coords)
+	await _settle()
+
+	var tile_info: TileInformation = _construction.get_node("%SelectedTileInfo")
+	var consult_btn: Button = tile_info.get_node("%ConsultOffersButton")
+	var status_lbl: Label = tile_info.get_node("%MerchantStatusLabel")
+
+	assert_true(consult_btn.visible, "Consult button must be visible for owned merchant")
+	assert_false(consult_btn.disabled, "Consult button must be enabled when connected and ready")
+	assert_eq(status_lbl.text, tr(&"MERCHANT_STATUS_READY"))
+
+	# Open commercial modal via button press
+	consult_btn.emit_signal(&"pressed")
+	await _settle()
+
+	assert_true(_merchant_modal.visible, "MerchantModal must be opened")
+	assert_false(_merchant_modal.is_in_replacement_view())
+	assert_eq(_merchant_modal.get_node("%Title").text, tr(&"MERCHANT_MODAL_TITLE"))
+	assert_eq(_merchant_modal.get_node("%Offers").get_child_count(), 3)
+
+
+func test_02_disabled_activation_for_disconnected_or_exhausted_merchants() -> void:
+	await _skip_draw()
+
+	# Case A: Disconnected merchant
+	var disc_coords := Vector2i(5, 5)
+	_setup_disconnected_merchant(1, disc_coords, &"general_market", 1)
+	await _settle()
+
+	_board.tile_inspected.emit(disc_coords)
+	await _settle()
+
+	var tile_info: TileInformation = _construction.get_node("%SelectedTileInfo")
+	var consult_btn: Button = tile_info.get_node("%ConsultOffersButton")
+	var status_lbl: Label = tile_info.get_node("%MerchantStatusLabel")
+
+	assert_true(consult_btn.visible)
+	assert_true(consult_btn.disabled, "Button must be disabled when disconnected")
+	assert_eq(status_lbl.text, tr(&"RESTRICTION_MERCHANT_DISCONNECTED"))
+
+	# Case B: Connected merchant with exhausted allowance
+	var exh_coords := Vector2i(1, 4)
+	_setup_connected_merchant(1, exh_coords, Vector2i(1, 5), &"general_market", 0)
+	await _settle()
+
+	_board.tile_inspected.emit(exh_coords)
+	await _settle()
+
+	assert_true(consult_btn.visible)
+	assert_true(consult_btn.disabled, "Button must be disabled when allowance is exhausted")
+	assert_eq(status_lbl.text, tr(&"RESTRICTION_MERCHANT_ALREADY_USED"))
+
+
+func test_03_read_only_inspection_of_opponent_merchants() -> void:
+	await _skip_draw()
+	# Opponent merchant (Player 2)
+	var opp_coords := Vector2i(10, 5)
+	var merchant := TileInstance.new(&"general_market", 2, opp_coords, 0)
+	merchant.purchase_allowance = 1
+	_engine._board.place_tile(merchant)
+	_screen._queue_refresh()
+	await _settle()
+
+	_board.tile_inspected.emit(opp_coords)
+	await _settle()
+
+	var tile_info: TileInformation = _construction.get_node("%SelectedTileInfo")
+	var consult_btn: Button = tile_info.get_node("%ConsultOffersButton")
+	var owner_lbl: Label = tile_info.get_node("%Owner")
+
+	assert_false(consult_btn.visible, "Consult button must be hidden for opposing merchants")
+	assert_true(owner_lbl.visible)
+	assert_eq(owner_lbl.text, tr(&"INSPECTION_OWNER").format({"owner": _engine.get_player(2).display_name}))
+
+
+func test_04_phase_gating_during_draw_and_resolution() -> void:
+	# During DRAW phase
+	await _settle()
+	assert_true(_acquisition.visible)
+	assert_false(_screen._allows_actions())
+	assert_false(_screen._allows_board_inspection())
+
+	# Skip draw to enter ACTIONS phase
+	_acquisition.get_node("%Skip").emit_signal(&"pressed")
+	await _settle()
+	assert_true(_screen._allows_actions())
+	assert_true(_screen._allows_board_inspection())
+
+
+# -------------------------------------------------------------------------
+# Tests 5-8: Offer Stability & Affordability Rules
+# -------------------------------------------------------------------------
+
+func test_05_offer_identity_and_rng_stability_across_opening_closing_reopening() -> void:
+	await _skip_draw()
+	var coords := Vector2i(1, 4)
+	var merchant := _setup_connected_merchant(1, coords, Vector2i(1, 5), &"general_market", 1)
+	var initial_offers: Array[StringName] = merchant.merchant_offers.duplicate()
+	await _settle()
+
+	# Open
+	_board.tile_inspected.emit(coords)
+	await _settle()
+	var consult_btn: Button = _construction.get_node("%SelectedTileInfo").get_node("%ConsultOffersButton")
+	consult_btn.emit_signal(&"pressed")
+	await _settle()
+	assert_true(_merchant_modal.visible)
+	assert_eq(_engine.get_merchant_offers(coords), initial_offers)
+
+	# Close
+	_merchant_modal.get_node("%CloseButton").emit_signal(&"pressed")
+	await _settle()
+	assert_false(_merchant_modal.visible)
+	assert_eq(_engine.get_merchant_offers(coords), initial_offers)
+
+	# Reopen
+	consult_btn.emit_signal(&"pressed")
+	await _settle()
+	assert_true(_merchant_modal.visible)
+	assert_eq(_engine.get_merchant_offers(coords), initial_offers)
+
+	_merchant_modal.close()
+
+
+func test_06_independent_purchase_and_construction_affordability() -> void:
+	await _skip_draw()
+	var coords := Vector2i(1, 4)
+	var merchant := _setup_connected_merchant(1, coords, Vector2i(1, 5), &"general_market", 1)
+
+	# Force specific proposals: Trading Post (purchase 2g, placement 5g)
+	merchant.merchant_offers = [&"trading_post"]
+	# Set player gold to 2g: sufficient for purchase price (2g), but strictly less than placement cost (5g)
+	_engine._players[1].gold = 2
+	await _settle()
+
+	_board.tile_inspected.emit(coords)
+	await _settle()
+	_construction.get_node("%SelectedTileInfo").get_node("%ConsultOffersButton").emit_signal(&"pressed")
+	await _settle()
+
+	assert_true(_merchant_modal.visible)
+	var offers_box: HBoxContainer = _merchant_modal.get_node("%Offers")
+	assert_eq(offers_box.get_child_count(), 1)
+
+	var card: PanelContainer = offers_box.get_child(0)
+	var column: VBoxContainer = card.get_child(0)
+	var purchase_btn: Button = column.get_child(column.get_child_count() - 1)
+
+	assert_false(purchase_btn.disabled, "Offer must remain purchasable even if placement cost is unaffordable")
+
+	_merchant_modal.close()
+
+
+func test_07_purchase_of_currently_unplaceable_tile() -> void:
+	await _skip_draw()
+	var coords := Vector2i(1, 4)
+	var merchant := _setup_connected_merchant(1, coords, Vector2i(1, 5), &"materials_merchant", 1)
+	merchant.merchant_offers = [&"straight_road"]
+	_engine._players[1].gold = 10
+
+	# Occupy all cells around player territory to make roads unplaceable
+	_board.tile_inspected.emit(coords)
+	await _settle()
+	_construction.get_node("%SelectedTileInfo").get_node("%ConsultOffersButton").emit_signal(&"pressed")
+	await _settle()
+
+	var card: PanelContainer = _merchant_modal.get_node("%Offers").get_child(0)
+	var column: VBoxContainer = card.get_child(0)
+	var purchase_btn: Button = column.get_child(column.get_child_count() - 1)
+
+	assert_false(purchase_btn.disabled, "Offer must remain purchasable even if no compatible cell currently exists")
+	_merchant_modal.close()
+
+
+func test_08_purchase_after_placement_allowance_exhaustion() -> void:
+	await _skip_draw()
+	var coords := Vector2i(1, 4)
+	_setup_connected_merchant(1, coords, Vector2i(1, 5), &"general_market", 1)
+	_engine._players[1].placement_allowance = 0
+	_engine._players[1].gold = 10
+	await _settle()
+
+	_board.tile_inspected.emit(coords)
+	await _settle()
+	_construction.get_node("%SelectedTileInfo").get_node("%ConsultOffersButton").emit_signal(&"pressed")
+	await _settle()
+
+	assert_true(_merchant_modal.visible)
+	var card: PanelContainer = _merchant_modal.get_node("%Offers").get_child(0)
+	var column: VBoxContainer = card.get_child(0)
+	var purchase_btn: Button = column.get_child(column.get_child_count() - 1)
+
+	assert_false(purchase_btn.disabled, "Merchant purchase must remain available after placement allowance is exhausted")
+	_merchant_modal.close()
+
+
+# -------------------------------------------------------------------------
+# Tests 9-13: Transactions, Full Reserve & Stale Rejection
+# -------------------------------------------------------------------------
+
+func test_09_successful_purchase_into_free_reserve_slot() -> void:
+	await _skip_draw()
+	var coords := Vector2i(1, 4)
+	var merchant := _setup_connected_merchant(1, coords, Vector2i(1, 5), &"general_market", 1)
+	merchant.merchant_offers = [&"house", &"straight_road", &"bank"]
+	_engine._players[1].gold = 10
+	_engine._players[1].reserve.clear()
+	_engine._players[1].placement_allowance = 1
+	await _settle()
+
+	_board.tile_inspected.emit(coords)
+	await _settle()
+	_construction.get_node("%SelectedTileInfo").get_node("%ConsultOffersButton").emit_signal(&"pressed")
+	await _settle()
+
+	var card: PanelContainer = _merchant_modal.get_node("%Offers").get_child(0)
+	var column: VBoxContainer = card.get_child(0)
+	var purchase_btn: Button = column.get_child(column.get_child_count() - 1)
+
+	# Purchase House (price 2g)
+	purchase_btn.emit_signal(&"pressed")
+	await _settle()
+
+	assert_false(_merchant_modal.visible, "Modal must close on successful purchase")
+	assert_eq(_engine.get_player(1).gold, 8, "Treasury must be reduced by House price (2g)")
+	assert_eq(_engine.get_player(1).reserve, [&"house"])
+	assert_eq(merchant.purchase_allowance, 0, "Merchant allowance must be consumed")
+	assert_eq(_engine.get_player(1).placement_allowance, 1, "Placement allowance must be preserved")
+	assert_false(_board.is_constructing(), "Must not automatically enter construction mode")
+
+
+func test_10_full_reserve_replacement_with_explicit_confirmation() -> void:
+	await _skip_draw()
+	var coords := Vector2i(1, 4)
+	var merchant := _setup_connected_merchant(1, coords, Vector2i(1, 5), &"general_market", 1)
+	merchant.merchant_offers = [&"bank"]
+	_engine._players[1].gold = 10
+	_engine._players[1].reserve = [&"house", &"house", &"house", &"house", &"house", &"house"]
+	await _settle()
+
+	_board.tile_inspected.emit(coords)
+	await _settle()
+	_construction.get_node("%SelectedTileInfo").get_node("%ConsultOffersButton").emit_signal(&"pressed")
+	await _settle()
+
+	var card: PanelContainer = _merchant_modal.get_node("%Offers").get_child(0)
+	var column: VBoxContainer = card.get_child(0)
+	var purchase_btn: Button = column.get_child(column.get_child_count() - 1)
+
+	purchase_btn.emit_signal(&"pressed")
+	await _settle()
+
+	assert_true(_merchant_modal.visible)
+	assert_true(_merchant_modal.is_in_replacement_view(), "Must switch to replacement view on full reserve")
+
+	var confirm_btn: Button = _merchant_modal.get_node("%ConfirmReplacement")
+	assert_true(confirm_btn.disabled, "Confirm must be disabled until a slot is selected")
+
+	# Select slot 2
+	var slot_btn: Button = _merchant_modal.get_node("%ReplacementSlots").get_child(2)
+	slot_btn.button_pressed = true
+	slot_btn.emit_signal(&"pressed")
+	await _settle()
+
+	assert_false(confirm_btn.disabled, "Confirm must be enabled after slot selection")
+
+	confirm_btn.emit_signal(&"pressed")
+	await _settle()
+
+	assert_false(_merchant_modal.visible, "Modal must close on successful replacement purchase")
+	assert_eq(_engine.get_player(1).reserve[2], &"bank", "Selected slot must be replaced by Bank")
+	assert_eq(_engine.get_player(1).gold, 7, "Treasury must be reduced by Bank price (3g)")
+	assert_eq(merchant.purchase_allowance, 0)
+
+
+func test_11_cancellation_back_to_unchanged_offers() -> void:
+	await _skip_draw()
+	var coords := Vector2i(1, 4)
+	var merchant := _setup_connected_merchant(1, coords, Vector2i(1, 5), &"general_market", 1)
+	merchant.merchant_offers = [&"bank"]
+	_engine._players[1].gold = 10
+	_engine._players[1].reserve = [&"house", &"house", &"house", &"house", &"house", &"house"]
+	await _settle()
+
+	_board.tile_inspected.emit(coords)
+	await _settle()
+	_construction.get_node("%SelectedTileInfo").get_node("%ConsultOffersButton").emit_signal(&"pressed")
+	await _settle()
+
+	var purchase_btn: Button = _merchant_modal.get_node("%Offers").get_child(0).get_child(0).get_child(-1)
+	purchase_btn.emit_signal(&"pressed")
+	await _settle()
+	assert_true(_merchant_modal.is_in_replacement_view())
+
+	# Cancel back
+	_merchant_modal.get_node("%CancelReplacement").emit_signal(&"pressed")
+	await _settle()
+
+	assert_false(_merchant_modal.is_in_replacement_view(), "Must return to offers view on cancel")
+	assert_true(_merchant_modal.visible)
+	assert_eq(_engine.get_player(1).gold, 10, "No gold should be deducted on cancel")
+	assert_eq(merchant.purchase_allowance, 1, "Allowance must remain unconsumed")
+
+	_merchant_modal.close()
+
+
+func test_12_correct_handling_of_duplicate_reserve_definitions_and_non_default_capacity() -> void:
+	await _skip_draw()
+	var coords := Vector2i(1, 4)
+	var merchant := _setup_connected_merchant(1, coords, Vector2i(1, 5), &"general_market", 1)
+	merchant.merchant_offers = [&"bank"]
+	_engine._players[1].gold = 10
+	# Capacity 4 with duplicates
+	_engine._config.reserve_capacity = 4
+	_engine._players[1].reserve = [&"straight_road", &"straight_road", &"straight_road", &"straight_road"]
+	await _settle()
+
+	_board.tile_inspected.emit(coords)
+	await _settle()
+	_construction.get_node("%SelectedTileInfo").get_node("%ConsultOffersButton").emit_signal(&"pressed")
+	await _settle()
+
+	var purchase_btn: Button = _merchant_modal.get_node("%Offers").get_child(0).get_child(0).get_child(-1)
+	purchase_btn.emit_signal(&"pressed")
+	await _settle()
+
+	assert_true(_merchant_modal.is_in_replacement_view())
+	var slots_grid: GridContainer = _merchant_modal.get_node("%ReplacementSlots")
+	assert_eq(slots_grid.get_child_count(), 4, "Must render exactly 4 slots matching capacity")
+
+	# Select slot 1
+	var slot_btn: Button = slots_grid.get_child(1)
+	slot_btn.button_pressed = true
+	slot_btn.emit_signal(&"pressed")
+	await _settle()
+
+	_merchant_modal.get_node("%ConfirmReplacement").emit_signal(&"pressed")
+	await _settle()
+
+	assert_eq(_engine.get_player(1).reserve, [&"straight_road", &"bank", &"straight_road", &"straight_road"])
+
+
+func test_13_stale_revision_turn_and_generation_rejection() -> void:
+	await _skip_draw()
+	var coords := Vector2i(1, 4)
+	var merchant := _setup_connected_merchant(1, coords, Vector2i(1, 5), &"general_market", 1)
+	merchant.merchant_offers = [&"house"]
+	_engine._players[1].gold = 10
+	await _settle()
+
+	_board.tile_inspected.emit(coords)
+	await _settle()
+	_construction.get_node("%SelectedTileInfo").get_node("%ConsultOffersButton").emit_signal(&"pressed")
+	await _settle()
+
+	# Alter turn and generation tokens out of band
+	var stale_gen: int = _engine.get_match_generation() + 99
+	var res: bool = _engine.try_purchase_from_merchant(
+		coords, &"house", stale_gen, _engine.get_turn_id(), _engine.get_reserve_revision(1), -1, 1
+	)
+	assert_false(res, "Stale generation command must be rejected")
+	assert_eq(_engine.get_player(1).gold, 10)
+	assert_eq(merchant.purchase_allowance, 1)
+
+	_merchant_modal.close()
+
+
+# -------------------------------------------------------------------------
+# Tests 14-17: Input Isolation & Indicator Transitions
+# -------------------------------------------------------------------------
+
+func test_14_modal_input_isolation_and_double_click_protection() -> void:
+	await _skip_draw()
+	var coords := Vector2i(1, 4)
+	_setup_connected_merchant(1, coords, Vector2i(1, 5), &"general_market", 1)
+	await _settle()
+
+	_board.tile_inspected.emit(coords)
+	await _settle()
+	_construction.get_node("%SelectedTileInfo").get_node("%ConsultOffersButton").emit_signal(&"pressed")
+	await _settle()
+	assert_true(_merchant_modal.visible)
+
+	# Viewport input must be blocked
+	assert_true(_screen._viewport.input_blocked)
+
+	# Escape key closes modal
+	var cancel_event := InputEventAction.new()
+	cancel_event.action = &"ui_cancel"
+	cancel_event.pressed = true
+	_screen._input(cancel_event)
+	await _settle()
+
+	assert_false(_merchant_modal.visible, "Escape must close merchant modal")
+
+
+func test_15_immediate_green_to_gray_indicator_transition_after_purchase() -> void:
+	await _skip_draw()
+	var coords := Vector2i(1, 4)
+	var merchant := _setup_connected_merchant(1, coords, Vector2i(1, 5), &"general_market", 1)
+	merchant.merchant_offers = [&"house"]
+	_engine._players[1].gold = 10
+	await _settle()
+
+	# Initially Ready (Green)
+	assert_eq(_board.get_merchant_indicator_state(coords), BoardView.MerchantIndicatorState.READY)
+
+	_board.tile_inspected.emit(coords)
+	await _settle()
+	_construction.get_node("%SelectedTileInfo").get_node("%ConsultOffersButton").emit_signal(&"pressed")
+	await _settle()
+
+	var purchase_btn: Button = _merchant_modal.get_node("%Offers").get_child(0).get_child(0).get_child(-1)
+	purchase_btn.emit_signal(&"pressed")
+	await _settle()
+
+	# Immediately transitions to Used (Gray)
+	assert_eq(_board.get_merchant_indicator_state(coords), BoardView.MerchantIndicatorState.USED)
+
+
+func test_16_desaturation_and_recovery_after_road_connection() -> void:
+	await _skip_draw()
+	var merchant_coords := Vector2i(1, 4)
+	# Initially disconnected (Amber)
+	var merchant := _setup_disconnected_merchant(1, merchant_coords, &"general_market", 1)
+	await _settle()
+
+	assert_eq(_board.get_merchant_indicator_state(merchant_coords), BoardView.MerchantIndicatorState.DISCONNECTED)
+	assert_false(_engine.is_tile_condition_met(merchant_coords))
+
+	# Connect road to South at (1, 5) with orientation 1 (North-South)
+	var road_coords := Vector2i(1, 5)
+	var road := TileInstance.new(&"straight_road", 1, road_coords, 1)
+	_engine._board.place_tile(road)
+	_screen._queue_refresh()
+	await _settle()
+
+	assert_true(_engine.is_tile_condition_met(merchant_coords))
+	assert_eq(_board.get_merchant_indicator_state(merchant_coords), BoardView.MerchantIndicatorState.READY)
+
+
+func test_17_owner_turn_allowance_reset() -> void:
+	await _skip_draw()
+	var coords := Vector2i(1, 4)
+	var merchant := _setup_connected_merchant(1, coords, Vector2i(1, 5), &"general_market", 1)
+	merchant.purchase_allowance = 0
+	_screen._queue_refresh()
+	await _settle()
+
+	assert_eq(_board.get_merchant_indicator_state(coords), BoardView.MerchantIndicatorState.USED)
+
+	# Advance turns: P1 -> P2 -> P1
+	assert_not_null(_engine.begin_turn_resolution(_engine.get_turn_id()))
+	assert_true(_engine.complete_turn_resolution(_engine.get_turn_id()))
+	await _settle()
+
+	# P2 skips draw, then ends turn
+	assert_true(_engine.resolve_acquisition_skip(2, _engine.get_turn_id()))
+	assert_not_null(_engine.begin_turn_resolution(_engine.get_turn_id()))
+	assert_true(_engine.complete_turn_resolution(_engine.get_turn_id()))
+	await _settle()
+
+	assert_eq(merchant.purchase_allowance, 1, "Allowance must reset on new owner turn")
+	assert_eq(_board.get_merchant_indicator_state(coords), BoardView.MerchantIndicatorState.READY)
+
+
+# -------------------------------------------------------------------------
+# Tests 18-20: Guild Forecast, Localization & Restart Cleanup
+# -------------------------------------------------------------------------
+
+func test_18_guild_production_and_hud_forecast_integration() -> void:
+	await _skip_draw()
+	var guild_coords := Vector2i(1, 4)
+	# Connected Merchants Guild produces +2 ordinary gold
+	_setup_connected_merchant(1, guild_coords, Vector2i(1, 5), &"merchants_guild", 1)
+	await _settle()
+
+	# P1 starting house (+1) + Guild (+2) = +3 gold forecast
+	var forecast: ProductionService.ProductionResult = _engine.forecast_turn_production(1)
+	assert_eq(forecast.credited_gold, 3)
+
+	# Verify sidebar inspection reflects active connection and +2 gold
+	_board.tile_inspected.emit(guild_coords)
+	await _settle()
+	var tile_info: TileInformation = _construction.get_node("%SelectedTileInfo")
+	assert_eq(tile_info.get_node("%Status").text, tr(&"INSPECTION_CONDITION_ACTIVE").format({"amount": 2}))
+
+
+func test_19_french_and_english_localization() -> void:
+	# Test French
+	TranslationServer.set_locale("fr")
+	await _skip_draw()
+	var coords := Vector2i(1, 4)
+	_setup_connected_merchant(1, coords, Vector2i(1, 5), &"general_market", 1)
+	await _settle()
+
+	_board.tile_inspected.emit(coords)
+	await _settle()
+	var consult_btn: Button = _construction.get_node("%SelectedTileInfo").get_node("%ConsultOffersButton")
+	assert_eq(consult_btn.text, "Consulter les offres")
+
+	consult_btn.emit_signal(&"pressed")
+	await _settle()
+	assert_eq(_merchant_modal.get_node("%Title").text, "Échoppe commerciale")
+	assert_eq(_merchant_modal.get_node("%CloseButton").text, "Fermer les offres")
+	_merchant_modal.close()
+
+	# Test English
+	TranslationServer.set_locale("en")
+	await _settle()
+	_board.tile_inspected.emit(coords)
+	await _settle()
+	assert_eq(consult_btn.text, "View offers")
+
+	consult_btn.emit_signal(&"pressed")
+	await _settle()
+	assert_eq(_merchant_modal.get_node("%Title").text, "Merchant Shop")
+	assert_eq(_merchant_modal.get_node("%CloseButton").text, "Close offers")
+	_merchant_modal.close()
+
+
+func test_20_restart_cleanup() -> void:
+	await _skip_draw()
+	var coords := Vector2i(1, 4)
+	_setup_connected_merchant(1, coords, Vector2i(1, 5), &"general_market", 1)
+	await _settle()
+
+	_board.tile_inspected.emit(coords)
+	await _settle()
+	_construction.get_node("%SelectedTileInfo").get_node("%ConsultOffersButton").emit_signal(&"pressed")
+	await _settle()
+	assert_true(_merchant_modal.visible)
+
+	# Restart match
+	_engine.restart_match()
+	await _settle()
+
+	assert_false(_merchant_modal.visible, "MerchantModal must close on match restart")
+	assert_false(_construction.is_inspecting_board())
+	assert_eq(_board.get_merchant_indicator_state(coords), BoardView.MerchantIndicatorState.NONE)

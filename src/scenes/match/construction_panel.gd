@@ -7,6 +7,7 @@ signal end_turn_requested
 signal quit_requested
 signal selection_requested(building_id: StringName)
 signal catalog_entry_requested(building_id: StringName)
+signal consult_offers_requested(coords: Vector2i)
 
 enum PlacementRestriction {
 	NONE = 0,
@@ -37,6 +38,8 @@ var _inspected_def: TileDefinition = null
 var _inspected_condition_met: bool = false
 var _inspected_owner_name: String = ""
 var _inspected_owner_color: Color = Color.WHITE
+var _inspected_is_owned: bool = false
+var _inspected_can_act: bool = false
 
 var _style_empty: StyleBoxFlat
 var _style_occupied: StyleBoxFlat
@@ -88,6 +91,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	_selected_tile_info.rotation_requested.connect(func(step: int) -> void: rotation_requested.emit(step))
+	_selected_tile_info.consult_offers_requested.connect(func(coords: Vector2i) -> void: consult_offers_requested.emit(coords))
 	_end_turn.pressed.connect(func() -> void: end_turn_requested.emit())
 	_quit_button.pressed.connect(func() -> void: quit_requested.emit())
 	_rebuild_grid_if_needed()
@@ -128,12 +132,22 @@ func select_slot(index: int) -> bool:
 	return true
 
 
-func show_inspected_tile(tile: TileInstance, def: TileDefinition, condition_met: bool, owner_name: String, owner_color: Color) -> void:
+func show_inspected_tile(
+	tile: TileInstance,
+	def: TileDefinition,
+	condition_met: bool,
+	owner_name: String,
+	owner_color: Color,
+	is_owned: bool = false,
+	can_act: bool = false
+) -> void:
 	_inspected_tile = tile
 	_inspected_def = def
 	_inspected_condition_met = condition_met
 	_inspected_owner_name = owner_name
 	_inspected_owner_color = owner_color
+	_inspected_is_owned = is_owned
+	_inspected_can_act = can_act
 	_selected_slot = -1
 	_restriction = PlacementRestriction.NONE
 	_missing_gold = 0
@@ -301,7 +315,8 @@ func _update_display() -> void:
 		_selected_tile_info.show()
 		_selected_tile_info.show_inspected_tile(
 			_inspected_tile, _inspected_def, _inspected_condition_met,
-			_inspected_owner_name, _inspected_owner_color
+			_inspected_owner_name, _inspected_owner_color,
+			_inspected_is_owned, _inspected_can_act
 		)
 		_help.text = tr(&"INSPECTION_HINT")
 	elif _selected_slot >= 0 and _selected_slot < _reserve_definitions.size():

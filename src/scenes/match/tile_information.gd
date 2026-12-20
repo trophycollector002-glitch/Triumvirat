@@ -2,6 +2,7 @@ class_name TileInformation
 extends VBoxContainer
 
 signal rotation_requested(step: int)
+signal consult_offers_requested(coords: Vector2i)
 
 var _definition: TileDefinition
 var _orientation: int = 0
@@ -14,6 +15,8 @@ var _inspected_tile: TileInstance
 var _condition_met: bool = false
 var _owner_name: String = ""
 var _owner_color: Color = Color.WHITE
+var _is_owned: bool = false
+var _can_act: bool = false
 
 @onready var _illustration: TextureRect = %Illustration
 @onready var _tile_name: Label = %TileName
@@ -24,11 +27,20 @@ var _owner_color: Color = Color.WHITE
 @onready var _cost: Label = %Cost
 @onready var _compatibility: Label = %Compatibility
 @onready var _rotation_controls: HBoxContainer = %RotationControls
+@onready var _merchant_action: VBoxContainer = %MerchantAction
+@onready var _merchant_status: Label = %MerchantStatusLabel
+@onready var _consult_offers: Button = %ConsultOffersButton
 
 
 func _ready() -> void:
 	%RotateCounterclockwise.pressed.connect(func() -> void: rotation_requested.emit(-1))
 	%RotateClockwise.pressed.connect(func() -> void: rotation_requested.emit(1))
+	_consult_offers.pressed.connect(_on_consult_offers_pressed)
+
+
+func _on_consult_offers_pressed() -> void:
+	if _inspected_tile != null and _definition != null and _definition.is_merchant:
+		consult_offers_requested.emit(_inspected_tile.grid_coords)
 
 
 func show_tile(definition: TileDefinition, orientation: int = 0, can_rotate: bool = false, player_gold: int = -1) -> void:
@@ -38,17 +50,28 @@ func show_tile(definition: TileDefinition, orientation: int = 0, can_rotate: boo
 	_can_rotate = can_rotate
 	_player_gold = player_gold
 	_inspected_tile = null
+	_is_owned = false
+	_can_act = false
 
 	_owner.hide()
 	_status.hide()
 	_compatibility.hide()
+	_merchant_action.hide()
 
 	_illustration.texture = load(definition.get_texture_path(orientation)) as Texture2D
 	_rotation_controls.visible = can_rotate and not definition.orientation_textures.is_empty()
 	_update_text()
 
 
-func show_inspected_tile(tile: TileInstance, definition: TileDefinition, condition_met: bool, owner_name: String, owner_color: Color) -> void:
+func show_inspected_tile(
+	tile: TileInstance,
+	definition: TileDefinition,
+	condition_met: bool,
+	owner_name: String,
+	owner_color: Color,
+	is_owned: bool = false,
+	can_act: bool = false
+) -> void:
 	_is_inspection = true
 	_definition = definition
 	_inspected_tile = tile
@@ -58,6 +81,8 @@ func show_inspected_tile(tile: TileInstance, definition: TileDefinition, conditi
 	_condition_met = condition_met
 	_owner_name = owner_name
 	_owner_color = owner_color
+	_is_owned = is_owned
+	_can_act = can_act
 
 	_rotation_controls.hide()
 	_cost.hide()
@@ -116,7 +141,47 @@ func _update_inspection_text() -> void:
 	_owner.modulate = _owner_color.lightened(0.35)
 	_owner.show()
 
-	if _definition.requires_road_connection:
+	if _definition.is_merchant:
+		if _definition.base_gold_production > 0:
+			if _condition_met:
+				_status.text = tr(&"INSPECTION_CONDITION_ACTIVE").format({"amount": _definition.base_gold_production})
+				_status.modulate = Color("#c4de9f")
+			else:
+				_status.text = tr(&"INSPECTION_CONDITION_INACTIVE")
+				_status.modulate = Color("#ffb59c")
+			_status.show()
+		else:
+			_status.hide()
+
+		_merchant_action.show()
+		_consult_offers.text = tr(&"MERCHANT_CONSULT_OFFERS")
+		if _is_owned and _can_act:
+			_consult_offers.show()
+			if _condition_met and _inspected_tile != null and _inspected_tile.purchase_allowance > 0:
+				_consult_offers.disabled = false
+				_merchant_status.text = tr(&"MERCHANT_STATUS_READY")
+				_merchant_status.modulate = Color("#c4de9f")
+			elif not _condition_met:
+				_consult_offers.disabled = true
+				_merchant_status.text = tr(&"RESTRICTION_MERCHANT_DISCONNECTED")
+				_merchant_status.modulate = Color("#ffb59c")
+			else:
+				_consult_offers.disabled = true
+				_merchant_status.text = tr(&"RESTRICTION_MERCHANT_ALREADY_USED")
+				_merchant_status.modulate = Color("#d9cbaa")
+		else:
+			_consult_offers.hide()
+			if not _condition_met:
+				_merchant_status.text = tr(&"MERCHANT_STATUS_DISCONNECTED")
+				_merchant_status.modulate = Color("#ffb59c")
+			elif _inspected_tile != null and _inspected_tile.purchase_allowance > 0:
+				_merchant_status.text = tr(&"MERCHANT_STATUS_READY")
+				_merchant_status.modulate = Color("#c4de9f")
+			else:
+				_merchant_status.text = tr(&"MERCHANT_STATUS_USED")
+				_merchant_status.modulate = Color("#d9cbaa")
+	elif _definition.requires_road_connection:
+		_merchant_action.hide()
 		if _condition_met:
 			_status.text = tr(&"INSPECTION_CONDITION_ACTIVE").format({"amount": _definition.base_gold_production})
 			_status.modulate = Color("#c4de9f")
@@ -125,6 +190,7 @@ func _update_inspection_text() -> void:
 			_status.modulate = Color("#ffb59c")
 		_status.show()
 	elif _definition.is_periodic and _inspected_tile != null:
+		_merchant_action.hide()
 		if _inspected_tile.periodic_cycle_progress >= _definition.periodic_cycle_turns - 1:
 			_status.text = tr(&"INSPECTION_CYCLE_DUE").format({"rate": _definition.periodic_interest_rate_percent})
 			_status.modulate = Color("#c4de9f")
@@ -136,12 +202,14 @@ func _update_inspection_text() -> void:
 			_status.modulate = Color("#d9cbaa")
 		_status.show()
 	else:
+		_merchant_action.hide()
 		_status.hide()
 
 
 func _update_construction_cost_text() -> void:
 	_owner.hide()
 	_status.hide()
+	_merchant_action.hide()
 	_cost.show()
 
 	if _definition.placement_cost == 0:

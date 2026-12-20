@@ -88,5 +88,23 @@ theme_override_font_sizes/font_size = 17
 horizontal_alignment = 1
 visible = false
 autowrap_mode = 2
-custom_minimum_size = Vector2(0, 48)
-vertical_alignment = 1
+
+[node name="MerchantAction" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="MerchantStatusLabel" type="Label" parent="MerchantAction"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="ConsultOffersButton" type="Button" parent="MerchantAction"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 44)
+text = "MERCHANT_CONSULT_OFFERS"
+theme_type_variation = &"PrimaryAction"
