@@ -8,8 +8,8 @@ This document provides a concise operational status of the **Triumvirat** projec
 
 - **Current Iteration**: `I05 — Tile Abilities & Merchants`
 - **Project State**: Completed (`I05` milestone reached and closed).
-- **Current Version**: `0.5.0` (Released stable baseline; archived stable references in `build/windows/v0.3.0-stable/` and `build/windows/v0.4.0-stable/`, and soon `v0.5.0-stable/`)
-- **Playable Build**: **Available** at `build/windows/Triumvirat.exe` (v0.5.0 release build pending final clean export).
+- **Current Version**: `0.5.0` (Released stable baseline; archived stable references in `build/windows/v0.3.0-stable/`, `build/windows/v0.4.0-stable/`, and `build/windows/v0.5.0-stable/`)
+- **Playable Build**: **Available** at `build/windows/Triumvirat.exe` (v0.5.0 release build, SHA-256 `C5786F6D98F18A39B4132681DA82D5AF4F96DA679944033114565BBC493DD466` with verified `build/windows/build-info.json` and passing standalone smoke test; stable v0.4.0 archived in `build/windows/v0.4.0-stable/` with SHA-256 `38C1C3B4CCADD5774AD9293EDE0543EE704191623622890D49EAD04B7AA79ED6`).
 - **Last Implemented Task**: `[I05-REL01] Iteration Closure and v0.5.0 Release Versioning`
 - **Current Review Status**: `I05` completely reviewed and approved. Product Owner explicitly authorized release closure after validating 9 manual points (spending pop, countdown, reserve updates, replacement feedback, cancellation safety, successive purchases, complete victory, clean restart, clean exit) and accepting automated integration for spending-to-production transitions. 36/36 criteria verified (137 GDScript tests, 3,717 assertions, 19 Python tests passing 100%).
 - **Next Planned Task**: `I06 — Military and Religious Resources & Victory Conditions` (Provisional, pending explicit PO authorization to begin).

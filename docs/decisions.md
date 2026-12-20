@@ -136,6 +136,20 @@ This document is the canonical register of approved decisions for **Triumvirat**
 | `D126` | Uniform Random Offer Sampling Without Replacement | Uniform sampling up to 3 distinct offers from merchant catalog; independent of gold/placement (Q19) | Approved |
 | `D127` | Scope Limitation for Iteration I05 | Exactly 3 merchants, 9-definition catalog, no extra currencies/rarity/rotation/allowance perks (Q20) | Approved |
 | `D128` | Historical Decision Reconciliation for I05 | Harmonizes D037, D040, D041, D048, D049, D070, D099, D100, and D102 with I05 mechanics | Approved |
+| `D129` | Three Accumulated and Spendable Resources | Introduces independent integer resources: Gold, Military power, and Faith | Approved |
+| `D130` | Configurable Victory Thresholds | Independent configurable thresholds for each resource (default: 100 for all three) | Approved |
+| `D131` | Multiple Simultaneous Victory Paths | Victory evaluated at end of turn; supports all combinations of paths without arbitrary priority | Approved |
+| `D132` | Minimal Catalog Extension | Adds exactly 2 definitions (Barracks, Church) bringing catalog to 11 definitions | Approved |
+| `D133` | Initial Costs and Production for New Tiles | Barracks (cost 3g, +2 military), Church (cost 3g, +2 faith); eligible for immediate production | Approved |
+| `D134` | Unconditional Production and Tile Topology | 4 Grass edges, fixed orientation 0, no road connection required | Approved |
+| `D135` | Draft and Merchant Catalog Integration | Added to standard free draft and General Market; other catalogs unchanged | Approved |
+| `D136` | Merchant Purchase Prices | Purchase price of 2 gold for both Barracks and Church; independent of construction costs | Approved |
+| `D137` | Three-Resource HUD | Horizontal display with distinct icon, balance, threshold, and forecast progress per resource | Approved |
+| `D138` | End-of-Turn Production Ordering | Preserves chronological ordinary production, then bank interest, then victory evaluation | Approved |
+| `D139` | Resource Identity and Feedback | Gold (golden, coin), Military (red, swords), Faith (purple, religious icon); consistent pop animations | Approved |
+| `D140` | Multi-Resource Costs and Production | Authorizes mixed costs and production; non-zero entries displayed; atomic deductions; typed resource representation | Approved |
+| `D141` | Gold-Only Merchant Purchases | Merchant transactions remain strictly in gold; standard draft remains free | Approved |
+| `D142` | Personalized Victory Presentation | Distinctive presentation per strategic pillar, composable for simultaneous victories | Approved |
 
 ---
 
@@ -958,3 +972,87 @@ In I04, the indicator checks all authorized orientations independently of constr
   - **D102 (Selective Pre-Placement Rotation)**: Reaffirmed; rotation applies exclusively to road tiles; merchants are fixed at 0°.
 - **Status**: Approved
 - **Rationale**: Maintains a unified, unambiguous canonical record across iterative development stages.
+
+### D129: Three Accumulated and Spendable Resources
+- **Topic**: Resources and Win Conditions
+- **Decision**: Introduce three independent integer resources: Gold, Military power, and Faith.
+- **Status**: Approved
+- **Rationale**: Gold supports commercial purchases and construction. Military power and Faith progress toward corresponding victory thresholds, with future use for destruction and conversion mechanics. All three may eventually be used for construction costs.
+
+### D130: Configurable Victory Thresholds
+- **Topic**: Win Conditions
+- **Decision**: Each resource has an independent configurable victory threshold, defaulted to 100.
+- **Status**: Approved
+- **Rationale**: Allows for flexible campaign configurations and independent balancing of the three paths.
+
+### D131: Multiple Simultaneous Victory Paths
+- **Topic**: Win Conditions
+- **Decision**: Evaluate all three victory conditions after the complete authoritative end-of-turn resolution. A player wins when at least one resource balance reaches or exceeds its threshold.
+- **Status**: Approved
+- **Rationale**: Supports all seven combinations without arbitrary priority.
+
+### D132: Minimal Catalog Extension
+- **Topic**: Tile Definitions
+- **Decision**: Add exactly two new tile definitions: arracks and church.
+- **Status**: Approved
+- **Rationale**: Provides the minimal foundation for the Military and Religious paths without overcomplicating the catalog.
+
+### D133: Initial Costs and Production for New Tiles
+- **Topic**: Tile Balancing
+- **Decision**: Barracks costs 3g and produces +2 military per turn. Church costs 3g and produces +2 faith per turn. Both are eligible for immediate production.
+- **Status**: Approved
+- **Rationale**: Initial baseline for balancing.
+
+### D134: Unconditional Production and Tile Topology
+- **Topic**: Tile Characteristics
+- **Decision**: Both new buildings have four Grass edges, fixed orientation 0, and require no road connection for production.
+- **Status**: Approved
+- **Rationale**: Keeps implementation minimal as rotation provides no functional benefit for these 4xGrass definitions.
+
+### D135: Draft and Merchant Catalog Integration
+- **Topic**: Commercial Interactions
+- **Decision**: Add both definitions to the standard free draft catalog and the General Market merchant catalog.
+- **Status**: Approved
+- **Rationale**: Expands available strategies without breaking the specialized merchant catalogs.
+
+### D136: Merchant Purchase Prices
+- **Topic**: Tile Balancing
+- **Decision**: Purchase price of 2 gold for both Barracks and Church.
+- **Status**: Approved
+- **Rationale**: Separates the drafting cost from the placement cost, maintaining the I05 economic model.
+
+### D137: Three-Resource HUD
+- **Topic**: UI/UX
+- **Decision**: Display the three resources horizontally within each player's dedicated HUD, keeping player identification colors independent from resource colors.
+- **Status**: Approved
+- **Rationale**: Provides clear real-time visibility into all three victory progress tracks simultaneously.
+
+### D138: End-of-Turn Production Ordering
+- **Topic**: Resolution Phase
+- **Decision**: Preserve the existing authoritative sequence: ordinary production -> bank interest -> victory evaluation.
+- **Status**: Approved
+- **Rationale**: Ensures deterministic resolution and bounded animation duration without a generic effect-priority framework.
+
+### D139: Resource Identity and Feedback
+- **Topic**: Art and Feedback
+- **Decision**: Establish distinct visual identities: Gold (golden, coin), Military (red, swords), Faith (purple, religious icon). Apply uniformly across the UI and spending/production pops.
+- **Status**: Approved
+- **Rationale**: Ensures immediate visual comprehension and generalizes the I05 floating resource feedback.
+
+### D140: Multi-Resource Costs and Production
+- **Topic**: Resource Mechanics
+- **Decision**: A tile construction cost and production may contain one or multiple resources. Deductions are atomic, and rejected placements do not mutate state.
+- **Status**: Approved
+- **Rationale**: Establishes a scalable typed resource representation capable of supporting mixed costs without parallel systems.
+
+### D141: Gold-Only Merchant Purchases
+- **Topic**: Economy
+- **Decision**: Merchant purchases remain exclusively denominated in gold.
+- **Status**: Approved
+- **Rationale**: Preserves the specialized role of gold as the primary commercial currency.
+
+### D142: Personalized Victory Presentation
+- **Topic**: Presentation
+- **Decision**: Provide a shared victory presentation component with configurable visual themes and composable pillar-specific elements.
+- **Status**: Approved
+- **Rationale**: Unifies the victory screen while supporting distinctive identities for simultaneous victory paths.
