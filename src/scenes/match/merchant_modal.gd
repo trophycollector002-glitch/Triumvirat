@@ -1,7 +1,15 @@
 class_name MerchantModal
 extends ColorRect
 
-signal purchase_requested(coords: Vector2i, definition_id: StringName, replace_index: int)
+signal purchase_requested(
+	coords: Vector2i,
+	definition_id: StringName,
+	generation: int,
+	turn_id: int,
+	reserve_revision: int,
+	replace_index: int,
+	player_id: int
+)
 signal closed
 
 var _coords: Vector2i = Vector2i(-1, -1)
@@ -95,6 +103,26 @@ func close() -> void:
 
 func is_in_replacement_view() -> bool:
 	return _replacement_view.visible
+
+
+func get_captured_coords() -> Vector2i:
+	return _coords
+
+
+func get_captured_player_id() -> int:
+	return _player_id
+
+
+func get_captured_turn_id() -> int:
+	return _turn_id
+
+
+func get_captured_generation() -> int:
+	return _match_generation
+
+
+func get_captured_reserve_revision() -> int:
+	return _reserve_revision
 
 
 func handle_cancel() -> void:
@@ -271,7 +299,15 @@ func _on_offer_purchase_pressed(index: int, definition: TileDefinition) -> void:
 
 	if _reserve.size() < _capacity:
 		# Direct purchase into free slot (replace_index = -1)
-		purchase_requested.emit(_coords, definition.id, -1)
+		purchase_requested.emit(
+			_coords,
+			definition.id,
+			_match_generation,
+			_turn_id,
+			_reserve_revision,
+			-1,
+			_player_id
+		)
 	else:
 		# Reserve is full: show replacement view
 		_show_replacement_view(index, definition)
@@ -331,4 +367,12 @@ func _on_replacement_slot_selected(slot_index: int) -> void:
 
 func _on_confirm_replacement_pressed() -> void:
 	if _selected_replacement_slot >= 0 and _selected_offer_def != null:
-		purchase_requested.emit(_coords, _selected_offer_def.id, _selected_replacement_slot)
+		purchase_requested.emit(
+			_coords,
+			_selected_offer_def.id,
+			_match_generation,
+			_turn_id,
+			_reserve_revision,
+			_selected_replacement_slot,
+			_player_id
+		)

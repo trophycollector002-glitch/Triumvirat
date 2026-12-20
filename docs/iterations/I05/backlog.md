@@ -11,7 +11,7 @@ This backlog tracks the tasks required to implement and deliver the fifth playab
 | **`I05-P01`** | Tile abilities & merchant gameplay specifications | **Reviewed and approved** (CI 49900477673) | [prompts/I05-P01.md](prompts/I05-P01.md) |
 | **`I05-P02`** | Ability and merchant domain | **Reviewed and approved** (CI 50148077391) | [prompts/I05-P02.md](prompts/I05-P02.md) |
 | **`I05-P03`** | Merchant tile assets (General Market, Materials, Guild) | **Reviewed and approved** (CI 50479457198) | [prompts/I05-P03.md](prompts/I05-P03.md) |
-| **`I05-P04`** | Merchant UI, commercial modal & inspection | **Implemented** (in review) | [prompts/I05-P04.md](prompts/I05-P04.md) |
+| **`I05-P04`** | Merchant UI, commercial modal & inspection | **Implemented** (in review; includes I05-P04-F01) | [prompts/I05-P04.md](prompts/I05-P04.md) |
 | **`I05-P05`** | Resource spending feedback & playable integration | Planned | — |
 | **`I05-REL01`** | Iteration closure and v0.5.0 release versioning | Planned | — |
 
@@ -60,8 +60,9 @@ This backlog tracks the tasks required to implement and deliver the fifth playab
   - Render compact 3-state ability indicators (Green / Gray / Amber) in `BoardView`.
   - Hook desaturation shaders for disconnected merchants.
   - Add complete French and English localization entries in `translations.csv`.
-- **Deliverables**: Commercial UI scenes, board indicator rendering, and localization.
-- **Status**: Implemented (in review).
+  - Transmit captured transaction context directly from `MerchantModal` to `try_purchase_from_merchant` and strengthen UI regression tests (I05-P04-F01).
+- **Deliverables**: Commercial UI scenes, board indicator rendering, transaction context hardening, and localization.
+- **Status**: Implemented (in review; includes I05-P04-F01).
 
 ### I05-P05: Resource Spending Feedback & Playable Integration
 - **Scope**:

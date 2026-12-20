@@ -466,22 +466,129 @@ func test_13_stale_revision_turn_and_generation_rejection() -> void:
 	var merchant := _setup_connected_merchant(1, coords, Vector2i(1, 5), &"general_market", 1)
 	merchant.merchant_offers = [&"house"]
 	_engine._players[1].gold = 10
+	var initial_revision: int = _engine._players[1].reserve_revision
+	var initial_offers: Array[StringName] = merchant.merchant_offers.duplicate()
+	await _settle()
+
+	# --- Scenario A: Out-of-band reserve revision increment (free slot) ---
+	_board.tile_inspected.emit(coords)
+	await _settle()
+	_construction.get_node("%SelectedTileInfo").get_node("%ConsultOffersButton").emit_signal(&"pressed")
+	await _settle()
+	assert_true(_merchant_modal.visible)
+	assert_eq(_merchant_modal.get_captured_reserve_revision(), initial_revision)
+
+	# Simulate out-of-band reserve mutation while modal is open
+	_engine._players[1].reserve_revision += 1
+
+	var purchase_btn: Button = _merchant_modal.get_node("%Offers").get_child(0).get_child(0).get_child(-1)
+	purchase_btn.emit_signal(&"pressed")
+	await _settle()
+
+	assert_true(_merchant_modal.visible, "Modal must remain open with rejection feedback")
+	assert_true(_merchant_modal.get_node("%Feedback").visible, "Rejection feedback must be shown")
+	assert_eq(_engine.get_player(1).gold, 10, "Treasury must not be modified on stale revision")
+	assert_eq(merchant.purchase_allowance, 1, "Allowance must not be consumed on stale revision")
+	assert_eq(merchant.merchant_offers, initial_offers, "Offers must not be modified")
+	assert_eq(_engine.get_player(1).reserve, [], "Reserve must remain unchanged")
+	_merchant_modal.close()
+	await _settle()
+
+	# Reset revision back to match current
+	_engine._players[1].reserve_revision = initial_revision
+
+	# --- Scenario B: Full-reserve replacement with out-of-band revision increment ---
+	_engine._players[1].reserve = [&"house", &"house", &"house", &"house", &"house", &"house"]
+	_engine._players[1].reserve_revision += 1
 	await _settle()
 
 	_board.tile_inspected.emit(coords)
 	await _settle()
 	_construction.get_node("%SelectedTileInfo").get_node("%ConsultOffersButton").emit_signal(&"pressed")
 	await _settle()
+	assert_true(_merchant_modal.visible)
 
-	# Alter turn and generation tokens out of band
-	var stale_gen: int = _engine.get_match_generation() + 99
-	var res: bool = _engine.try_purchase_from_merchant(
-		coords, &"house", stale_gen, _engine.get_turn_id(), _engine.get_reserve_revision(1), -1, 1
-	)
-	assert_false(res, "Stale generation command must be rejected")
+	# Enter replacement view
+	purchase_btn = _merchant_modal.get_node("%Offers").get_child(0).get_child(0).get_child(-1)
+	purchase_btn.emit_signal(&"pressed")
+	await _settle()
+	assert_true(_merchant_modal.is_in_replacement_view())
+
+	# Mutate revision while in replacement view
+	_engine._players[1].reserve_revision += 1
+
+	var slot_btn: Button = _merchant_modal.get_node("%ReplacementSlots").get_child(0)
+	slot_btn.button_pressed = true
+	slot_btn.emit_signal(&"pressed")
+	await _settle()
+
+	_merchant_modal.get_node("%ConfirmReplacement").emit_signal(&"pressed")
+	await _settle()
+
+	assert_true(_merchant_modal.visible, "Modal must remain open")
+	assert_true(_merchant_modal.is_in_replacement_view(), "Must remain in replacement view on rejection")
+	assert_true(_merchant_modal.get_node("%ReplacementFeedback").visible, "Replacement feedback must be shown")
+	assert_eq(_engine.get_player(1).gold, 10, "Treasury must not be modified on stale replacement")
+	assert_eq(merchant.purchase_allowance, 1, "Allowance must not be consumed")
+	assert_eq(_engine.get_player(1).reserve.size(), 6)
+	_merchant_modal.close()
+	await _settle()
+
+	# Clear reserve for subsequent checks
+	_engine._players[1].reserve.clear()
+	_engine._players[1].reserve_revision += 1
+
+	# --- Scenario C: Outdated turn ID captured ---
+	_board.tile_inspected.emit(coords)
+	await _settle()
+	_construction.get_node("%SelectedTileInfo").get_node("%ConsultOffersButton").emit_signal(&"pressed")
+	await _settle()
+	_merchant_modal._turn_id += 99
+
+	purchase_btn = _merchant_modal.get_node("%Offers").get_child(0).get_child(0).get_child(-1)
+	purchase_btn.emit_signal(&"pressed")
+	await _settle()
+
+	assert_true(_merchant_modal.visible)
+	assert_true(_merchant_modal.get_node("%Feedback").visible)
 	assert_eq(_engine.get_player(1).gold, 10)
 	assert_eq(merchant.purchase_allowance, 1)
+	_merchant_modal.close()
+	await _settle()
 
+	# --- Scenario D: Outdated match generation captured ---
+	_board.tile_inspected.emit(coords)
+	await _settle()
+	_construction.get_node("%SelectedTileInfo").get_node("%ConsultOffersButton").emit_signal(&"pressed")
+	await _settle()
+	_merchant_modal._match_generation += 99
+
+	purchase_btn = _merchant_modal.get_node("%Offers").get_child(0).get_child(0).get_child(-1)
+	purchase_btn.emit_signal(&"pressed")
+	await _settle()
+
+	assert_true(_merchant_modal.visible)
+	assert_true(_merchant_modal.get_node("%Feedback").visible)
+	assert_eq(_engine.get_player(1).gold, 10)
+	assert_eq(merchant.purchase_allowance, 1)
+	_merchant_modal.close()
+	await _settle()
+
+	# --- Scenario E: Inactive player ID captured ---
+	_board.tile_inspected.emit(coords)
+	await _settle()
+	_construction.get_node("%SelectedTileInfo").get_node("%ConsultOffersButton").emit_signal(&"pressed")
+	await _settle()
+	_merchant_modal._player_id = 2 # Inactive player
+
+	purchase_btn = _merchant_modal.get_node("%Offers").get_child(0).get_child(0).get_child(-1)
+	purchase_btn.emit_signal(&"pressed")
+	await _settle()
+
+	assert_true(_merchant_modal.visible)
+	assert_true(_merchant_modal.get_node("%Feedback").visible)
+	assert_eq(_engine.get_player(1).gold, 10)
+	assert_eq(merchant.purchase_allowance, 1)
 	_merchant_modal.close()
 
 
@@ -492,26 +599,83 @@ func test_13_stale_revision_turn_and_generation_rejection() -> void:
 func test_14_modal_input_isolation_and_double_click_protection() -> void:
 	await _skip_draw()
 	var coords := Vector2i(1, 4)
-	_setup_connected_merchant(1, coords, Vector2i(1, 5), &"general_market", 1)
+	var merchant := _setup_connected_merchant(1, coords, Vector2i(1, 5), &"general_market", 1)
+	merchant.merchant_offers = [&"house"]
+	_engine._players[1].gold = 10
 	await _settle()
 
+	# Open modal
 	_board.tile_inspected.emit(coords)
 	await _settle()
 	_construction.get_node("%SelectedTileInfo").get_node("%ConsultOffersButton").emit_signal(&"pressed")
 	await _settle()
 	assert_true(_merchant_modal.visible)
 
-	# Viewport input must be blocked
-	assert_true(_screen._viewport.input_blocked)
+	# 1. Viewport input blocked: underlying board and turn controls cannot receive input
+	assert_true(_screen._viewport.input_blocked, "Board viewport input must be blocked")
 
-	# Escape key closes modal
+	var end_turn_btn: Button = _construction.get_node("%EndTurn")
+	var end_turn_pos: Vector2 = end_turn_btn.get_global_rect().get_center()
+	_click_at(end_turn_pos)
+	await _settle()
+	assert_eq(_engine.get_turn_id(), 1, "End turn button must not trigger through open modal")
+	assert_eq(_engine.get_active_player_id(), 1, "Active player must not change")
+
+	# Click on board
+	_click_at(Vector2(200, 200))
+	await _settle()
+	assert_false(_board.is_constructing(), "Board clicks must not trigger placement")
+
+	# 2. Rapid repeated click / double-click protection after a successful purchase
+	var purchase_btn: Button = _merchant_modal.get_node("%Offers").get_child(0).get_child(0).get_child(-1)
+	var purchase_point: Vector2 = purchase_btn.get_global_rect().get_center()
+
+	# Emit first click and a rapid double click
+	_click_at(purchase_point, false)
+	_click_at(purchase_point, true)
+	await _settle()
+
+	# Exactly 1 purchase must have occurred
+	assert_false(_merchant_modal.visible, "Modal must close on first successful purchase")
+	assert_eq(_engine.get_player(1).gold, 8, "Exactly one purchase (2g) deducted")
+	assert_eq(_engine.get_player(1).reserve.size(), 1, "Exactly one tile added to reserve")
+	assert_eq(merchant.purchase_allowance, 0, "Allowance must be exactly 0")
+
+	# 3. Escape key from replacement view returns to offers view without mutation
+	merchant.purchase_allowance = 1
+	_engine._players[1].reserve = [&"house", &"house", &"house", &"house", &"house", &"house"]
+	_screen._queue_refresh()
+	await _settle()
+
+	_board.tile_inspected.emit(coords)
+	await _settle()
+	_construction.get_node("%SelectedTileInfo").get_node("%ConsultOffersButton").emit_signal(&"pressed")
+	await _settle()
+
+	purchase_btn = _merchant_modal.get_node("%Offers").get_child(0).get_child(0).get_child(-1)
+	purchase_btn.emit_signal(&"pressed")
+	await _settle()
+	assert_true(_merchant_modal.is_in_replacement_view())
+
+	# Send ui_cancel (Escape)
 	var cancel_event := InputEventAction.new()
 	cancel_event.action = &"ui_cancel"
 	cancel_event.pressed = true
 	_screen._input(cancel_event)
 	await _settle()
 
-	assert_false(_merchant_modal.visible, "Escape must close merchant modal")
+	assert_false(_merchant_modal.is_in_replacement_view(), "Escape must return from replacement to offers")
+	assert_true(_merchant_modal.visible, "Modal must remain open")
+	assert_eq(_engine.get_player(1).gold, 8, "No gold deducted on cancel")
+	assert_eq(merchant.purchase_allowance, 1, "Allowance preserved on cancel")
+
+	# 4. Escape key from offers view closes modal without mutation
+	_screen._input(cancel_event)
+	await _settle()
+
+	assert_false(_merchant_modal.visible, "Escape from offers view must close modal")
+	assert_eq(_engine.get_player(1).gold, 8)
+	assert_eq(merchant.purchase_allowance, 1)
 
 
 func test_15_immediate_green_to_gray_indicator_transition_after_purchase() -> void:
@@ -548,6 +712,25 @@ func test_16_desaturation_and_recovery_after_road_connection() -> void:
 	assert_eq(_board.get_merchant_indicator_state(merchant_coords), BoardView.MerchantIndicatorState.DISCONNECTED)
 	assert_false(_engine.is_tile_condition_met(merchant_coords))
 
+	# Verify desaturated texture is used and cached
+	var desat_tex: Texture2D = _board._get_desaturated_texture(&"general_market", 0)
+	assert_not_null(desat_tex, "Desaturated texture must be created for disconnected merchant")
+	var desat_img: Image = desat_tex.get_image()
+	# Verify desaturated pixels are true grayscale (R == G == B)
+	var sample_pixel: Color = desat_img.get_pixel(64, 64)
+	assert_true(is_equal_approx(sample_pixel.r, sample_pixel.g), "Desaturated pixel R must equal G")
+	assert_true(is_equal_approx(sample_pixel.g, sample_pixel.b), "Desaturated pixel G must equal B")
+
+	# Verify base texture has color (saturation > 0.05)
+	var base_tex: Texture2D = _board._get_texture(&"general_market", 0)
+	assert_not_null(base_tex)
+	var base_pixel: Color = base_tex.get_image().get_pixel(64, 64)
+	assert_true(base_pixel.s > 0.05, "Base merchant texture must have color saturation")
+
+	# Verify player ownership color remains colored and independent
+	var p1_color: Color = _engine.get_player(1).color
+	assert_true(p1_color.s > 0.2, "Player ownership marker color must remain colored")
+
 	# Connect road to South at (1, 5) with orientation 1 (North-South)
 	var road_coords := Vector2i(1, 5)
 	var road := TileInstance.new(&"straight_road", 1, road_coords, 1)
@@ -555,6 +738,7 @@ func test_16_desaturation_and_recovery_after_road_connection() -> void:
 	_screen._queue_refresh()
 	await _settle()
 
+	# Renders in full color when connected
 	assert_true(_engine.is_tile_condition_met(merchant_coords))
 	assert_eq(_board.get_merchant_indicator_state(merchant_coords), BoardView.MerchantIndicatorState.READY)
 
@@ -591,19 +775,65 @@ func test_17_owner_turn_allowance_reset() -> void:
 func test_18_guild_production_and_hud_forecast_integration() -> void:
 	await _skip_draw()
 	var guild_coords := Vector2i(1, 4)
-	# Connected Merchants Guild produces +2 ordinary gold
-	_setup_connected_merchant(1, guild_coords, Vector2i(1, 5), &"merchants_guild", 1)
+	var road_coords := Vector2i(1, 5)
+	var target: int = _engine.get_victory_gold_threshold()
+
+	# Case A: Disconnected Merchants Guild
+	var guild := _setup_disconnected_merchant(1, guild_coords, &"merchants_guild", 1)
 	await _settle()
 
-	# P1 starting house (+1) + Guild (+2) = +3 gold forecast
-	var forecast: ProductionService.ProductionResult = _engine.forecast_turn_production(1)
-	assert_eq(forecast.credited_gold, 3)
+	# Disconnected Guild contributes 0 gold; only starting House (+1) contributes
+	var disc_forecast: ProductionService.ProductionResult = _engine.forecast_turn_production(1)
+	assert_eq(disc_forecast.credited_gold, 1)
+	var p1_balance: Label = _screen._hud.get_node("%PlayerOne").get_node("Content/Row/Balance")
+	assert_eq(p1_balance.text, tr(&"HUD_BALANCE_FORECAST").format({"current": 0, "target": target, "forecast": 1}))
+
+	# Case B: Connect road to Guild -> contributes +2 gold (Total = House 1 + Guild 2 = 3 gold)
+	var road := TileInstance.new(&"straight_road", 1, road_coords, 1)
+	_engine._board.place_tile(road)
+	_screen._queue_refresh()
+	await _settle()
+
+	var conn_forecast: ProductionService.ProductionResult = _engine.forecast_turn_production(1)
+	assert_eq(conn_forecast.credited_gold, 3)
+	assert_eq(p1_balance.text, tr(&"HUD_BALANCE_FORECAST").format({"current": 0, "target": target, "forecast": 3}))
 
 	# Verify sidebar inspection reflects active connection and +2 gold
 	_board.tile_inspected.emit(guild_coords)
 	await _settle()
 	var tile_info: TileInformation = _construction.get_node("%SelectedTileInfo")
 	assert_eq(tile_info.get_node("%Status").text, tr(&"INSPECTION_CONDITION_ACTIVE").format({"amount": 2}))
+
+	# Case C: Bank interest forecast interaction with merchant purchase
+	# Place Bank at (0, 4) with progress 2 (cycle 3, interest due this turn), give player 7 gold.
+	# Compounding ordinary yield (House 1 + Guild 2 = 3) makes running gold = 10 -> (10 * 5 + 50)/100 = 1 interest.
+	var bank := TileInstance.new(&"bank", 1, Vector2i(0, 4), 0)
+	bank.periodic_cycle_progress = 2
+	_engine._board.place_tile(bank)
+	_engine._players[1].gold = 7
+	_screen._queue_refresh()
+	await _settle()
+
+	var bank_forecast: ProductionService.ProductionResult = _engine.forecast_turn_production(1)
+	assert_eq(bank_forecast.credited_gold, 4)
+	assert_eq(p1_balance.text, tr(&"HUD_BALANCE_FORECAST").format({"current": 7, "target": target, "forecast": 4}))
+
+	# Purchase House (2g) from Guild -> treasury drops to 5g.
+	# Running gold with ordinary yield = 5 + 3 = 8 -> (8 * 5 + 50)/100 = 0 interest.
+	guild.merchant_offers = [&"house"]
+	guild.purchase_allowance = 1
+	_board.tile_inspected.emit(guild_coords)
+	await _settle()
+	tile_info.get_node("%ConsultOffersButton").emit_signal(&"pressed")
+	await _settle()
+
+	var purchase_btn: Button = _merchant_modal.get_node("%Offers").get_child(0).get_child(0).get_child(-1)
+	purchase_btn.emit_signal(&"pressed")
+	await _settle()
+
+	# Treasury dropped to 5g: Bank interest drops to 0. Total forecast drops from 4 to 3 gold!
+	assert_eq(_engine.get_player(1).gold, 5)
+	assert_eq(p1_balance.text, tr(&"HUD_BALANCE_FORECAST").format({"current": 5, "target": target, "forecast": 3}))
 
 
 func test_19_french_and_english_localization() -> void:

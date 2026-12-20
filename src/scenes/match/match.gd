@@ -20,6 +20,7 @@ var _economy_tween: Tween
 var _displayed_gold: int = 0
 var _animated_player_id: int = 0
 var _match_generation: int = -1
+var _displayed_generation: int = -1
 
 @onready var _viewport: BoardViewport = %BoardViewport
 @onready var _hud: MatchHud = %MatchHud
@@ -395,24 +396,20 @@ func _on_consult_offers_requested(coords: Vector2i) -> void:
 	_queue_refresh()
 
 
-func _on_merchant_purchase_requested(coords: Vector2i, def_id: StringName, replace_index: int) -> void:
-	if _displayed_turn_id != _match.get_turn_id() \
-			or _match.get_state() != MatchController.State.PLAYER_TURN \
-			or _match.get_turn_phase() != MatchController.TurnPhase.ACTIONS \
-			or not _merchant_modal.visible:
+func _on_merchant_purchase_requested(
+	coords: Vector2i,
+	def_id: StringName,
+	generation: int,
+	turn_id: int,
+	reserve_revision: int,
+	replace_index: int,
+	player_id: int
+) -> void:
+	if not _merchant_modal.visible:
 		return
-	var player_id: int = _match.get_active_player_id()
-	var player: PlayerState = _match.get_player(player_id)
-	if player == null:
-		_merchant_modal.show_rejection()
-		return
-
-	var generation: int = _match.get_match_generation()
-	var turn_id: int = _match.get_turn_id()
-	var revision: int = player.reserve_revision
 
 	var success: bool = _match.try_purchase_from_merchant(
-		coords, def_id, generation, turn_id, revision, replace_index, player_id
+		coords, def_id, generation, turn_id, reserve_revision, replace_index, player_id
 	)
 	if success:
 		_merchant_modal.close()
@@ -482,9 +479,12 @@ func _refresh() -> void:
 	if not is_inside_tree():
 		return
 	var turn_id: int = _match.get_turn_id()
+	var generation: int = _match.get_match_generation()
 	var turn_changed: bool = _displayed_turn_id != turn_id
-	if turn_changed:
+	var generation_changed: bool = _displayed_generation != generation
+	if turn_changed or generation_changed:
 		_displayed_turn_id = turn_id
+		_displayed_generation = generation
 		_construction.clear_feedback()
 		_construction.clear_selection()
 		_board.cancel_construction()
@@ -520,7 +520,8 @@ func _refresh() -> void:
 		_acquisition.hide()
 
 	if _merchant_modal.visible:
-		if turn_changed or _match.get_turn_phase() != MatchController.TurnPhase.ACTIONS or not playing:
+		if turn_changed or generation_changed or _merchant_modal.get_captured_generation() != generation \
+				or _match.get_turn_phase() != MatchController.TurnPhase.ACTIONS or not playing:
 			_merchant_modal.close()
 
 	var active_player: PlayerState = _match.get_player(active_id)
