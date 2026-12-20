@@ -2,7 +2,7 @@
 
 This document establishes the authoritative, measurable acceptance criteria for Iteration `I06` (`v0.6.0`). All criteria must be verified through automated tests, visual inspection, or playtesting before milestone completion.
 
-As of `I06-P03`, **18 of 25 criteria are verified locally**. The unified gate passed with 149 GDScript tests, 4,039 assertions, and 24 Python tests, including the existing D022 regression suites. The two dedicated tile textures and all three resource icons import successfully. The Product Owner's visual review, resource presentation, victory integration, and standalone v0.6.0 playtest remain pending.
+As of `I06-P04`, **22 of 25 criteria are verified locally**. The unified gate passed with 159 GDScript tests, 4,188 assertions, and 24 Python tests. The multi-resource HUD (6 trackers), independent victory thresholds, real-time forecasts, multi-resource tile information and affordability diagnostics, and resource-specific production/spending feedback are verified. The composable victory presentation (AC-INT-01), multi-path user-driven playthroughs (AC-INT-03), and Product Owner final approval (AC-PIPE-02) remain assigned to I06-P05 and I06-VAL01.
 
 ---
 
@@ -29,10 +29,10 @@ As of `I06-P03`, **18 of 25 criteria are verified locally**. The unified gate pa
 - [x] **AC-RES-05**: Production forecasts calculate expected gains for Gold, Military, and Faith using authoritative production rules without mutating any match, player, periodic counter, or RNG state.
 
 ## 4. Presentation and UI
-- [ ] **AC-UI-01**: The player HUD clearly displays three distinct, horizontal resource trackers per player with appropriate visual identities (Golden coin, Red swords, Purple faith symbol).
-- [ ] **AC-UI-02**: HUD forecasts perfectly replicate authoritative resolution outcomes for all three resources simultaneously, correctly scaling progress extensions without applying side-effect mutations.
-- [ ] **AC-UI-03**: Tile Information and merchant modal cards dynamically expose non-zero mixed-resource placement costs while hiding zero values, with red warning typography explicitly matching the insufficient resource.
-- [ ] **AC-UI-04**: Construction spending and end-of-turn production spawn correctly colored floating pops (e.g. Red `-3` for military, Purple `+2` for faith).
+- [x] **AC-UI-01**: The player HUD clearly displays three distinct, horizontal resource trackers per player with appropriate visual identities (Golden coin, Red swords, Purple faith symbol).
+- [x] **AC-UI-02**: HUD forecasts perfectly replicate authoritative resolution outcomes for all three resources simultaneously, correctly scaling progress extensions without applying side-effect mutations.
+- [x] **AC-UI-03**: Tile Information and merchant modal cards dynamically expose non-zero mixed-resource placement costs while hiding zero values, with red warning typography explicitly matching the insufficient resource.
+- [x] **AC-UI-04**: Construction spending and end-of-turn production spawn correctly colored floating pops (e.g. Red `-3` for military, Purple `+2` for faith).
 
 ## 5. Playability and Integration
 - [ ] **AC-INT-01**: A composable victory modal honors the explicit pillars satisfied (e.g., visually distinguishing an Economic + Military win from a pure Faith win) with appropriate localized text.

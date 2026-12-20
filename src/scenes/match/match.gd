@@ -18,6 +18,8 @@ var _last_left_press_in_modal: bool = false
 var quit_handler: Callable = Callable()
 var _economy_tween: Tween
 var _displayed_gold: int = 0
+var _displayed_military: int = 0
+var _displayed_faith: int = 0
 var _animated_player_id: int = 0
 var _match_generation: int = -1
 var _displayed_generation: int = -1
@@ -124,11 +126,16 @@ func _update_slot_selection_and_restrictions(slot_index: int) -> void:
 		_board.cancel_construction()
 		return
 
-	# Priority 1: Insufficient Gold (D108, PO regression fix)
-	if player.gold < def.placement_cost:
-		var missing: int = def.placement_cost - player.gold
+	# Priority 1: Insufficient Construction Resources (D108, D140)
+	var missing_gold: int = maxi(0, def.placement_cost_gold - player.gold)
+	var missing_mil: int = maxi(0, def.placement_cost_military - player.military)
+	var missing_faith: int = maxi(0, def.placement_cost_faith - player.faith)
+	if missing_gold > 0 or missing_mil > 0 or missing_faith > 0:
 		_board.cancel_construction()
-		_construction.set_restriction(ConstructionPanel.PlacementRestriction.INSUFFICIENT_GOLD, missing)
+		if missing_mil == 0 and missing_faith == 0:
+			_construction.set_restriction(ConstructionPanel.PlacementRestriction.INSUFFICIENT_GOLD, missing_gold)
+		else:
+			_construction.set_restriction(ConstructionPanel.PlacementRestriction.INSUFFICIENT_RESOURCES, missing_gold, missing_mil, missing_faith)
 		return
 
 	# Priority 2: Placement Allowance Exhausted (D108)
@@ -190,10 +197,12 @@ func _on_end_turn_requested() -> void:
 	if result == null:
 		return
 
-	# Any spending pop remains anchored to its tile as the counter settles at starting_gold.
+	# Settle displayed resources at starting balances
 	_cancel_economy_animation()
 	_animated_player_id = _match.get_active_player_id()
 	_displayed_gold = result.starting_gold
+	_displayed_military = result.starting_military
+	_displayed_faith = result.starting_faith
 	_board.cancel_construction()
 	if _construction.get_selected_slot() >= 0:
 		_construction.clear_selection()
@@ -201,50 +210,104 @@ func _on_end_turn_requested() -> void:
 
 	var count: int = result.gain_records.size()
 	if count == 0 or economy_animation_scale <= 0.0:
-		_finish_resolution(generation, turn_id, result.resulting_gold)
+		_finish_resolution(generation, turn_id, result.resulting_gold, result.resulting_military, result.resulting_faith)
 		return
 
 	var pop_duration: float = POP_DURATION * economy_animation_scale
 	var interval: float = minf(PRODUCTION_INTERVAL, (MAX_RESOLUTION_DURATION - POP_DURATION)
 		/ maxi(1, count - 1)) * economy_animation_scale
 	_economy_tween = create_tween()
-	var running_gold: int = result.starting_gold
+
+	var running_balances: Dictionary = {
+		ResourceType.Type.GOLD: result.starting_gold,
+		ResourceType.Type.MILITARY: result.starting_military,
+		ResourceType.Type.FAITH: result.starting_faith,
+	}
+
+	var cell_pop_counts: Dictionary = {}
+
 	for index: int in range(count):
 		var record: Dictionary = result.gain_records[index]
-		var gain: int = record.gain
+		var gain: int = record.get("amount", record.get("gain", 0))
 		var cell: Vector2i = record.coords
+		var res_type: ResourceType.Type = record.get("resource_type", ResourceType.Type.GOLD)
+
+		var pop_idx: int = cell_pop_counts.get(cell, 0)
+		cell_pop_counts[cell] = pop_idx + 1
+		var pop_offset := Vector2(0, -pop_idx * 16.0)
+
+		var from_val: int = running_balances[res_type]
+		var to_val: int = from_val + gain
+		running_balances[res_type] = to_val
+
 		if index == 0:
-			_board.show_resource_pop(cell, gain, pop_duration, theme)
+			_board.show_resource_pop(cell, gain, pop_duration, theme, res_type, pop_offset)
 		else:
-			_economy_tween.tween_callback(_board.show_resource_pop.bind(cell, gain, pop_duration, theme))
-		_economy_tween.tween_method(_set_displayed_gold, running_gold, running_gold + gain, interval)
-		running_gold += gain
+			_economy_tween.tween_callback(_board.show_resource_pop.bind(cell, gain, pop_duration, theme, res_type, pop_offset))
+
+		_economy_tween.tween_method(_set_displayed_resource.bind(res_type), from_val, to_val, interval)
+
 	_economy_tween.tween_interval(pop_duration - interval)
-	_economy_tween.finished.connect(_finish_resolution.bind(generation, turn_id, result.resulting_gold))
+	_economy_tween.finished.connect(_finish_resolution.bind(
+		generation, turn_id, result.resulting_gold, result.resulting_military, result.resulting_faith
+	))
 
 
-func _finish_resolution(generation: int, turn_id: int, resulting_gold: int) -> void:
+func _finish_resolution(generation: int, turn_id: int, resulting_gold: int, res_mil: int = -1, res_faith: int = -1) -> void:
 	if not is_inside_tree() or generation != _match.get_match_generation() \
 			or turn_id != _match.get_turn_id() or not _is_resolving():
 		return
-	_set_displayed_gold(resulting_gold)
+	_displayed_gold = resulting_gold
+	if res_mil >= 0:
+		_displayed_military = res_mil
+	if res_faith >= 0:
+		_displayed_faith = res_faith
+	_hud.set_displayed_resources(_animated_player_id, _displayed_gold, _displayed_military, _displayed_faith)
 	_board.clear_resource_pops()
 	_economy_tween = null
 	_animated_player_id = 0
 	_match.complete_turn_resolution(turn_id)
 
 
-func _on_construction_paid(cell: Vector2i, player_id: int, before: int, after: int) -> void:
+func _on_construction_paid(cell: Vector2i, player_id: int, before: int, after: int, deductions: Dictionary = {}) -> void:
 	if economy_animation_scale <= 0.0:
 		return
-	var from: int = _displayed_gold if _animated_player_id == player_id else before
+	if deductions.is_empty():
+		deductions[ResourceType.Type.GOLD] = before - after
+
 	_cancel_economy_animation()
 	_animated_player_id = player_id
-	_displayed_gold = from
-	_board.show_resource_pop(cell, after - before, POP_DURATION * economy_animation_scale, theme)
-	_economy_tween = create_tween()
-	_economy_tween.tween_method(_set_displayed_gold, from, after, SPENDING_COUNT_DURATION * economy_animation_scale)
-	_economy_tween.finished.connect(_cancel_economy_animation)
+
+	var player: PlayerState = _match.get_player(player_id)
+	if player == null:
+		return
+
+	_economy_tween = create_tween().set_parallel()
+	var offset_idx: int = 0
+
+	for res_type: ResourceType.Type in deductions:
+		var spent_amount: int = deductions[res_type]
+		if spent_amount <= 0:
+			continue
+
+		var pop_offset := Vector2(0, -offset_idx * 16.0)
+		offset_idx += 1
+		_board.show_resource_pop(cell, -spent_amount, POP_DURATION * economy_animation_scale, theme, res_type, pop_offset)
+
+		var final_val: int = player.get_resource(res_type)
+		var start_val: int = final_val + spent_amount
+
+		match res_type:
+			ResourceType.Type.GOLD:
+				_displayed_gold = start_val
+			ResourceType.Type.MILITARY:
+				_displayed_military = start_val
+			ResourceType.Type.FAITH:
+				_displayed_faith = start_val
+
+		_economy_tween.tween_method(_set_displayed_resource.bind(res_type), start_val, final_val, SPENDING_COUNT_DURATION * economy_animation_scale)
+
+	_economy_tween.chain().tween_callback(_cancel_economy_animation)
 
 
 func _on_merchant_purchase_completed(player_id: int, coords: Vector2i, _def_id: StringName, price: int) -> void:
@@ -259,15 +322,25 @@ func _on_merchant_purchase_completed(player_id: int, coords: Vector2i, _def_id: 
 	_cancel_economy_animation()
 	_animated_player_id = player_id
 	_displayed_gold = from
-	_board.show_resource_pop(coords, -price, POP_DURATION * economy_animation_scale, theme)
+	_board.show_resource_pop(coords, -price, POP_DURATION * economy_animation_scale, theme, ResourceType.Type.GOLD)
 	_economy_tween = create_tween()
 	_economy_tween.tween_method(_set_displayed_gold, from, after, SPENDING_COUNT_DURATION * economy_animation_scale)
 	_economy_tween.finished.connect(_cancel_economy_animation)
 
 
+func _set_displayed_resource(amount: int, res_type: ResourceType.Type) -> void:
+	match res_type:
+		ResourceType.Type.GOLD:
+			_displayed_gold = amount
+		ResourceType.Type.MILITARY:
+			_displayed_military = amount
+		ResourceType.Type.FAITH:
+			_displayed_faith = amount
+	_hud.set_displayed_resource(_animated_player_id, res_type, amount)
+
+
 func _set_displayed_gold(gold: int) -> void:
-	_displayed_gold = gold
-	_hud.set_displayed_gold(_animated_player_id, gold)
+	_set_displayed_resource(gold, ResourceType.Type.GOLD)
 
 
 func _cancel_economy_animation() -> void:
@@ -516,14 +589,33 @@ func _refresh() -> void:
 	var active_id: int = _match.get_active_player_id()
 	var resolving: bool = _is_resolving()
 
-	var active_forecast: int = 0
+	var active_forecast_gold: int = 0
+	var active_forecast_mil: int = 0
+	var active_forecast_faith: int = 0
 	if playing and not resolving:
 		var forecast_res: ProductionService.ProductionResult = _match.forecast_turn_production(active_id)
 		if forecast_res != null:
-			active_forecast = forecast_res.credited_gold
-	_hud.show_match(_match.get_round_number(), active_id,
-		_match.get_victory_gold_threshold(), player_one, player_two, playing, active_forecast,
-		_animated_player_id, _displayed_gold)
+			active_forecast_gold = forecast_res.credited_gold
+			active_forecast_mil = forecast_res.credited_military
+			active_forecast_faith = forecast_res.credited_faith
+
+	_hud.show_match(
+		_match.get_round_number(),
+		active_id,
+		_match.get_victory_threshold_gold(),
+		player_one,
+		player_two,
+		playing,
+		active_forecast_gold,
+		_animated_player_id,
+		_displayed_gold,
+		_match.get_victory_threshold_military(),
+		_match.get_victory_threshold_faith(),
+		active_forecast_mil,
+		active_forecast_faith,
+		_displayed_military if _animated_player_id > 0 else -1,
+		_displayed_faith if _animated_player_id > 0 else -1
+	)
 
 	var acquiring: bool = _is_acquiring()
 	var modal_open: bool = acquiring or _merchant_modal.visible
@@ -554,15 +646,30 @@ func _refresh() -> void:
 				reserve_defs.append(def)
 
 	var can_act: bool = playing and _match.get_turn_phase() == MatchController.TurnPhase.ACTIONS
-	_construction.update_reserve(reserve_defs, _match.get_reserve_capacity(), allowance, can_act, acquiring,
-		active_player.gold if active_player != null else 0, resolving)
+	_construction.update_reserve(
+		reserve_defs,
+		_match.get_reserve_capacity(),
+		allowance,
+		can_act,
+		acquiring,
+		active_player.gold if active_player != null else 0,
+		resolving,
+		active_player.military if active_player != null else 0,
+		active_player.faith if active_player != null else 0
+	)
 
 	var selected_slot: int = _construction.get_selected_slot()
 	if playing and can_act and selected_slot >= 0 and active_player != null and selected_slot < active_player.reserve.size():
 		var def: TileDefinition = _match.get_tile_definition(active_player.reserve[selected_slot])
 		if def != null:
-			if active_player.gold < def.placement_cost:
-				_construction.set_restriction(ConstructionPanel.PlacementRestriction.INSUFFICIENT_GOLD, def.placement_cost - active_player.gold)
+			var m_gold: int = maxi(0, def.placement_cost_gold - active_player.gold)
+			var m_mil: int = maxi(0, def.placement_cost_military - active_player.military)
+			var m_faith: int = maxi(0, def.placement_cost_faith - active_player.faith)
+			if m_gold > 0 or m_mil > 0 or m_faith > 0:
+				if m_mil == 0 and m_faith == 0:
+					_construction.set_restriction(ConstructionPanel.PlacementRestriction.INSUFFICIENT_GOLD, m_gold)
+				else:
+					_construction.set_restriction(ConstructionPanel.PlacementRestriction.INSUFFICIENT_RESOURCES, m_gold, m_mil, m_faith)
 			elif active_player.placement_allowance <= 0:
 				_construction.set_restriction(ConstructionPanel.PlacementRestriction.ALLOWANCE_EXHAUSTED)
 			elif not _board.has_eligible_cells():

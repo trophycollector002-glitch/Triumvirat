@@ -337,6 +337,158 @@ func test_single_resource_military_and_faith_construction() -> void:
 	assert_eq(p1.gold, 0)
 
 
+func test_single_resource_faith_only_construction() -> void:
+	var engine := MatchController.new()
+	assert_true(engine.initialize_match(MatchConfig.new()))
+
+	# Synthetic faith-only cost: 4 faith
+	var faith_def := _create_synthetic_tile_def(&"faith_only", 0, 0, 4)
+	engine._catalog._register_definition(faith_def)
+
+	var p1: PlayerState = engine._players[1]
+	p1.gold = 100
+	p1.military = 100
+	p1.faith = 3
+	p1.reserve = [&"faith_only"]
+	var turn := engine.get_turn_id()
+	assert_true(engine.resolve_draw_skip(1, turn))
+	var rev := engine.get_reserve_revision(1)
+
+	# Missing 1 faith: rejected, balances untouched
+	assert_false(engine.try_place_from_reserve(1, turn, Vector2i(1, 5), 0, rev, &"faith_only"))
+	assert_eq(p1.faith, 3)
+	assert_eq(p1.gold, 100)
+	assert_eq(p1.military, 100)
+
+	# Sufficient faith: success, only faith deducted
+	p1.faith = 4
+	assert_true(engine.try_place_from_reserve(1, turn, Vector2i(1, 5), 0, rev, &"faith_only"))
+	assert_eq(p1.faith, 0)
+	assert_eq(p1.gold, 100)
+	assert_eq(p1.military, 100)
+
+
+func test_all_three_two_resource_cost_combinations() -> void:
+	var engine := MatchController.new()
+	assert_true(engine.initialize_match(MatchConfig.new()))
+	var turn := engine.get_turn_id()
+	assert_true(engine.resolve_draw_skip(1, turn))
+	var p1: PlayerState = engine._players[1]
+
+	# 1. Gold + Military (3 gold, 2 military)
+	var gm_def := _create_synthetic_tile_def(&"cost_gm", 3, 2, 0)
+	engine._catalog._register_definition(gm_def)
+	p1.reserve = [&"cost_gm"]
+	var rev := engine.get_reserve_revision(1)
+
+	p1.gold = 3
+	p1.military = 1 # Missing military
+	p1.faith = 50
+	assert_false(engine.try_place_from_reserve(1, turn, Vector2i(1, 5), 0, rev, &"cost_gm"))
+	assert_eq(p1.gold, 3, "No partial gold deduction")
+	assert_eq(p1.military, 1)
+
+	p1.military = 2 # Exact
+	assert_true(engine.try_place_from_reserve(1, turn, Vector2i(1, 5), 0, rev, &"cost_gm"))
+	assert_eq(p1.gold, 0)
+	assert_eq(p1.military, 0)
+	assert_eq(p1.faith, 50, "Faith untouched")
+
+	# 2. Gold + Faith (4 gold, 2 faith)
+	p1.placement_allowance = 1
+	var gf_def := _create_synthetic_tile_def(&"cost_gf", 4, 0, 2)
+	engine._catalog._register_definition(gf_def)
+	p1.reserve = [&"cost_gf"]
+	rev = engine.get_reserve_revision(1)
+
+	p1.gold = 2 # Missing gold
+	p1.faith = 2
+	assert_false(engine.try_place_from_reserve(1, turn, Vector2i(1, 4), 0, rev, &"cost_gf"))
+	assert_eq(p1.faith, 2, "No partial faith deduction")
+
+	p1.gold = 4 # Exact
+	assert_true(engine.try_place_from_reserve(1, turn, Vector2i(1, 4), 0, rev, &"cost_gf"))
+	assert_eq(p1.gold, 0)
+	assert_eq(p1.faith, 0)
+
+	# 3. Military + Faith (3 military, 3 faith)
+	p1.placement_allowance = 1
+	var mf_def := _create_synthetic_tile_def(&"cost_mf", 0, 3, 3)
+	engine._catalog._register_definition(mf_def)
+	p1.reserve = [&"cost_mf"]
+	rev = engine.get_reserve_revision(1)
+
+	p1.military = 3
+	p1.faith = 2 # Missing faith
+	assert_false(engine.try_place_from_reserve(1, turn, Vector2i(1, 6), 0, rev, &"cost_mf"))
+	assert_eq(p1.military, 3, "No partial military deduction")
+
+	p1.faith = 3 # Exact
+	assert_true(engine.try_place_from_reserve(1, turn, Vector2i(1, 6), 0, rev, &"cost_mf"))
+	assert_eq(p1.military, 0)
+	assert_eq(p1.faith, 0)
+
+
+func test_preservation_of_all_state_invariants_on_rejected_transactions() -> void:
+	var engine := MatchController.new()
+	assert_true(engine.initialize_match(MatchConfig.new()))
+	var turn := engine.get_turn_id()
+	assert_true(engine.resolve_draw_skip(1, turn))
+
+	var p1: PlayerState = engine._players[1]
+	p1.gold = 10
+	p1.military = 5
+	p1.faith = 5
+	p1.reserve = [&"barracks"] # Costs 3 gold
+	var rev_before := engine.get_reserve_revision(1)
+	var allowance_before := p1.placement_allowance
+	var seq_before := engine._next_placement_sequence
+	var rng_before := engine._rng.state if engine._rng != null else 0
+	var occupied_cells_before: int = engine._board.get_player_tiles(1).size()
+
+	# Stale revision attempt
+	assert_false(engine.try_place_from_reserve(1, turn, Vector2i(1, 5), 0, rev_before + 1, &"barracks"))
+	# Invalid out-of-bounds attempt
+	assert_false(engine.try_place_from_reserve(1, turn, Vector2i(999, 999), 0, rev_before, &"barracks"))
+	# Non-adjacent attempt
+	assert_false(engine.try_place_from_reserve(1, turn, Vector2i(5, 5), 0, rev_before, &"barracks"))
+
+	# Assert complete invariance across all dimensions
+	assert_eq(p1.gold, 10, "Gold invariant")
+	assert_eq(p1.military, 5, "Military invariant")
+	assert_eq(p1.faith, 5, "Faith invariant")
+	assert_eq(engine.get_reserve_revision(1), rev_before, "Reserve revision invariant")
+	assert_eq(p1.placement_allowance, allowance_before, "Placement allowance invariant")
+	assert_eq(p1.reserve, [&"barracks"], "Reserve contents invariant")
+	assert_eq(engine._next_placement_sequence, seq_before, "Placement sequence invariant")
+	assert_eq(engine._board.get_player_tiles(1).size(), occupied_cells_before, "Board occupancy invariant")
+	if engine._rng != null:
+		assert_eq(engine._rng.state, rng_before, "RNG state invariant")
+
+
+func test_forecast_purity_with_periodic_bank_cycle() -> void:
+	var engine := MatchController.new()
+	assert_true(engine.initialize_match(MatchConfig.new()))
+	var turn := engine.get_turn_id()
+	assert_true(engine.resolve_draw_skip(1, turn))
+
+	var p1: PlayerState = engine._players[1]
+	p1.gold = 20
+
+	# Place Bank at (1, 5)
+	var bank_tile := TileInstance.new(&"bank", 1, Vector2i(1, 5))
+	bank_tile.placement_sequence = 2
+	bank_tile.periodic_cycle_progress = 1
+	engine._board.place_tile(bank_tile)
+
+	# Execute repeated forecasts
+	for i: int in range(5):
+		var fc := engine.forecast_turn_production(1)
+		assert_not_null(fc)
+		assert_eq(bank_tile.periodic_cycle_progress, 1, "Forecast must not advance Bank cycle progress")
+		assert_eq(p1.gold, 20, "Forecast must not mutate treasury")
+
+
 # -----------------------------------------------------------------------------
 # 13.4 Multi-Resource Production & Resolution Ordering
 # -----------------------------------------------------------------------------

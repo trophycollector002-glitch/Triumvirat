@@ -21,7 +21,7 @@
 - **Deliverables**: Fully localized, real-time updated tri-pillar interface components and visual feedback logic.
 - **Mandatory transition correction**: Route non-gold production events to their own resource animations and counters. Verify that Barracks production appears as military and Church production appears as faith, including a resolution where all three resources are produced.
 - **P02 test follow-up**: Compare forecasts and real resolution across all three resources together, including changes after construction, merchant purchases and connectivity, due bank interest, and repeated forecast calls that leave RNG and periodic counters unchanged.
-- **Status**: Planned.
+- **Status**: Implemented (in review).
 
 ### I06-P05: Victory Presentation and Playable Integration
 - **Scope**: Connect domain victory states (all 7 combinations) to a personalized `VictoryModal`. Ensure smooth transition sequences from End-of-Turn resolution. Provide a complete playable match executable verifying all 11 definitions.

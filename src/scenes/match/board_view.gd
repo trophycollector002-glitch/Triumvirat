@@ -3,7 +3,7 @@ extends Node2D
 
 signal construction_selection_changed
 signal placement_result(cell: Vector2i, accepted: bool)
-signal construction_paid(cell: Vector2i, player_id: int, before: int, after: int)
+signal construction_paid(cell: Vector2i, player_id: int, before: int, after: int, deductions: Dictionary)
 signal board_reset(player_one_house_center: Vector2)
 signal tile_inspected(coords: Vector2i)
 signal inspection_cleared
@@ -84,7 +84,7 @@ func can_select_reserve_slot(slot_index: int) -> bool:
 		return false
 	var def_id: StringName = player.reserve[slot_index]
 	var def: TileDefinition = _match.get_tile_definition(def_id)
-	if def == null or player.gold < def.placement_cost:
+	if def == null or player.gold < def.placement_cost_gold or player.military < def.placement_cost_military or player.faith < def.placement_cost_faith:
 		return false
 	return _get_texture(def_id) != null
 
@@ -245,27 +245,45 @@ func confirm_placement(viewport_position: Vector2) -> bool:
 	var target_rev: int = _selected_reserve_revision
 	var target_id: StringName = _selected_id
 	var player_id: int = _selected_player_id
-	var previous_gold: int = _match.get_player(player_id).gold
+	var prev_player: PlayerState = _match.get_player(player_id)
+	var previous_gold: int = prev_player.gold if prev_player != null else 0
 	var accepted: bool = _match.try_place_from_reserve(
 		player_id, _selected_turn_id, cell, target_slot, target_rev, target_id, _selected_orientation)
 	if accepted:
-		var remaining_gold: int = _match.get_player(player_id).gold
-		if remaining_gold < previous_gold:
-			construction_paid.emit(cell, player_id, previous_gold, remaining_gold)
+		var post_player: PlayerState = _match.get_player(player_id)
+		var remaining_gold: int = post_player.gold if post_player != null else 0
+		var deductions: Dictionary = {}
+		if prev_player != null and post_player != null:
+			if post_player.gold < prev_player.gold:
+				deductions[ResourceType.Type.GOLD] = prev_player.gold - post_player.gold
+			if post_player.military < prev_player.military:
+				deductions[ResourceType.Type.MILITARY] = prev_player.military - post_player.military
+			if post_player.faith < prev_player.faith:
+				deductions[ResourceType.Type.FAITH] = prev_player.faith - post_player.faith
+
+		if not deductions.is_empty():
+			construction_paid.emit(cell, player_id, previous_gold, remaining_gold, deductions)
 		cancel_construction()
 	placement_result.emit(cell, accepted)
 	return accepted
 
 
-func show_resource_pop(cell: Vector2i, amount: int, duration: float, game_theme: Theme) -> void:
+func show_resource_pop(
+	cell: Vector2i,
+	amount: int,
+	duration: float,
+	game_theme: Theme,
+	res_type: ResourceType.Type = ResourceType.Type.GOLD,
+	offset: Vector2 = Vector2.ZERO
+) -> void:
 	if amount == 0 or duration <= 0.0 or not is_within_bounds(cell):
 		return
 	var pop := ResourcePop.new()
 	add_child(pop)
-	var anchor := Vector2(cell * CELL_SIZE) + Vector2(CELL_SIZE * 0.5, 24.0)
+	var anchor := Vector2(cell * CELL_SIZE) + Vector2(CELL_SIZE * 0.5, 24.0) + offset
 	# Keep top-row amounts visible inside the viewport when the camera is at its upper bound.
 	anchor.y = maxf(anchor.y, 56.0)
-	pop.play(cell, anchor, amount, duration, game_theme)
+	pop.play(cell, anchor, amount, duration, game_theme, res_type)
 
 
 func clear_resource_pops() -> void:

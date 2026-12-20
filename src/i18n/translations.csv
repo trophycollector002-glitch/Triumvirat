@@ -48,15 +48,28 @@ TILE_CHURCH_NAME,Église,Church
 TILE_CHURCH_DESC,Produit 2 foi par tour.,Produces 2 faith per turn.
 TEST_FIXTURE_DESC,Effet spécial : produit de l’or supplémentaire si adjacent à une route.,Special effect: produces additional gold if adjacent to a road.
 PROD_GOLD_PER_TURN,Production : +{amount} or / tour,Production: +{amount} gold / turn
+PROD_MILITARY_PER_TURN,Production : +{amount} puissance militaire / tour,Production: +{amount} military power / turn
+PROD_FAITH_PER_TURN,Production : +{amount} foi / tour,Production: +{amount} faith / turn
+PROD_MULTI,Production : {entries},Production: {entries}
 PROD_ROAD_CONNECTED,Production : +{amount} or / tour (si raccordée),Production: +{amount} gold / turn (if connected)
 PROD_PERIODIC_INTEREST,Production : {rate} % d'intérêts tous les {turns} tours,Production: {rate}% interest every {turns} turns
 PROD_NONE,Aucune production,No production
 ACQUISITION_COST_FREE,Construction : gratuite,Construction: Free
 COST_FREE,Construction : gratuite,Construction: Free
 COST_AMOUNT,Construction : {cost} or,Construction: {cost} gold
+COST_MULTI,Construction : {costs},Construction: {costs}
+MERCHANT_CONSTRUCTION_COST_MULTI,Coût de construction : {costs},Construction cost: {costs}
 ROTATE_COUNTERCLOCKWISE,Rotation antihoraire (Maj+R),Rotate counterclockwise (Shift+R)
 ROTATE_CLOCKWISE,Rotation horaire (R),Rotate clockwise (R)
 RESTRICTION_INSUFFICIENT_GOLD,Or insuffisant pour construire (il vous manque {missing} or).,Insufficient gold to construct (need {missing} more gold).
+RESTRICTION_INSUFFICIENT_RESOURCES,Ressources insuffisantes pour construire ({details}).,Insufficient resources to construct ({details}).
+RESTRICTION_MISSING_GOLD,il vous manque {missing} or,need {missing} more gold
+RESTRICTION_MISSING_MILITARY,il vous manque {missing} puissance militaire,need {missing} more military power
+RESTRICTION_MISSING_FAITH,il vous manque {missing} foi,need {missing} more faith
+RES_GOLD,Or,Gold
+RES_MILITARY,Puissance militaire,Military power
+RES_FAITH,Foi,Faith
+RES_UNKNOWN,Inconnu,Unknown
 RESTRICTION_ALLOWANCE_EXHAUSTED,Quota de placement épuisé.,Placement allowance exhausted.
 RESTRICTION_NO_COMPATIBLE_CELL,Aucune case compatible dans cette orientation. Faites pivoter la tuile.,No compatible cell in this orientation. Rotate the tile.
 RESTRICTION_NO_COMPATIBLE_CELL_FIXED,Aucune case compatible pour cette tuile.,No compatible cell for this tile.

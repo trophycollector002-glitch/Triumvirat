@@ -224,16 +224,32 @@ func _add_offer_card(index: int, def: TileDefinition, placeable: bool) -> void:
 	production.add_theme_font_size_override(&"font_size", 15)
 	production.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if def.requires_road_connection:
-		production.text = tr(&"PROD_ROAD_CONNECTED").format({"amount": def.base_gold_production})
-	elif def.base_gold_production > 0:
-		production.text = tr(&"PROD_GOLD_PER_TURN").format({"amount": def.base_gold_production})
+		production.text = tr(&"PROD_ROAD_CONNECTED").format({"amount": def.production_gold})
 	elif def.is_periodic:
 		production.text = tr(&"PROD_PERIODIC_INTEREST").format({
 			"rate": def.periodic_interest_rate_percent,
 			"turns": def.periodic_cycle_turns
 		})
+	elif def.production_gold > 0 and def.production_military == 0 and def.production_faith == 0:
+		production.text = tr(&"PROD_GOLD_PER_TURN").format({"amount": def.production_gold})
+	elif def.production_military > 0 and def.production_gold == 0 and def.production_faith == 0:
+		production.text = tr(&"PROD_MILITARY_PER_TURN").format({"amount": def.production_military})
+	elif def.production_faith > 0 and def.production_gold == 0 and def.production_military == 0:
+		production.text = tr(&"PROD_FAITH_PER_TURN").format({"amount": def.production_faith})
 	else:
-		production.text = tr(&"PROD_NONE")
+		var prod_parts: Array[String] = []
+		var is_fr: bool = TranslationServer.get_locale().begins_with("fr")
+		if def.production_gold > 0:
+			prod_parts.append("+%d or" % def.production_gold if is_fr else "+%d gold" % def.production_gold)
+		if def.production_military > 0:
+			prod_parts.append("+%d puissance militaire" % def.production_military if is_fr else "+%d military power" % def.production_military)
+		if def.production_faith > 0:
+			prod_parts.append("+%d foi" % def.production_faith if is_fr else "+%d faith" % def.production_faith)
+
+		if prod_parts.is_empty():
+			production.text = tr(&"PROD_NONE")
+		else:
+			production.text = tr(&"PROD_MULTI").format({"entries": ", ".join(prod_parts)})
 	column.add_child(production)
 
 	# 5. Geometric Compatibility
@@ -253,10 +269,26 @@ func _add_offer_card(index: int, def: TileDefinition, placeable: bool) -> void:
 	construction_cost.theme_type_variation = &"LabelMuted"
 	construction_cost.add_theme_font_size_override(&"font_size", 15)
 	construction_cost.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	if def.placement_cost == 0:
+	var cost_gold: int = def.placement_cost_gold
+	var cost_mil: int = def.placement_cost_military
+	var cost_faith: int = def.placement_cost_faith
+
+	if cost_gold == 0 and cost_mil == 0 and cost_faith == 0:
 		construction_cost.text = tr(&"MERCHANT_FREE_CONSTRUCTION")
 	else:
-		construction_cost.text = tr(&"MERCHANT_CONSTRUCTION_COST").format({"cost": def.placement_cost})
+		var is_fr: bool = TranslationServer.get_locale().begins_with("fr")
+		var parts: Array[String] = []
+		if cost_gold > 0:
+			parts.append("%d or" % cost_gold if is_fr else "%d gold" % cost_gold)
+		if cost_mil > 0:
+			parts.append("%d puissance militaire" % cost_mil if is_fr else "%d military power" % cost_mil)
+		if cost_faith > 0:
+			parts.append("%d foi" % cost_faith if is_fr else "%d faith" % cost_faith)
+
+		if cost_mil == 0 and cost_faith == 0:
+			construction_cost.text = tr(&"MERCHANT_CONSTRUCTION_COST").format({"cost": cost_gold})
+		else:
+			construction_cost.text = tr(&"MERCHANT_CONSTRUCTION_COST_MULTI").format({"costs": ", ".join(parts)})
 	column.add_child(construction_cost)
 
 	# Purchase Cost (purchase_price)

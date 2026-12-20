@@ -14,6 +14,7 @@ enum PlacementRestriction {
 	INSUFFICIENT_GOLD = 1,
 	ALLOWANCE_EXHAUSTED = 2,
 	NO_COMPATIBLE_CELL = 3,
+	INSUFFICIENT_RESOURCES = 4,
 }
 
 var _reserve_definitions: Array[TileDefinition] = []
@@ -23,6 +24,8 @@ var _orientation: int = 0
 var _can_rotate: bool = false
 var _allowance: int = 1
 var _player_gold: int = 0
+var _player_military: int = 0
+var _player_faith: int = 0
 var _is_active_turn: bool = false
 var _is_acquiring: bool = false
 var _is_resolving: bool = false
@@ -31,6 +34,8 @@ var _slot_buttons: Array[Button] = []
 # D108 Placement restriction state
 var _restriction: PlacementRestriction = PlacementRestriction.NONE
 var _missing_gold: int = 0
+var _missing_military: int = 0
+var _missing_faith: int = 0
 
 # Board inspection state (D091, D092)
 var _inspected_tile: TileInstance = null
@@ -99,7 +104,8 @@ func _ready() -> void:
 
 
 func update_reserve(definitions: Array[TileDefinition], capacity: int, allowance: int,
-		can_act: bool, is_acquiring: bool = false, player_gold: int = 0, is_resolving: bool = false) -> void:
+		can_act: bool, is_acquiring: bool = false, player_gold: int = 0, is_resolving: bool = false,
+		player_military: int = 0, player_faith: int = 0) -> void:
 	_reserve_definitions = definitions
 	_capacity = capacity
 	_allowance = allowance
@@ -107,11 +113,15 @@ func update_reserve(definitions: Array[TileDefinition], capacity: int, allowance
 	_is_acquiring = is_acquiring
 	_is_resolving = is_resolving
 	_player_gold = player_gold
+	_player_military = player_military
+	_player_faith = player_faith
 
 	if _selected_slot >= definitions.size():
 		_selected_slot = -1
 		_restriction = PlacementRestriction.NONE
 		_missing_gold = 0
+		_missing_military = 0
+		_missing_faith = 0
 
 	_rebuild_grid_if_needed()
 	_update_display()
@@ -151,6 +161,8 @@ func show_inspected_tile(
 	_selected_slot = -1
 	_restriction = PlacementRestriction.NONE
 	_missing_gold = 0
+	_missing_military = 0
+	_missing_faith = 0
 	_feedback.text = ""
 	_update_display()
 
@@ -165,9 +177,11 @@ func is_inspecting_board() -> bool:
 	return _inspected_tile != null
 
 
-func set_restriction(restriction: PlacementRestriction, missing_gold: int = 0) -> void:
+func set_restriction(restriction: PlacementRestriction, missing_gold: int = 0, missing_military: int = 0, missing_faith: int = 0) -> void:
 	_restriction = restriction
 	_missing_gold = missing_gold
+	_missing_military = missing_military
+	_missing_faith = missing_faith
 	_update_display()
 
 
@@ -177,6 +191,8 @@ func clear_selection() -> void:
 	_can_rotate = false
 	_restriction = PlacementRestriction.NONE
 	_missing_gold = 0
+	_missing_military = 0
+	_missing_faith = 0
 	_inspected_tile = null
 	_inspected_def = null
 	_update_display()
@@ -187,7 +203,7 @@ func show_construction_orientation(orientation: int, can_rotate: bool) -> void:
 	_can_rotate = can_rotate
 	var definition := get_selected_definition()
 	if definition != null:
-		_selected_tile_info.show_tile(definition, _orientation, _can_rotate, _player_gold)
+		_selected_tile_info.show_tile(definition, _orientation, _can_rotate, _player_gold, _player_military, _player_faith)
 
 
 func get_selected_slot() -> int:
@@ -324,12 +340,23 @@ func _update_display() -> void:
 		var def: TileDefinition = _reserve_definitions[_selected_slot]
 		_empty_selection.hide()
 		_selected_tile_info.show()
-		_selected_tile_info.show_tile(def, _orientation, _can_rotate and _is_active_turn, _player_gold)
+		_selected_tile_info.show_tile(def, _orientation, _can_rotate and _is_active_turn, _player_gold, _player_military, _player_faith)
 
-		# Prioritized placement restriction feedback (D108)
+		# Prioritized placement restriction feedback (D108, D140)
 		match _restriction:
 			PlacementRestriction.INSUFFICIENT_GOLD:
 				_feedback.text = tr(&"RESTRICTION_INSUFFICIENT_GOLD").format({"missing": _missing_gold})
+				_feedback.modulate = Color("#ffb59c")
+				_help.text = ""
+			PlacementRestriction.INSUFFICIENT_RESOURCES:
+				var details: Array[String] = []
+				if _missing_gold > 0:
+					details.append(tr(&"RESTRICTION_MISSING_GOLD").format({"missing": _missing_gold}))
+				if _missing_military > 0:
+					details.append(tr(&"RESTRICTION_MISSING_MILITARY").format({"missing": _missing_military}))
+				if _missing_faith > 0:
+					details.append(tr(&"RESTRICTION_MISSING_FAITH").format({"missing": _missing_faith}))
+				_feedback.text = tr(&"RESTRICTION_INSUFFICIENT_RESOURCES").format({"details": ", ".join(details)})
 				_feedback.modulate = Color("#ffb59c")
 				_help.text = ""
 			PlacementRestriction.ALLOWANCE_EXHAUSTED:

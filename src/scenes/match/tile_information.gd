@@ -8,6 +8,8 @@ var _definition: TileDefinition
 var _orientation: int = 0
 var _can_rotate: bool = false
 var _player_gold: int = -1
+var _player_military: int = -1
+var _player_faith: int = -1
 
 # Inspection state
 var _is_inspection: bool = false
@@ -43,12 +45,21 @@ func _on_consult_offers_pressed() -> void:
 		consult_offers_requested.emit(_inspected_tile.grid_coords)
 
 
-func show_tile(definition: TileDefinition, orientation: int = 0, can_rotate: bool = false, player_gold: int = -1) -> void:
+func show_tile(
+	definition: TileDefinition,
+	orientation: int = 0,
+	can_rotate: bool = false,
+	player_gold: int = -1,
+	player_military: int = -1,
+	player_faith: int = -1
+) -> void:
 	_is_inspection = false
 	_definition = definition
 	_orientation = orientation
 	_can_rotate = can_rotate
 	_player_gold = player_gold
+	_player_military = player_military
+	_player_faith = player_faith
 	_inspected_tile = null
 	_is_owned = false
 	_can_act = false
@@ -78,6 +89,8 @@ func show_inspected_tile(
 	_orientation = tile.orientation
 	_can_rotate = false
 	_player_gold = -1
+	_player_military = -1
+	_player_faith = -1
 	_condition_met = condition_met
 	_owner_name = owner_name
 	_owner_color = owner_color
@@ -116,18 +129,34 @@ func _update_text() -> void:
 		_description.text = ""
 		_description.hide()
 
-	# Production information derived from metadata (D078, D089)
+	# Production information derived from metadata (D078, D089, D133, D140)
 	if _definition.requires_road_connection:
-		_production.text = tr(&"PROD_ROAD_CONNECTED").format({"amount": _definition.base_gold_production})
-	elif _definition.base_gold_production > 0:
-		_production.text = tr(&"PROD_GOLD_PER_TURN").format({"amount": _definition.base_gold_production})
+		_production.text = tr(&"PROD_ROAD_CONNECTED").format({"amount": _definition.production_gold})
 	elif _definition.is_periodic:
 		_production.text = tr(&"PROD_PERIODIC_INTEREST").format({
 			"rate": _definition.periodic_interest_rate_percent,
 			"turns": _definition.periodic_cycle_turns
 		})
+	elif _definition.production_gold > 0 and _definition.production_military == 0 and _definition.production_faith == 0:
+		_production.text = tr(&"PROD_GOLD_PER_TURN").format({"amount": _definition.production_gold})
+	elif _definition.production_military > 0 and _definition.production_gold == 0 and _definition.production_faith == 0:
+		_production.text = tr(&"PROD_MILITARY_PER_TURN").format({"amount": _definition.production_military})
+	elif _definition.production_faith > 0 and _definition.production_gold == 0 and _definition.production_military == 0:
+		_production.text = tr(&"PROD_FAITH_PER_TURN").format({"amount": _definition.production_faith})
 	else:
-		_production.text = tr(&"PROD_NONE")
+		var prod_parts: Array[String] = []
+		var is_fr: bool = TranslationServer.get_locale().begins_with("fr")
+		if _definition.production_gold > 0:
+			prod_parts.append("+%d or" % _definition.production_gold if is_fr else "+%d gold" % _definition.production_gold)
+		if _definition.production_military > 0:
+			prod_parts.append("+%d puissance militaire" % _definition.production_military if is_fr else "+%d military power" % _definition.production_military)
+		if _definition.production_faith > 0:
+			prod_parts.append("+%d foi" % _definition.production_faith if is_fr else "+%d faith" % _definition.production_faith)
+
+		if prod_parts.is_empty():
+			_production.text = tr(&"PROD_NONE")
+		else:
+			_production.text = tr(&"PROD_MULTI").format({"entries": ", ".join(prod_parts)})
 
 	if _is_inspection:
 		_update_inspection_text()
@@ -212,12 +241,37 @@ func _update_construction_cost_text() -> void:
 	_merchant_action.hide()
 	_cost.show()
 
-	if _definition.placement_cost == 0:
+	var cost_gold: int = _definition.placement_cost_gold
+	var cost_mil: int = _definition.placement_cost_military
+	var cost_faith: int = _definition.placement_cost_faith
+
+	if cost_gold == 0 and cost_mil == 0 and cost_faith == 0:
 		_cost.text = tr(&"COST_FREE")
 		_cost.modulate = Color("#d9cbaa")
 	else:
-		_cost.text = tr(&"COST_AMOUNT").format({"cost": _definition.placement_cost})
-		if _player_gold >= 0 and _player_gold < _definition.placement_cost:
-			_cost.modulate = Color("#ff847e") # Red text if unaffordable (D087, D098)
+		var is_fr: bool = TranslationServer.get_locale().begins_with("fr")
+		var parts: Array[String] = []
+		if cost_gold > 0:
+			parts.append("%d or" % cost_gold if is_fr else "%d gold" % cost_gold)
+		if cost_mil > 0:
+			parts.append("%d puissance militaire" % cost_mil if is_fr else "%d military power" % cost_mil)
+		if cost_faith > 0:
+			parts.append("%d foi" % cost_faith if is_fr else "%d faith" % cost_faith)
+
+		if cost_mil == 0 and cost_faith == 0:
+			_cost.text = tr(&"COST_AMOUNT").format({"cost": cost_gold})
 		else:
+			_cost.text = tr(&"COST_MULTI").format({"costs": ", ".join(parts)})
+
+		var affordable: bool = true
+		if _player_gold >= 0 and _player_gold < cost_gold:
+			affordable = false
+		if _player_military >= 0 and _player_military < cost_mil:
+			affordable = false
+		if _player_faith >= 0 and _player_faith < cost_faith:
+			affordable = false
+
+		if affordable:
 			_cost.modulate = Color("#d9cbaa")
+		else:
+			_cost.modulate = Color("#ff847e") # Red text if unaffordable (D087, D098)
