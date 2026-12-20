@@ -494,7 +494,7 @@ func test_road_textures_load_and_match_cardinal_contacts() -> void:
 	for offset: int in range(48, 80):
 		road_span.append(offset)
 
-	for id: StringName in [&"straight_road", &"road_curve", &"road_end", &"trading_post", &"bank", &"general_market", &"materials_merchant", &"merchants_guild"]:
+	for id: StringName in [&"straight_road", &"road_curve", &"road_end", &"trading_post", &"bank", &"general_market", &"materials_merchant", &"merchants_guild", &"barracks", &"church"]:
 		var definition: TileDefinition = catalog.get_definition(id)
 		assert_eq(definition.texture_path, "res://assets/tiles/%s.png" % id)
 		var texture := load(definition.texture_path) as Texture2D
@@ -523,3 +523,15 @@ func test_road_textures_load_and_match_cardinal_contacts() -> void:
 			assert_eq(changed_pixels, road_span if has_road else [], label)
 			if has_road:
 				assert_true(common_material, "Straight Road seam material for %s" % label)
+
+
+func test_resource_icon_textures_load_with_transparency() -> void:
+	for id: String in ["gold", "military", "faith"]:
+		var texture := load("res://assets/icons/resources/%s.png" % id) as Texture2D
+		assert_not_null(texture, id)
+		if texture == null:
+			continue
+		var image := texture.get_image()
+		assert_eq(image.get_size(), Vector2i(32, 32), id)
+		assert_eq(image.get_pixel(0, 0).a, 0.0, id)
+		assert_true(image.get_pixel(16, 16).a > 0.0, id)

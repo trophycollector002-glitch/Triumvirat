@@ -2,7 +2,7 @@
 
 This document establishes the authoritative, measurable acceptance criteria for Iteration `I06` (`v0.6.0`). All criteria must be verified through automated tests, visual inspection, or playtesting before milestone completion.
 
-As of `I06-P02`, **16 of 25 criteria are verified** (multi-resource domain engine, catalog expansion, atomic mixed construction, deterministic production, forecasts, and all seven victory combinations verified by 148 GDScript tests, 4,011 assertions, and 19 Python tests; artwork, UI, and standalone playtest pending P03-P05/VAL01).
+As of `I06-P03`, **18 of 25 criteria are verified locally**. The unified gate passed with 149 GDScript tests, 4,039 assertions, and 24 Python tests, including the existing D022 regression suites. The two dedicated tile textures and all three resource icons import successfully. The Product Owner's visual review, resource presentation, victory integration, and standalone v0.6.0 playtest remain pending.
 
 ---
 
@@ -36,9 +36,9 @@ As of `I06-P02`, **16 of 25 criteria are verified** (multi-resource domain engin
 
 ## 5. Playability and Integration
 - [ ] **AC-INT-01**: A composable victory modal honors the explicit pillars satisfied (e.g., visually distinguishing an Economic + Military win from a pure Faith win) with appropriate localized text.
-- [ ] **AC-INT-02**: Existing D022 regression suites for modal isolation, stale commands, placement highlights, rotation, and reserve replacements pass fully.
+- [x] **AC-INT-02**: Existing D022 regression suites for modal isolation, stale commands, placement highlights, rotation, and reserve replacements pass fully.
 - [ ] **AC-INT-03**: Complete user-driven integration tests reach victory using separate Economic, Military, and Religious playlines, with separate explicit coverage ensuring all 11 definitions are verified across the test suite without requiring every individual match to use all 11 definitions.
 
 ## 6. Pipeline and Sign-Off
-- [ ] **AC-PIPE-01**: Unified validation (`tools/validation/validate.ps1 -RequireAll`) passes successfully with 0 exit code.
+- [x] **AC-PIPE-01**: Unified validation (`tools/validation/validate.ps1 -RequireAll`) passes successfully with 0 exit code.
 - [ ] **AC-PIPE-02**: Product Owner formal visual review, automated test count verification, and hands-on standalone executable approval for v0.6.0.

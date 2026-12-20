@@ -7,12 +7,12 @@ This document provides a concise operational status of the **Triumvirat** projec
 ## 1. Project Snapshot
 
 - **Current Iteration**: `I06 — Tri-Pillar Victory Paths`
-- **Project State**: Active implementation of I06 (`I06-P02` implemented, in review).
+- **Project State**: Active implementation of I06 (`I06-P03` implemented, artwork awaiting Product Owner review).
 - **Current Version**: `0.5.0` (Released stable baseline; `v0.6.0` is the target of I06; archived stable references in `build/windows/v0.3.0-stable/`, `build/windows/v0.4.0-stable/`, and `build/windows/v0.5.0-stable/`)
 - **Playable Build**: **Available** at `build/windows/Triumvirat.exe` (v0.5.0 release build, SHA-256 `C5786F6D98F18A39B4132681DA82D5AF4F96DA679944033114565BBC493DD466` with verified `build/windows/build-info.json` and passing standalone smoke test; stable v0.4.0 archived in `build/windows/v0.4.0-stable/` with SHA-256 `38C1C3B4CCADD5774AD9293EDE0543EE704191623622890D49EAD04B7AA79ED6`).
-- **Last Implemented Task**: `[I06-P02] Multi-resource Domain Engine`
-- **Current Review Status**: `I06-P01` specifications reviewed and approved. `I06-P02` multi-resource domain engine implemented and verified: `ResourceType` enum introduced, `PlayerState` and `MatchConfig` extended with gold/military/faith balances and configurable independent thresholds, `TileDefinition` extended with typed placement costs and production yields with transitional forwarding accessors, production catalog expanded to 11 definitions (`barracks` and `church`), atomic multi-resource construction and affordability diagnostics implemented, multi-resource production and forecasts implemented with deterministic within-tile ordering, all seven victory path combinations supported and evaluated at end of turn (148 GDScript tests, 4,011 assertions, 19 Python tests passing 100%; 16/25 acceptance criteria verified).
-- **Next Planned Task**: `I06-P03 — Production Artwork (Barracks, Church, Resource Icons)`.
+- **Last Implemented Task**: `[I06-P03] Production Artwork Integration`
+- **Current Review Status**: Dedicated Barracks and Church textures and the three resource icons are integrated. The complete local gate passed (149 GDScript tests, 4,039 assertions, 24 Python tests). 18/25 acceptance criteria are verified locally, including AC-INT-02 and AC-PIPE-01. Product Owner artwork review remains pending.
+- **Next Planned Task**: `I06-P04 — Resource Presentation and Feedback` after artwork review. Correct the transitional non-gold production animation, which currently displays as gold.
 - **Trading Post Connectivity**: Verified in the eleven-definition production catalog. The regression earns the construction cost, draws and places the Trading Post, then draws and places a 90° Straight Road to its south. Owner resolution adds a +3 ordinary record after an earlier disconnected resolution with zero from the post.
 
 ---
@@ -197,11 +197,14 @@ This document provides a concise operational status of the **Triumvirat** projec
 - **Multi-Resource Domain Engine (I06-P02, Implemented)**:
   Implemented core multi-resource domain architecture: introduced `ResourceType` typed enum (`GOLD`, `MILITARY`, `FAITH`); extended `PlayerState` and `MatchConfig` with independent non-negative balances and configurable thresholds; extended `TileDefinition` with multi-resource construction costs and ordinary production fields along with transitional forwarding accessors; expanded production catalog to 11 definitions with `barracks` and `church`; integrated both into standard draft and General Market catalogs; implemented atomic multi-resource construction and affordability diagnostics; extended `ProductionService` for multi-resource yields with deterministic within-tile ordering (Gold -> Military -> Faith) and gold-only bank interest; evaluated all seven victory path combinations at end of turn; verified 16/25 acceptance criteria with comprehensive test suite (`tests/test_multi_resource_engine.gd`, 148 GDScript tests, 4,011 assertions, 19 Python tests passing 100%).
 
+- **Production Artwork Integration (I06-P03, Implemented)**:
+  The Barracks and Church now load dedicated 128 × 128 opaque RGBA textures through the existing catalog. Both textures match the canonical Grass pixels on all four borders. The three 32 × 32 transparent resource icons import with the existing nearest filtering and are available for P04. The Product Owner's source PNGs and all existing production textures were preserved byte-for-byte. See the [artwork pipeline](docs/art/asset-pipeline.md#i06-building-and-resource-artwork) and local previews in `build/previews/i06-p03/`. The permanent and archived v0.5.0 binaries retain the recorded SHA-256 under the temporary D022 exception while non-gold production feedback still displays as gold.
+
 | Task ID | Description | Status |
 | :--- | :--- | :--- |
 | `I06-P01` | Tri-pillar victory paths specifications | **Reviewed and approved** |
 | `I06-P02` | Multi-resource domain engine | **Implemented** (in review) |
-| `I06-P03` | Production artwork (Barracks, Church, Icons) | Planned |
+| `I06-P03` | Production artwork (Barracks, Church, Icons) | **Implemented** (visual review pending) |
 | `I06-P04` | Resource presentation and feedback | Planned |
 | `I06-P05` | Victory presentation and playable integration | Planned |
 | `I06-VAL01` | Iteration validation | Planned |

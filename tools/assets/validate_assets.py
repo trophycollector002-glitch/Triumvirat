@@ -18,6 +18,12 @@ except ImportError:
     sys.exit(2)
 
 
+PROFILES = {
+    "tile": {"size": 128, "opacity": "opaque"},
+    "resource-icon": {"size": 32, "opacity": "transparent_background"},
+}
+
+
 class AssetValidationResult:
     def __init__(self, file_path: str):
         self.file_path: str = file_path
@@ -50,6 +56,7 @@ def validate_image_file(
     require_square: bool = False,
     require_alpha: bool = False,
     strict_rgba: bool = False,
+    opacity: Optional[str] = None,
 ) -> AssetValidationResult:
     result = AssetValidationResult(file_path)
 
@@ -123,6 +130,10 @@ def validate_image_file(
                         result.details["alpha_range"] = list(extrema)
                         if extrema == (0, 0):
                             result.add_error("Image is completely transparent (all alpha values are 0).")
+                        if opacity == "opaque" and extrema != (255, 255):
+                            result.add_error("Tile must be fully opaque (all alpha values must be 255).")
+                        if opacity == "transparent_background" and extrema[0] != 0:
+                            result.add_error("Resource icon must have fully transparent background pixels.")
                 except Exception as e:
                     result.add_warning(f"Could not inspect alpha extrema: {e}")
 
@@ -141,6 +152,7 @@ def validate_path(
     strict_rgba: bool = False,
     allow_empty: bool = True,
     recursive: bool = True,
+    opacity: Optional[str] = None,
 ) -> Tuple[List[AssetValidationResult], Dict[str, Any]]:
     results: List[AssetValidationResult] = []
     summary: Dict[str, Any] = {
@@ -167,6 +179,7 @@ def validate_path(
             require_square=require_square,
             require_alpha=require_alpha,
             strict_rgba=strict_rgba,
+            opacity=opacity,
         )
         results.append(res)
         summary["total_files"] = 1
@@ -208,6 +221,7 @@ def validate_path(
             require_square=require_square,
             require_alpha=require_alpha,
             strict_rgba=strict_rgba,
+            opacity=opacity,
         )
         results.append(res)
         if res.valid:
@@ -223,9 +237,9 @@ def main() -> int:
     parser.add_argument("path", help="Path to an image file or asset directory to validate")
     parser.add_argument(
         "--profile",
-        choices=["tile", "ui", "any"],
+        choices=[*PROFILES, "ui", "any"],
         default="any",
-        help="Validation profile (tile: 128x128 square RGBA)",
+        help="Validation profile (tile: opaque 128x128 RGBA; resource-icon: transparent 32x32 RGBA)",
     )
     parser.add_argument("--width", type=int, default=None, help="Expected image width in pixels")
     parser.add_argument("--height", type=int, default=None, help="Expected image height in pixels")
@@ -246,12 +260,13 @@ def main() -> int:
     square = args.square
     require_alpha = args.require_alpha
     strict_rgba = False
+    profile = PROFILES.get(args.profile)
 
-    if args.profile == "tile":
+    if profile:
         if width is None:
-            width = 128
+            width = profile["size"]
         if height is None:
-            height = 128
+            height = profile["size"]
         square = True
         require_alpha = True
         strict_rgba = True
@@ -265,6 +280,7 @@ def main() -> int:
         strict_rgba=strict_rgba,
         allow_empty=not args.fail_on_empty,
         recursive=not args.no_recursive,
+        opacity=profile["opacity"] if profile else None,
     )
 
     if args.json:

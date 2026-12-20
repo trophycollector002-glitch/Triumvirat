@@ -12,6 +12,8 @@ extends Control
 @onready var general_market_tex: Texture2D = preload("res://assets/tiles/general_market.png")
 @onready var materials_merchant_tex: Texture2D = preload("res://assets/tiles/materials_merchant.png")
 @onready var merchants_guild_tex: Texture2D = preload("res://assets/tiles/merchants_guild.png")
+@onready var barracks_tex: Texture2D = preload("res://assets/tiles/barracks.png")
+@onready var church_tex: Texture2D = preload("res://assets/tiles/church.png")
 @onready var grid_container: GridContainer = $CenterContainer/HBoxContainer/BoardPanel/Margin/VBox/GridContainer
 
 
@@ -30,7 +32,7 @@ func _populate_test_grid() -> void:
 
 	var rows: Array[Array] = [
 		[house_tex, curve_tex, straight_tex, end_tex, house_tex],
-		[ground_tex, null, ground_tex, ground_tex, ground_tex],
+		[ground_tex, null, ground_tex, barracks_tex, church_tex],
 		[house_tex, bank_tex, bank_tex, trading_post_tex, ground_tex],
 		[general_market_tex, materials_merchant_tex, merchants_guild_tex, null, ground_tex],
 	]

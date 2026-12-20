@@ -16,7 +16,7 @@ from PIL import Image
 # Import validator functions directly
 import sys
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "tools", "assets")))
-from validate_assets import validate_image_file, validate_path
+from validate_assets import PROFILES, validate_image_file, validate_path
 from prepare_i04_road_rotations import prepare_rotations
 
 
@@ -139,6 +139,63 @@ class TestAssetValidator(unittest.TestCase):
         )
         self.assertFalse(result.valid)
         self.assertTrue(any("strict 32-bit 'RGBA'" in e for e in result.errors))
+
+
+class TestResourceIconValidation(unittest.TestCase):
+    def setUp(self) -> None:
+        work = tempfile.TemporaryDirectory()
+        self.addCleanup(work.cleanup)
+        self.path = Path(work.name) / "fixture.png"
+
+    def validate_fixture(self, image: Image.Image, profile_name: str):
+        image.save(self.path)
+        profile = PROFILES[profile_name]
+        results, _ = validate_path(
+            str(self.path), profile["size"], profile["size"],
+            require_alpha=True, strict_rgba=True, opacity=profile["opacity"],
+        )
+        return results[0]
+
+    def test_icon_rejects_incorrect_dimensions(self):
+        image = Image.new("RGBA", (32, 31))
+        image.putpixel((16, 16), (90, 60, 25, 255))
+        result = self.validate_fixture(image, "resource-icon")
+        self.assertFalse(result.valid)
+        self.assertTrue(any("Height mismatch" in error for error in result.errors))
+
+    def test_icon_rejects_missing_transparency(self):
+        for mode, color in (("RGB", (0, 0, 0)), ("RGBA", (0, 0, 0, 255))):
+            with self.subTest(mode=mode):
+                result = self.validate_fixture(Image.new(mode, (32, 32), color), "resource-icon")
+                self.assertFalse(result.valid)
+                self.assertTrue(any("Missing alpha" in error or "fully transparent background" in error
+                                    for error in result.errors))
+
+    def test_icon_rejects_invisible_or_uniformly_translucent_image(self):
+        for alpha in (0, 127):
+            with self.subTest(alpha=alpha):
+                result = self.validate_fixture(Image.new("RGBA", (32, 32), (0, 0, 0, alpha)), "resource-icon")
+                self.assertFalse(result.valid)
+
+    def test_tile_requires_rgba_and_rejects_partial_opacity(self):
+        tile = Image.new("RGBA", (128, 128), (30, 60, 25, 255))
+        self.assertTrue(self.validate_fixture(tile, "tile").valid)
+        self.assertFalse(self.validate_fixture(tile.convert("RGB"), "tile").valid)
+        tile.putpixel((64, 64), (30, 60, 25, 254))
+        result = self.validate_fixture(tile, "tile")
+        self.assertFalse(result.valid)
+        self.assertTrue(any("fully opaque" in error for error in result.errors))
+
+    def test_production_icons_have_centered_silhouettes_with_padding(self):
+        icon_dir = Path(__file__).resolve().parents[1] / "assets/icons/resources"
+        for name in ("gold", "military", "faith"):
+            with self.subTest(icon=name), Image.open(icon_dir / f"{name}.png") as image:
+                self.assertTrue(self.validate_fixture(image, "resource-icon").valid)
+                left, top, right, bottom = image.getchannel("A").getbbox()
+                padding = (left, top, 32 - right, 32 - bottom)
+                self.assertEqual(min(padding), 2)
+                self.assertLessEqual(abs(padding[0] - padding[2]), 1)
+                self.assertLessEqual(abs(padding[1] - padding[3]), 1)
 
 
 class TestProductionTileAssets(unittest.TestCase):

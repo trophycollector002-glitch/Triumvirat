@@ -7,7 +7,7 @@
     2. Headless project import
     3. Headless GDScript test suite (tests/test_runner.gd)
     4. Python asset validator unit tests (tests/test_validate_assets.py)
-    5. Production asset directory validation (assets/tiles)
+    5. Production asset directory validation (tiles and resource icons)
     6. Main scene startup smoke test (30 frames)
     7. Repository hygiene and whitespace checks (git diff --check, build script tracking)
 .PARAMETER GodotPath
@@ -165,25 +165,25 @@ if (-not $SkipAssetTests -and -not $Fast) {
 # -------------------------------------------------------------
 Write-Host "[Step 5/7] Checking Production Asset Directories..." -ForegroundColor Yellow
 $validatorScript = Join-Path $RepoRoot "tools\assets\validate_assets.py"
-$tilesDir = Join-Path $RepoRoot "assets\tiles"
-$assetDirRes = Run-ProcessWithTimeout -Command $resolvedPython -Arguments "`"$validatorScript`" `"$tilesDir`" --profile tile" -TimeoutSeconds 30
-
-if (-not $assetDirRes.Success) {
-    $stepResults["Asset Directory Check"] = "FAILED"
-    $overallFailed = $true
-    Write-Host "  -> Asset directory validation failed." -ForegroundColor Red
-    if ($assetDirRes.Output) { Write-Host $assetDirRes.Output -ForegroundColor DarkGray }
-    if ($assetDirRes.StdErr) { Write-Host $assetDirRes.StdErr -ForegroundColor Red }
-    Write-Host ""
-} else {
-    $stepResults["Asset Directory Check"] = "PASSED"
-    if ($assetDirRes.Output -match "contains no PNG asset files") {
-        Write-Host "  -> Asset directory is empty (clean initial state, no production assets claimed)." -ForegroundColor Green
-    } else {
-        Write-Host "  -> Asset directory check completed cleanly." -ForegroundColor Green
-    }
-    Write-Host ""
+$stepResults["Asset Directory Check"] = "PASSED"
+$assetDirectories = [ordered]@{
+    "tile" = "assets\tiles"
+    "resource-icon" = "assets\icons\resources"
 }
+foreach ($profile in $assetDirectories.Keys) {
+    $directory = Join-Path $RepoRoot $assetDirectories[$profile]
+    $assetDirRes = Run-ProcessWithTimeout -Command $resolvedPython -Arguments "`"$validatorScript`" `"$directory`" --profile $profile --fail-on-empty" -TimeoutSeconds 30
+    if (-not $assetDirRes.Success) {
+        $stepResults["Asset Directory Check"] = "FAILED"
+        $overallFailed = $true
+        Write-Host "  -> Asset directory validation failed ($profile)." -ForegroundColor Red
+        if ($assetDirRes.Output) { Write-Host $assetDirRes.Output -ForegroundColor DarkGray }
+        if ($assetDirRes.StdErr) { Write-Host $assetDirRes.StdErr -ForegroundColor Red }
+    } else {
+        Write-Host "  -> Asset directory check passed ($profile)." -ForegroundColor Green
+    }
+}
+Write-Host ""
 
 # -------------------------------------------------------------
 # 6. Main Scene Startup Smoke Test
