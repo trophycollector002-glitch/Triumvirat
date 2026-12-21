@@ -213,44 +213,117 @@ func _on_end_turn_requested() -> void:
 		_finish_resolution(generation, turn_id, result.resulting_gold, result.resulting_military, result.resulting_faith)
 		return
 
-	var pop_duration: float = POP_DURATION * economy_animation_scale
-	var interval: float = minf(PRODUCTION_INTERVAL, (MAX_RESOLUTION_DURATION - POP_DURATION)
-		/ maxi(1, count - 1)) * economy_animation_scale
-	_economy_tween = create_tween()
+	var ordinary_records: Array[Dictionary] = []
+	var bank_records: Array[Dictionary] = []
+	for rec: Dictionary in result.gain_records:
+		if rec.get("is_interest", false):
+			bank_records.append(rec)
+		else:
+			ordinary_records.append(rec)
 
-	var running_balances: Dictionary = {
-		ResourceType.Type.GOLD: result.starting_gold,
-		ResourceType.Type.MILITARY: result.starting_military,
-		ResourceType.Type.FAITH: result.starting_faith,
-	}
+	var n_ord: int = ordinary_records.size()
+	var n_bank: int = bank_records.size()
+	var pop_dur: float = POP_DURATION * economy_animation_scale
 
+	# Adaptive cascade scheduling (D143):
+	# Ordinary wave pops cascade with adaptive overlapping intervals; Bank interest presents as a second wave.
+	var max_wave_duration: float = 1.45 if count > 15 else (0.60 + float(count - 1) * 0.24)
+	max_wave_duration = minf(max_wave_duration, MAX_RESOLUTION_DURATION)
+	var interval: float = minf(PRODUCTION_INTERVAL, (max_wave_duration - POP_DURATION) / maxi(1, count - 1)) * economy_animation_scale
+
+	var ord_span: float = float(maxi(0, n_ord - 1)) * interval
+	var bank_wave_start: float = float(n_ord) * interval if n_ord > 0 else 0.0
+	var total_duration: float = (float(count - 1) * interval) + pop_dur
+
+	# Partition credited amounts
+	var ord_gold: int = 0
+	var ord_mil: int = 0
+	var ord_faith: int = 0
+	for rec: Dictionary in ordinary_records:
+		var amt: int = rec.get("amount", rec.get("gain", 0))
+		match rec.get("resource_type", ResourceType.Type.GOLD):
+			ResourceType.Type.GOLD:
+				ord_gold += amt
+			ResourceType.Type.MILITARY:
+				ord_mil += amt
+			ResourceType.Type.FAITH:
+				ord_faith += amt
+
+	var bank_gold: int = 0
+	for rec: Dictionary in bank_records:
+		bank_gold += rec.get("amount", rec.get("gain", 0))
+
+	_economy_tween = create_tween().set_parallel()
 	var cell_pop_counts: Dictionary = {}
 
-	for index: int in range(count):
-		var record: Dictionary = result.gain_records[index]
-		var gain: int = record.get("amount", record.get("gain", 0))
-		var cell: Vector2i = record.coords
-		var res_type: ResourceType.Type = record.get("resource_type", ResourceType.Type.GOLD)
-
+	# Schedule ordinary pops
+	for i: int in range(n_ord):
+		var rec: Dictionary = ordinary_records[i]
+		var gain: int = rec.get("amount", rec.get("gain", 0))
+		var cell: Vector2i = rec.coords
+		var res_type: ResourceType.Type = rec.get("resource_type", ResourceType.Type.GOLD)
 		var pop_idx: int = cell_pop_counts.get(cell, 0)
 		cell_pop_counts[cell] = pop_idx + 1
 		var pop_offset := Vector2(0, -pop_idx * 16.0)
 
-		var from_val: int = running_balances[res_type]
-		var to_val: int = from_val + gain
-		running_balances[res_type] = to_val
-
-		if index == 0:
-			_board.show_resource_pop(cell, gain, pop_duration, theme, res_type, pop_offset)
+		var t_start: float = float(i) * interval
+		if t_start <= 0.001:
+			_board.show_resource_pop(cell, gain, pop_dur, theme, res_type, pop_offset)
 		else:
-			_economy_tween.tween_callback(_board.show_resource_pop.bind(cell, gain, pop_duration, theme, res_type, pop_offset))
+			_economy_tween.tween_callback(_board.show_resource_pop.bind(cell, gain, pop_dur, theme, res_type, pop_offset)).set_delay(t_start)
 
-		_economy_tween.tween_method(_set_displayed_resource.bind(res_type), from_val, to_val, interval)
+	# Schedule ordinary counter animations (single-writer per resource type, monotonic)
+	var ord_counter_dur: float = (ord_span + interval) if n_bank > 0 else maxf(0.01, ord_span + pop_dur * 0.5)
+	if ord_gold > 0:
+		_economy_tween.tween_method(
+			_set_displayed_resource.bind(ResourceType.Type.GOLD),
+			result.starting_gold,
+			result.starting_gold + ord_gold,
+			ord_counter_dur
+		)
+	if ord_mil > 0:
+		_economy_tween.tween_method(
+			_set_displayed_resource.bind(ResourceType.Type.MILITARY),
+			result.starting_military,
+			result.starting_military + ord_mil,
+			ord_counter_dur
+		)
+	if ord_faith > 0:
+		_economy_tween.tween_method(
+			_set_displayed_resource.bind(ResourceType.Type.FAITH),
+			result.starting_faith,
+			result.starting_faith + ord_faith,
+			ord_counter_dur
+		)
 
-	_economy_tween.tween_interval(pop_duration - interval)
-	_economy_tween.finished.connect(_finish_resolution.bind(
+	# Schedule bank pops and bank gold counter
+	if n_bank > 0:
+		for j: int in range(n_bank):
+			var rec: Dictionary = bank_records[j]
+			var gain: int = rec.get("amount", rec.get("gain", 0))
+			var cell: Vector2i = rec.coords
+			var res_type: ResourceType.Type = rec.get("resource_type", ResourceType.Type.GOLD)
+			var pop_idx: int = cell_pop_counts.get(cell, 0)
+			cell_pop_counts[cell] = pop_idx + 1
+			var pop_offset := Vector2(0, -pop_idx * 16.0)
+
+			var t_start: float = bank_wave_start + float(j) * interval
+			_economy_tween.tween_callback(_board.show_resource_pop.bind(cell, gain, pop_dur, theme, res_type, pop_offset)).set_delay(t_start)
+
+		if bank_gold > 0:
+			var bank_span: float = float(maxi(0, n_bank - 1)) * interval
+			var bank_counter_dur: float = maxf(0.01, bank_span + minf(0.30 * economy_animation_scale, pop_dur * 0.5))
+			_economy_tween.tween_method(
+				_set_displayed_resource.bind(ResourceType.Type.GOLD),
+				result.starting_gold + ord_gold,
+				result.resulting_gold,
+				bank_counter_dur
+			).set_delay(bank_wave_start)
+
+	# Finish resolution after total presentation completes
+	_economy_tween.tween_callback(_finish_resolution.bind(
 		generation, turn_id, result.resulting_gold, result.resulting_military, result.resulting_faith
-	))
+	)).set_delay(total_duration)
 
 
 func _finish_resolution(generation: int, turn_id: int, resulting_gold: int, res_mil: int = -1, res_faith: int = -1) -> void:
@@ -347,6 +420,13 @@ func _cancel_economy_animation() -> void:
 	if _economy_tween != null:
 		_economy_tween.kill()
 		_economy_tween = null
+	if _animated_player_id != 0 and _match != null:
+		var p: PlayerState = _match.get_player(_animated_player_id)
+		if p != null:
+			_displayed_gold = p.gold
+			_displayed_military = p.military
+			_displayed_faith = p.faith
+			_hud.set_displayed_resources(_animated_player_id, p.gold, p.military, p.faith)
 	_animated_player_id = 0
 
 
@@ -365,8 +445,18 @@ func _on_rotation_requested(step: int) -> bool:
 			var pid: int = _match.get_active_player_id()
 			var player: PlayerState = _match.get_player(pid)
 			var def: TileDefinition = _construction.get_selected_definition()
-			if player != null and def != null and player.gold >= def.placement_cost and player.placement_allowance > 0:
-				if not _board.has_eligible_cells():
+			if player != null and def != null:
+				var m_gold: int = maxi(0, def.placement_cost_gold - player.gold)
+				var m_mil: int = maxi(0, def.placement_cost_military - player.military)
+				var m_faith: int = maxi(0, def.placement_cost_faith - player.faith)
+				if m_gold > 0 or m_mil > 0 or m_faith > 0:
+					if m_mil == 0 and m_faith == 0:
+						_construction.set_restriction(ConstructionPanel.PlacementRestriction.INSUFFICIENT_GOLD, m_gold)
+					else:
+						_construction.set_restriction(ConstructionPanel.PlacementRestriction.INSUFFICIENT_RESOURCES, m_gold, m_mil, m_faith)
+				elif player.placement_allowance <= 0:
+					_construction.set_restriction(ConstructionPanel.PlacementRestriction.ALLOWANCE_EXHAUSTED)
+				elif not _board.has_eligible_cells():
 					_construction.set_restriction(ConstructionPanel.PlacementRestriction.NO_COMPATIBLE_CELL)
 				else:
 					_construction.set_restriction(ConstructionPanel.PlacementRestriction.NONE)
@@ -681,6 +771,11 @@ func _refresh() -> void:
 		_on_tile_inspected(_board.get_inspected_cell())
 
 	if not playing and winner_id != 0:
-		_victory.show_winner(_match.get_player(winner_id), _match.get_round_number())
+		var thresholds: Dictionary = {
+			ResourceType.Type.GOLD: _match.get_victory_threshold_gold(),
+			ResourceType.Type.MILITARY: _match.get_victory_threshold_military(),
+			ResourceType.Type.FAITH: _match.get_victory_threshold_faith(),
+		}
+		_victory.show_winner(_match.get_player(winner_id), _match.get_round_number(), _match.get_winner_victory_paths(), thresholds)
 	else:
 		_victory.hide()

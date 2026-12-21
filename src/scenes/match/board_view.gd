@@ -293,6 +293,14 @@ func clear_resource_pops() -> void:
 			child.queue_free()
 
 
+func get_resource_pops() -> Array[ResourcePop]:
+	var pops: Array[ResourcePop] = []
+	for child: Node in get_children():
+		if child is ResourcePop and child.visible:
+			pops.append(child)
+	return pops
+
+
 func _queue_refresh() -> void:
 	if not _refresh_pending:
 		_refresh_pending = true

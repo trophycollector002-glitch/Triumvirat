@@ -150,6 +150,7 @@ This document is the canonical register of approved decisions for **Triumvirat**
 | `D140` | Multi-Resource Costs and Production | Authorizes mixed costs and production; non-zero entries displayed; atomic deductions; typed resource representation | Approved |
 | `D141` | Gold-Only Merchant Purchases | Merchant transactions remain strictly in gold; standard draft remains free | Approved |
 | `D142` | Personalized Victory Presentation | Distinctive presentation per strategic pillar, composable for simultaneous victories | Approved |
+| `D143` | Adaptive Production Presentation | Overlapping cascade for ordinary production, followed by Bank interest wave; monotonic single-writer counter tweens; total duration <= 2.5s | Approved |
 
 ---
 
@@ -1056,3 +1057,9 @@ In I04, the indicator checks all authorized orientations independently of constr
 - **Decision**: Provide a shared victory presentation component with configurable visual themes and composable pillar-specific elements.
 - **Status**: Approved
 - **Rationale**: Unifies the victory screen while supporting distinctive identities for simultaneous victory paths.
+
+### D143: Adaptive Production Presentation
+- **Topic**: Resolution Phase and Animation
+- **Decision**: Replace sequential production presentation with an overlapping adaptive cascade for ordinary production pops, followed by a short Bank interest wave. Resource counters progress monotonically via single-writer tweens per resource, bounded to a maximum presentation duration of 2.5 seconds at normal animation scale.
+- **Status**: Approved
+- **Rationale**: Eliminates noticeable animation delays when many productive tiles are present while preserving authoritative domain record calculation order, integer rounding, and final balances.

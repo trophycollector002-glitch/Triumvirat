@@ -2,7 +2,7 @@
 
 This document establishes the authoritative, measurable acceptance criteria for Iteration `I06` (`v0.6.0`). All criteria must be verified through automated tests, visual inspection, or playtesting before milestone completion.
 
-As of `I06-P04`, **22 of 25 criteria are verified locally**. The unified gate passed with 159 GDScript tests, 4,188 assertions, and 24 Python tests. The multi-resource HUD (6 trackers), independent victory thresholds, real-time forecasts, multi-resource tile information and affordability diagnostics, and resource-specific production/spending feedback are verified. The composable victory presentation (AC-INT-01), multi-path user-driven playthroughs (AC-INT-03), and Product Owner final approval (AC-PIPE-02) remain assigned to I06-P05 and I06-VAL01.
+As of `I06-P05`, **24 of 25 criteria are verified locally**. The unified gate passed with 169 GDScript tests, 4,379 assertions, and 24 Python tests. The composable victory presentation (`VictoryModal`), adaptive production cascade with Bank wave (D143), three-resource HUD, real-time forecasts, multi-resource costs and yields with `ResourceAmountsBar`, and full user-driven integration scenarios (Economic, Military, Religious) are verified. Only final Product Owner hands-on approval (AC-PIPE-02) remains assigned to I06-VAL01.
 
 ---
 
@@ -35,9 +35,9 @@ As of `I06-P04`, **22 of 25 criteria are verified locally**. The unified gate pa
 - [x] **AC-UI-04**: Construction spending and end-of-turn production spawn correctly colored floating pops (e.g. Red `-3` for military, Purple `+2` for faith).
 
 ## 5. Playability and Integration
-- [ ] **AC-INT-01**: A composable victory modal honors the explicit pillars satisfied (e.g., visually distinguishing an Economic + Military win from a pure Faith win) with appropriate localized text.
+- [x] **AC-INT-01**: A composable victory modal honors the explicit pillars satisfied (e.g., visually distinguishing an Economic + Military win from a pure Faith win) with appropriate localized text.
 - [x] **AC-INT-02**: Existing D022 regression suites for modal isolation, stale commands, placement highlights, rotation, and reserve replacements pass fully.
-- [ ] **AC-INT-03**: Complete user-driven integration tests reach victory using separate Economic, Military, and Religious playlines, with separate explicit coverage ensuring all 11 definitions are verified across the test suite without requiring every individual match to use all 11 definitions.
+- [x] **AC-INT-03**: Complete user-driven integration tests reach victory using separate Economic, Military, and Religious playlines, with separate explicit coverage ensuring all 11 definitions are verified across the test suite without requiring every individual match to use all 11 definitions.
 
 ## 6. Pipeline and Sign-Off
 - [x] **AC-PIPE-01**: Unified validation (`tools/validation/validate.ps1 -RequireAll`) passes successfully with 0 exit code.

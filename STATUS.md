@@ -7,12 +7,12 @@ This document provides a concise operational status of the **Triumvirat** projec
 ## 1. Project Snapshot
 
 - **Current Iteration**: `I06 — Tri-Pillar Victory Paths`
-- **Project State**: Active implementation of I06 (`I06-P04` implemented, in review).
+- **Project State**: Active implementation of I06 (`I06-P05` implemented, in review).
 - **Current Version**: `0.6.0` (Development candidate; `v0.6.0` is the target of I06; archived stable references in `build/windows/v0.3.0-stable/`, `build/windows/v0.4.0-stable/`, and `build/windows/v0.5.0-stable/`)
 - **Playable Build**: **Available** at `build/windows/Triumvirat.exe` (v0.6.0 development candidate build, with verified `build/windows/build-info.json` and passing standalone smoke test; stable v0.5.0 archived in `build/windows/v0.5.0-stable/` with SHA-256 `C5786F6D98F18A39B4132681DA82D5AF4F96DA679944033114565BBC493DD466`).
-- **Last Implemented Task**: `[I06-P04] Resource Presentation and Feedback`
-- **Current Review Status**: Multi-resource presentation and feedback implemented: six-tracker HUD (`ResourceTracker`) displaying Gold, Military, and Faith with independent thresholds and real-time forecasts; adapted `TileInformation` and `MerchantModal` for multi-resource costs and yields; multi-resource affordability diagnostics in `ConstructionPanel`; resource-specific production and spending animations (correcting the I06-P02 non-gold production defect); full bilingual FR/EN localization. The complete local gate passed (159 GDScript tests, 4,188 assertions, 24 Python tests). 22/25 acceptance criteria verified locally.
-- **Next Planned Task**: `I06-P05 — Victory Presentation and Playable Integration`.
+- **Last Implemented Task**: `[I06-P05] Victory Presentation and Playable Integration`
+- **Current Review Status**: Delivered composable victory presentation (`VictoryModal`) supporting all seven non-empty combinations with localized titles, resource icons, identity colors, authoritative balances, and effective thresholds; adaptive overlapping production cascade with Bank interest wave (D143) bounded to <= 2.5s; shared `ResourceAmountsBar` with selective insufficient-resource red highlighting; corrected rotation multi-resource affordability check and spending animation synchronization; complete playable integration scenarios for Economic, Military, and Religious victories. Unified validation passed completely (169 GDScript tests, 4,379 assertions, 24 Python tests). 24 of 25 acceptance criteria verified locally (AC-INT-01 and AC-INT-03 verified; AC-PIPE-02 pending Product Owner playtest).
+- **Next Planned Task**: `I06-VAL01 — Iteration Validation`.
 - **Trading Post Connectivity**: Verified in the eleven-definition production catalog. The regression earns the construction cost, draws and places the Trading Post, then draws and places a 90° Straight Road to its south. Owner resolution adds a +3 ordinary record after an earlier disconnected resolution with zero from the post.
 
 ---
@@ -200,16 +200,19 @@ This document provides a concise operational status of the **Triumvirat** projec
 - **Production Artwork Integration (I06-P03, Implemented)**:
   The Barracks and Church now load dedicated 128 × 128 opaque RGBA textures through the existing catalog. Both textures match the canonical Grass pixels on all four borders. The three 32 × 32 transparent resource icons import with the existing nearest filtering and are available for P04. The Product Owner's source PNGs and all existing production textures were preserved byte-for-byte. See the [artwork pipeline](docs/art/asset-pipeline.md#i06-building-and-resource-artwork) and local previews in `build/previews/i06-p03/`. The permanent and archived v0.5.0 binaries retain the recorded SHA-256 under the temporary D022 exception while non-gold production feedback still displays as gold.
 
-- **Resource Presentation and Feedback (I06-P04, Implemented)**:
-  Exposed Gold, Military, and Faith throughout the interface: integrated six-tracker HUD (`ResourceTracker`) displaying icons, balances, independent victory thresholds, and real-time forecasts; adapted `TileInformation` and `MerchantModal` to render multi-resource costs and yields (omitting zero entries, preserving gold-only merchant purchase pricing); implemented multi-resource affordability diagnostics in `ConstructionPanel` with exact missing resource feedback; resolved the I06-P02 transitional defect by routing production gain records strictly to their matching resource pop icon/color and displayed counter; implemented multi-resource construction spending animations; added comprehensive domain and presentation regression suites (`tests/test_multi_resource_engine.gd`, `tests/test_resource_presentation_and_feedback.gd`); generated 8 Full HD review captures under `build/previews/i06-p04/`; verified 22/25 acceptance criteria (159 GDScript tests, 4,188 assertions, 24 Python tests passing 100%).
+- **Resource Presentation and Feedback (I06-P04, Reviewed & Approved)**:
+  Exposed Gold, Military, and Faith throughout the interface: integrated six-tracker HUD (`ResourceTracker`) displaying icons, balances, independent victory thresholds, and real-time forecasts; adapted `TileInformation` and `MerchantModal` to render multi-resource costs and yields (omitting zero entries, preserving gold-only merchant purchase pricing); implemented multi-resource affordability diagnostics in `ConstructionPanel` with exact missing resource feedback; resolved the I06-P02 transitional defect by routing production gain records strictly to their matching resource pop icon/color and displayed counter; implemented multi-resource construction spending animations; added comprehensive domain and presentation regression suites (`tests/test_multi_resource_engine.gd`, `tests/test_resource_presentation_and_feedback.gd`); generated 8 Full HD review captures under `build/previews/i06-p04/`; verified 22/25 acceptance criteria. Product Owner accepted I06-P04 with feedback to accelerate production animations.
+
+- **Victory Presentation and Playable Integration (I06-P05, Implemented)**:
+  Delivered composable victory presentation (`VictoryModal`) supporting all seven non-empty combinations (Gold, Military, Faith, Gold+Military, Gold+Faith, Military+Faith, Gold+Military+Faith) with localized bilingual titles, resource icons, pillar identity colors, authoritative balances, and effective thresholds; preserved player ownership color independently; implemented entrance animation; replaced sequential production presentation with an adaptive overlapping cascade for ordinary pops and a Bank interest second wave (D143), maintaining bounded duration (0.6–1.0s for 1–5 records, 1.0–1.4s for 6–15 records, 1.4–1.8s for 16–30 records, max 1.8s for >30 records, max 2.5s total) and monotonic single-writer counter updates; introduced reusable `ResourceAmountsBar` in `TileInformation` and `MerchantModal` with icon identity and selective insufficient-resource red highlighting; corrected rotation multi-resource affordability validation in `MatchScreen`; fixed interrupted spending animation synchronization preventing stale balances; delivered complete end-to-end playable integration scenarios for Economic, Military, and Religious victories; created test suite `tests/test_victory_presentation_and_integration.gd` (169 GDScript tests, 4,379 assertions, 24 Python tests passing 100%); generated 7 Full HD review captures under `build/previews/i06-p05/`; verified 24 of 25 acceptance criteria (AC-INT-01 and AC-INT-03 verified; AC-PIPE-02 pending Product Owner playtest).
 
 | Task ID | Description | Status |
 | :--- | :--- | :--- |
 | `I06-P01` | Tri-pillar victory paths specifications | **Reviewed and approved** |
-| `I06-P02` | Multi-resource domain engine | **Implemented** (in review) |
-| `I06-P03` | Production artwork (Barracks, Church, Icons) | **Implemented** (visual review pending) |
-| `I06-P04` | Resource presentation and feedback | **Implemented** (in review) |
-| `I06-P05` | Victory presentation and playable integration | Planned |
+| `I06-P02` | Multi-resource domain engine | **Reviewed and approved** |
+| `I06-P03` | Production artwork (Barracks, Church, Icons) | **Reviewed and approved** |
+| `I06-P04` | Resource presentation and feedback | **Reviewed and approved** |
+| `I06-P05` | Victory presentation and playable integration | **Implemented** (in review) |
 | `I06-VAL01` | Iteration validation | Planned |
 | `I06-REL01` | Release closure and v0.6.0 release versioning | Planned |
 
@@ -219,7 +222,7 @@ This document provides a concise operational status of the **Triumvirat** projec
 
 - [WORKFLOW.md](WORKFLOW.md) — Collaboration rules, lifecycle, and definition of done.
 - [AGENTS.md](AGENTS.md) — Mandatory development and validation constraints for AI agents.
-- [docs/decisions.md](docs/decisions.md) — Canonical architectural and design decisions (D001–D142).
+- [docs/decisions.md](docs/decisions.md) — Canonical architectural and design decisions (D001–D143).
 - [docs/art/art-direction.md](docs/art/art-direction.md) — Artistic identity, pixel art standards, and rendering baseline.
 - [docs/art/asset-pipeline.md](docs/art/asset-pipeline.md) — Asset production workflow, technical validation, and budgets.
 - [docs/iterations/I06/scope.md](docs/iterations/I06/scope.md) — Scope and goals for iteration I06.

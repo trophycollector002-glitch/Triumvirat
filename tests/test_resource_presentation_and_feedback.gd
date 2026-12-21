@@ -1,6 +1,6 @@
 extends "res://tests/test_case.gd"
 
-## Test suite for I06-P04 Resource Presentation, Multi-Resource HUD, and Feedback.
+## Test suite for I06-P04 / I06-P05 Resource Presentation, Multi-Resource HUD, and Feedback.
 
 const _MATCH_SCENE := preload("res://src/scenes/match/match.tscn")
 const _TILE_INFO_SCENE := preload("res://src/scenes/match/tile_information.tscn")
@@ -147,13 +147,20 @@ func test_tile_information_multi_resource_costs_and_production() -> void:
 	# Barracks: cost 3 gold, prod +2 military
 	info.show_tile(barracks, 0, false, 5, 0, 0)
 	assert_eq(info._cost.text, "Construction : 3 or" if TranslationServer.get_locale().begins_with("fr") else "Construction: 3 gold")
+	assert_eq(info._cost_amounts.get_displayed_resource_types(), [ResourceType.Type.GOLD])
+	assert_eq(info._cost_amounts.get_amount(ResourceType.Type.GOLD), 3)
+	assert_false(info._cost_amounts.is_resource_insufficient(ResourceType.Type.GOLD))
 	assert_eq(info._production.text, "Production : +2 puissance militaire / tour" if TranslationServer.get_locale().begins_with("fr") else "Production: +2 military power / turn")
+	assert_eq(info._production_amounts.get_displayed_resource_types(), [ResourceType.Type.MILITARY])
+	assert_eq(info._production_amounts.get_amount(ResourceType.Type.MILITARY), 2)
 
 	# Church: cost 3 gold, prod +2 faith
 	info.show_tile(church, 0, false, 5, 0, 0)
 	assert_eq(info._production.text, "Production : +2 foi / tour" if TranslationServer.get_locale().begins_with("fr") else "Production: +2 faith / turn")
+	assert_eq(info._production_amounts.get_displayed_resource_types(), [ResourceType.Type.FAITH])
+	assert_eq(info._production_amounts.get_amount(ResourceType.Type.FAITH), 2)
 
-	# Synthetic mixed tile: cost 5 gold, 3 military, 2 faith; prod 2 gold, 1 faith
+	# Synthetic mixed tile: cost 5 gold, 3 military, 2 faith; prod 2 gold, 1 faith (zero military)
 	var mixed := TileDefinition.new()
 	mixed.id = &"synth_info"
 	mixed.display_name = "Synth"
@@ -164,13 +171,41 @@ func test_tile_information_multi_resource_costs_and_production() -> void:
 	mixed.production_gold = 2
 	mixed.production_faith = 1
 
-	# Sufficient resources: cost color is normal
+	# Sufficient resources: cost color is normal, no insufficient entries
 	info.show_tile(mixed, 0, false, 5, 3, 2)
 	assert_eq(info._cost.modulate, Color("#d9cbaa"))
+	assert_eq(info._cost_amounts.get_displayed_resource_types(), [ResourceType.Type.GOLD, ResourceType.Type.MILITARY, ResourceType.Type.FAITH])
+	assert_eq(info._cost_amounts.get_amount(ResourceType.Type.GOLD), 5)
+	assert_eq(info._cost_amounts.get_amount(ResourceType.Type.MILITARY), 3)
+	assert_eq(info._cost_amounts.get_amount(ResourceType.Type.FAITH), 2)
+	assert_false(info._cost_amounts.has_insufficient_resources())
 
-	# Missing military (has 5 gold, 1 military, 2 faith): cost color is red (#ff847e)
+	# Zero-entry omission in production amounts: only GOLD and FAITH present, MILITARY omitted
+	assert_eq(info._production_amounts.get_displayed_resource_types(), [ResourceType.Type.GOLD, ResourceType.Type.FAITH])
+	assert_eq(info._production_amounts.get_amount(ResourceType.Type.GOLD), 2)
+	assert_eq(info._production_amounts.get_amount(ResourceType.Type.FAITH), 1)
+
+	# Missing military only (has 5 gold, 1 military, 2 faith):
+	# Only military is flagged as insufficient in red! Gold and Faith are sufficient!
 	info.show_tile(mixed, 0, false, 5, 1, 2)
-	assert_eq(info._cost.modulate, Color("#ff847e"), "Cost must highlight red when missing resources")
+	assert_eq(info._cost.modulate, Color("#ff847e"))
+	assert_true(info._cost_amounts.has_insufficient_resources())
+	assert_false(info._cost_amounts.is_resource_insufficient(ResourceType.Type.GOLD))
+	assert_true(info._cost_amounts.is_resource_insufficient(ResourceType.Type.MILITARY))
+	assert_false(info._cost_amounts.is_resource_insufficient(ResourceType.Type.FAITH))
+
+	# Verify French and English translation catalog keys exist and work
+	var old_locale: String = TranslationServer.get_locale()
+	TranslationServer.set_locale("en")
+	info.show_tile(mixed, 0, false, 5, 3, 2)
+	assert_eq(info._cost.text, "Construction:")
+	assert_eq(info._production.text, "Production:")
+
+	TranslationServer.set_locale("fr")
+	info.show_tile(mixed, 0, false, 5, 3, 2)
+	assert_eq(info._cost.text, "Construction :")
+	assert_eq(info._production.text, "Production :")
+	TranslationServer.set_locale(old_locale)
 
 	info.queue_free()
 
@@ -178,21 +213,33 @@ func test_tile_information_multi_resource_costs_and_production() -> void:
 func test_construction_panel_multi_resource_affordability_diagnostics() -> void:
 	await _skip_draw()
 
-	var p1: PlayerState = _engine.get_player(1)
-	_engine._players[1].gold = 2 # Barracks costs 3 gold
-
-	# Set up Barracks in reserve slot 0
-	_engine._players[1].reserve = [&"barracks"]
-	_screen._queue_refresh()
-	await _tree.process_frame
+	_engine._players[1].gold = 1
+	_engine._players[1].military = 0
+	_engine._players[1].faith = 0
+	_engine._players[1].reserve = [&"bank"]
+	_screen._refresh()
 	await _tree.process_frame
 
+	# Select slot 0 (Bank costs 8 gold, player has 1 gold)
 	_construction.select_slot(0)
-	await _settle()
+	await _tree.process_frame
 
-	# Priority 1: Insufficient resources diagnostic with exact missing amount
-	assert_true(_construction._feedback.text.contains("1 or") or _construction._feedback.text.contains("1 gold"))
+	assert_true(_construction._feedback.text.contains("7"), "Feedback must report 7 missing gold for Bank")
+	assert_false(_board.is_constructing(), "Construction mode must not activate for unaffordable Bank")
+
+	# Multi-resource restriction diagnostic with multiple missing amounts (3 gold, 2 military, 1 faith)
+	_construction.set_restriction(ConstructionPanel.PlacementRestriction.INSUFFICIENT_RESOURCES, 3, 2, 1)
+	var fb_text: String = _construction._feedback.text
+	assert_true(fb_text.contains("3") and fb_text.contains("2") and fb_text.contains("1"),
+		"Feedback must explicitly mention all missing amounts (3 gold, 2 military, 1 faith)")
 	assert_false(_board.is_constructing(), "Construction mode must NOT activate when unaffordable")
+
+	# Rotation cannot bypass affordability restriction (Section 5, Section 9)
+	var rot_result: bool = _screen._on_rotation_requested(1)
+	await _tree.process_frame
+	assert_false(_board.is_constructing(), "Rotation must not enable construction mode when unaffordable")
+	assert_true(_construction._feedback.text.contains("3") and _construction._feedback.text.contains("2"),
+		"Affordability restriction must persist through rotation attempts")
 
 
 # -----------------------------------------------------------------------------
@@ -208,14 +255,28 @@ func test_resource_specific_production_animations_do_not_leak_into_gold() -> voi
 	p1.military = 0
 	p1.faith = 0
 
-	# Place Barracks (+2 military) at (1, 5)
+	# Place House (+1 gold), Barracks (+2 military), Church (+2 faith), and Bank (+5% interest)
+	var house_tile := TileInstance.new(&"house", 1, Vector2i(0, 5))
+	house_tile.placement_sequence = 1
+	_engine._board.place_tile(house_tile)
+
 	var barracks_tile := TileInstance.new(&"barracks", 1, Vector2i(1, 5))
 	barracks_tile.placement_sequence = 2
 	_engine._board.place_tile(barracks_tile)
+
+	var church_tile := TileInstance.new(&"church", 1, Vector2i(2, 5))
+	church_tile.placement_sequence = 3
+	_engine._board.place_tile(church_tile)
+
+	var bank_tile := TileInstance.new(&"bank", 1, Vector2i(0, 4))
+	bank_tile.placement_sequence = 4
+	bank_tile.periodic_cycle_progress = 2 # Due this turn!
+	_engine._board.place_tile(bank_tile)
+
 	_screen._queue_refresh()
 	await _tree.process_frame
 
-	# End turn to trigger resolution animation
+	# End turn to trigger resolution animation cascade
 	_construction.get_node("%EndTurn").emit_signal(&"pressed")
 	await _tree.process_frame
 
@@ -225,17 +286,25 @@ func test_resource_specific_production_animations_do_not_leak_into_gold() -> voi
 	if _screen._economy_tween != null:
 		_screen._economy_tween.custom_step(0.1)
 
+	# Intermediate balances progress monotonically
+	assert_true(_screen._displayed_gold >= 10, "Gold must not decrease")
+	assert_true(_screen._displayed_military >= 0, "Military must not decrease")
+	assert_true(_screen._displayed_faith >= 0, "Faith must not decrease")
+
 	# Step tween to completion
 	if _screen._economy_tween != null:
 		_screen._economy_tween.custom_step(5.0)
 	await _tree.process_frame
 	await _tree.process_frame
 
-	# In I06-P02, Barracks military gain leaked into displayed gold (+2 gold).
-	# Now, Barracks increments ONLY military, while House increments Gold!
-	assert_eq(_screen._displayed_gold, 11, "Gold must be 10 + 1 (House only), not 13")
+	# Expected:
+	# House produces +1 gold (10 -> 11)
+	# Bank interest: 5% on 11 gold = round(0.55) = +1 gold (11 -> 12)
+	# Barracks produces +2 military (0 -> 2)
+	# Church produces +2 faith (0 -> 2)
+	assert_eq(_screen._displayed_gold, 12, "Gold must be 10 + 1 (House) + 1 (Bank interest) = 12")
 	assert_eq(_screen._displayed_military, 2, "Military must be 2")
-	assert_eq(_screen._displayed_faith, 0, "Faith must be 0")
+	assert_eq(_screen._displayed_faith, 2, "Faith must be 2")
 
 
 func test_multi_resource_construction_spending_animation() -> void:
@@ -247,28 +316,79 @@ func test_multi_resource_construction_spending_animation() -> void:
 	p1.military = 10
 	p1.faith = 10
 
-	# Register synthetic definition requiring 3 gold, 2 military
+	# Register synthetic definition requiring 4 gold, 2 military
 	var def := TileDefinition.new()
 	def.id = &"synth_spend"
-	def.display_name = "Synth"
+	def.display_name = "SynthSpend"
 	def.texture_path = "res://assets/tiles/house.png"
-	def.placement_cost_gold = 3
+	def.placement_cost_gold = 4
 	def.placement_cost_military = 2
 	_engine._catalog._register_definition(def)
 
 	p1.reserve = [&"synth_spend"]
 
-	# Emit construction_paid with multi-resource deductions
-	_board.construction_paid.emit(Vector2i(1, 5), 1, 10, 7, {
-		ResourceType.Type.GOLD: 3,
+	# Trigger real construction payment via board_view signal
+	_board.construction_paid.emit(Vector2i(1, 5), 1, 10, 6, {
+		ResourceType.Type.GOLD: 4,
 		ResourceType.Type.MILITARY: 2,
 	})
 	await _tree.process_frame
 
 	assert_not_null(_screen._economy_tween, "Spending tween must animate deductions")
 
+	# Step partially
+	if _screen._economy_tween != null:
+		_screen._economy_tween.custom_step(0.1)
+
+	# Verify negative resource pops exist on board
+	var pops: Array = _board.get_resource_pops()
+	assert_true(pops.size() >= 2, "Must show spending pops for both spent resources")
+
+	# Step tween to completion
 	if _screen._economy_tween != null:
 		_screen._economy_tween.custom_step(2.0)
 	await _tree.process_frame
 
 	assert_null(_screen._economy_tween, "Tween must clean up after completion")
+	assert_eq(_screen._displayed_gold, p1.gold)
+	assert_eq(_screen._displayed_military, p1.military)
+	assert_eq(_screen._displayed_faith, p1.faith)
+
+
+func test_interrupted_spending_animation_synchronizes_all_resources() -> void:
+	await _open_match(null, 1.0)
+	await _skip_draw()
+
+	var p1: PlayerState = _engine._players[1]
+	p1.gold = 10
+	p1.military = 10
+	p1.faith = 10
+
+	# Start a military spending animation (e.g. 5 military spent, balance becomes 5)
+	p1.military = 5
+	_board.construction_paid.emit(Vector2i(1, 5), 1, 10, 10, {
+		ResourceType.Type.MILITARY: 5,
+	})
+	await _tree.process_frame
+	assert_not_null(_screen._economy_tween)
+
+	# Step partially so military is mid-animation
+	_screen._economy_tween.custom_step(0.1)
+
+	# Interrupt with a merchant purchase (which animates Gold)
+	p1.gold = 8
+	_screen._on_merchant_purchase_completed(1, Vector2i(1, 5), &"house", 2)
+	await _tree.process_frame
+
+	# Unaffected Military counter must immediately synchronize to authoritative value (5), NOT remain stale!
+	assert_eq(_screen._displayed_military, 5, "Military counter must be synchronized to authoritative value when interrupted")
+	assert_eq(_hud.get_tracker(1, ResourceType.Type.MILITARY).current_value, 5)
+
+	# Finish merchant purchase animation
+	if _screen._economy_tween != null:
+		_screen._economy_tween.custom_step(2.0)
+	await _tree.process_frame
+
+	assert_eq(_screen._displayed_gold, 8)
+	assert_eq(_screen._displayed_military, 5)
+	assert_eq(_screen._displayed_faith, 10)

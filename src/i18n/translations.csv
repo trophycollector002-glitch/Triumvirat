@@ -99,3 +99,16 @@ MERCHANT_REPLACEMENT_INSTRUCTIONS,Sélectionnez une tuile de votre réserve à r
 MERCHANT_REPLACEMENT_INCOMING,Tuile achetée,Purchased tile
 MERCHANT_TREASURY,Trésor actuel : {gold} or,Current treasury: {gold} gold
 STATUS_MERCHANT_PURCHASE_REJECTED,L'achat n'a pas pu être effectué.,The purchase could not be completed.
+PROD_PREFIX,Production :,Production:
+COST_MULTI_PREFIX,Construction :,Construction:
+VICTORY_WINNER,Victoire du joueur {player},Player {player} Victory
+VICTORY_TITLE_ECONOMIC,Victoire économique,Economic Victory
+VICTORY_TITLE_MILITARY,Victoire militaire,Military Victory
+VICTORY_TITLE_RELIGIOUS,Victoire religieuse,Religious Victory
+VICTORY_TITLE_DOUBLE,Double victoire,Double Victory
+VICTORY_TITLE_TRIUMPH,Triomphe des trois piliers,Three-Pillar Triumph
+VICTORY_PILLAR_ECONOMIC,Pilier économique,Economic Pillar
+VICTORY_PILLAR_MILITARY,Pilier militaire,Military Pillar
+VICTORY_PILLAR_RELIGIOUS,Pilier religieux,Religious Pillar
+VICTORY_OBJECTIVE_REACHED,Objectif atteint,Objective Reached
+VICTORY_FINAL_ROUND,Manche {round},Round {round}

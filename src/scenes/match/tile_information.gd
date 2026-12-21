@@ -25,8 +25,10 @@ var _can_act: bool = false
 @onready var _owner: Label = %Owner
 @onready var _description: Label = %Description
 @onready var _production: Label = %Production
+@onready var _production_amounts: ResourceAmountsBar = %ProductionAmounts
 @onready var _status: Label = %Status
 @onready var _cost: Label = %Cost
+@onready var _cost_amounts: ResourceAmountsBar = %CostAmounts
 @onready var _compatibility: Label = %Compatibility
 @onready var _rotation_controls: HBoxContainer = %RotationControls
 @onready var _merchant_action: VBoxContainer = %MerchantAction
@@ -132,31 +134,34 @@ func _update_text() -> void:
 	# Production information derived from metadata (D078, D089, D133, D140)
 	if _definition.requires_road_connection:
 		_production.text = tr(&"PROD_ROAD_CONNECTED").format({"amount": _definition.production_gold})
+		_production_amounts.clear_amounts()
 	elif _definition.is_periodic:
 		_production.text = tr(&"PROD_PERIODIC_INTEREST").format({
 			"rate": _definition.periodic_interest_rate_percent,
 			"turns": _definition.periodic_cycle_turns
 		})
+		_production_amounts.clear_amounts()
+	elif _definition.production_gold == 0 and _definition.production_military == 0 and _definition.production_faith == 0:
+		_production.text = tr(&"PROD_NONE")
+		_production_amounts.clear_amounts()
 	elif _definition.production_gold > 0 and _definition.production_military == 0 and _definition.production_faith == 0:
 		_production.text = tr(&"PROD_GOLD_PER_TURN").format({"amount": _definition.production_gold})
+		_production_amounts.set_resources(_definition.production_gold, 0, 0, -1, -1, -1, true)
 	elif _definition.production_military > 0 and _definition.production_gold == 0 and _definition.production_faith == 0:
 		_production.text = tr(&"PROD_MILITARY_PER_TURN").format({"amount": _definition.production_military})
+		_production_amounts.set_resources(0, _definition.production_military, 0, -1, -1, -1, true)
 	elif _definition.production_faith > 0 and _definition.production_gold == 0 and _definition.production_military == 0:
 		_production.text = tr(&"PROD_FAITH_PER_TURN").format({"amount": _definition.production_faith})
+		_production_amounts.set_resources(0, 0, _definition.production_faith, -1, -1, -1, true)
 	else:
-		var prod_parts: Array[String] = []
-		var is_fr: bool = TranslationServer.get_locale().begins_with("fr")
-		if _definition.production_gold > 0:
-			prod_parts.append("+%d or" % _definition.production_gold if is_fr else "+%d gold" % _definition.production_gold)
-		if _definition.production_military > 0:
-			prod_parts.append("+%d puissance militaire" % _definition.production_military if is_fr else "+%d military power" % _definition.production_military)
-		if _definition.production_faith > 0:
-			prod_parts.append("+%d foi" % _definition.production_faith if is_fr else "+%d faith" % _definition.production_faith)
-
-		if prod_parts.is_empty():
-			_production.text = tr(&"PROD_NONE")
-		else:
-			_production.text = tr(&"PROD_MULTI").format({"entries": ", ".join(prod_parts)})
+		_production.text = tr(&"PROD_PREFIX")
+		_production_amounts.set_resources(
+			_definition.production_gold,
+			_definition.production_military,
+			_definition.production_faith,
+			-1, -1, -1,
+			true
+		)
 
 	if _is_inspection:
 		_update_inspection_text()
@@ -166,6 +171,7 @@ func _update_text() -> void:
 
 func _update_inspection_text() -> void:
 	_cost.hide()
+	_cost_amounts.clear_amounts()
 	_owner.text = tr(&"INSPECTION_OWNER").format({"owner": _owner_name})
 	_owner.modulate = _owner_color.lightened(0.35)
 	_owner.show()
@@ -248,20 +254,18 @@ func _update_construction_cost_text() -> void:
 	if cost_gold == 0 and cost_mil == 0 and cost_faith == 0:
 		_cost.text = tr(&"COST_FREE")
 		_cost.modulate = Color("#d9cbaa")
+		_cost_amounts.clear_amounts()
 	else:
-		var is_fr: bool = TranslationServer.get_locale().begins_with("fr")
-		var parts: Array[String] = []
-		if cost_gold > 0:
-			parts.append("%d or" % cost_gold if is_fr else "%d gold" % cost_gold)
-		if cost_mil > 0:
-			parts.append("%d puissance militaire" % cost_mil if is_fr else "%d military power" % cost_mil)
-		if cost_faith > 0:
-			parts.append("%d foi" % cost_faith if is_fr else "%d faith" % cost_faith)
-
 		if cost_mil == 0 and cost_faith == 0:
 			_cost.text = tr(&"COST_AMOUNT").format({"cost": cost_gold})
 		else:
-			_cost.text = tr(&"COST_MULTI").format({"costs": ", ".join(parts)})
+			_cost.text = tr(&"COST_MULTI_PREFIX")
+
+		_cost_amounts.set_resources(
+			cost_gold, cost_mil, cost_faith,
+			_player_gold, _player_military, _player_faith,
+			false
+		)
 
 		var affordable: bool = true
 		if _player_gold >= 0 and _player_gold < cost_gold:
