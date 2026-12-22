@@ -9,7 +9,7 @@ const PRODUCTION_INTERVAL: float = 0.24
 const MAX_RESOLUTION_DURATION: float = 1.45
 
 @export_range(0.0, 3.0, 0.1) var economy_animation_scale: float = 1.0
-var match_config: MatchConfig = _create_default_match_config()
+var match_config := MatchConfig.new()
 var _match := MatchController.new()
 var _board: BoardView
 var _refresh_pending: bool = false
@@ -31,13 +31,6 @@ var _displayed_generation: int = -1
 @onready var _replacement: ReplacementModal = %ReplacementModal
 @onready var _victory: VictoryModal = %VictoryModal
 @onready var _merchant_modal: MerchantModal = %MerchantModal
-
-
-static func _create_default_match_config() -> MatchConfig:
-	var cfg := MatchConfig.new()
-	cfg.victory_threshold_gold = 20
-	cfg.victory_threshold_military = 20
-	return cfg
 
 
 func _ready() -> void:
