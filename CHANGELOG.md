@@ -7,6 +7,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-22
+
+### Added
+- **Tri-Pillar Victory Paths and Composable Victory Modal (I06-P05, I06-VAL01, I06-REL01)**:
+  - Adapted `VictoryModal` to dynamically support all seven non-empty victory combinations (Gold, Military, Faith, Gold+Military, Gold+Faith, Military+Faith, Gold+Military+Faith) with localized titles, resource icons, pillar identity colors, and authoritative balances and thresholds.
+  - Implemented adaptive production animation cascade with Bank interest second wave (D143), bounded to <= 2.5s total presentation with monotonic single-writer counter updates.
+  - Created reusable `ResourceAmountsBar` component displaying resource icons and numeric amounts with selective red highlighting for insufficient balances.
+  - Corrected rotation multi-resource affordability check in `MatchScreen` and synchronized all resource counters on interrupted spending animations.
+  - Added controller-level lifecycle coverage for all seven victory paths with independent thresholds, equality, overshoot, terminal locks, and restart.
+  - Conducted initial balancing review documenting economic primacy, military/religious symmetry, 27.3% draw availability, and deferral of comprehensive balance to I07/I08.
+- **Resource Presentation and Feedback (I06-P04)**:
+  - Exposed Gold, Military, and Faith throughout the interface: integrated six-tracker HUD (`ResourceTracker`) displaying icons, balances, independent victory thresholds, and real-time forecasts.
+  - Adapted `TileInformation` and `MerchantModal` to render multi-resource costs and yields (omitting zero entries, preserving gold-only merchant purchase pricing).
+  - Implemented multi-resource affordability diagnostics in `ConstructionPanel` with exact missing resource feedback.
+  - Resolved transitional defect by routing production gain records strictly to their matching resource pop icon/color and displayed counter.
+  - Implemented multi-resource construction spending animations.
+- **Production Artwork (I06-P03)**:
+  - Integrated opaque 128×128 RGBA production illustrations for `barracks` and `church` with canonical grass borders.
+  - Integrated transparent 32×32 pixel icons for Gold, Military, and Faith.
+- **Multi-Resource Domain Engine (I06-P02)**:
+  - Introduced `ResourceType` typed enum (`GOLD`, `MILITARY`, `FAITH`).
+  - Extended `PlayerState` and `MatchConfig` with independent balances and configurable thresholds (default 100).
+  - Extended `TileDefinition` with multi-resource construction costs and production fields along with transitional forwarding accessors.
+  - Expanded production catalog to 11 definitions with `barracks` (3g cost, +2 military) and `church` (3g cost, +2 faith).
+  - Implemented atomic multi-resource construction and affordability diagnostics.
+  - Extended `ProductionService` for multi-resource yields with deterministic within-tile ordering (Gold -> Military -> Faith) and gold-only bank interest.
+- **Tri-Pillar Victory Paths Specifications (I06-P01)**:
+  - Consolidated Product Owner decisions D129 through D142 in `docs/decisions.md`.
+  - Authored full iteration documentation suite (`scope.md`, `functional-specification.md`, `technical-specification.md`, `acceptance.md`, `backlog.md`).
+
 ## [0.5.0] - 2026-12-20
 
 ### Added

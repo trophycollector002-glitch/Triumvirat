@@ -70,9 +70,9 @@ This document outlines the delivery roadmap for **Triumvirat**. In accordance wi
 
 ### I06 — Tri-Pillar Victory Paths
 - **Target Version**: `v0.6.0`
-- **Objective**: Implement the full strategic tri-pillar victory model ([D007](docs/decisions.md#d007-three-victory-paths)).
-- **Expected Playable Result**: Dynamic tracking and triggering of three distinct victory routes: Economic, Military, and Religious supremacy.
-- **Status**: *Provisional / Planned*
+- **Objective**: Implement the full strategic tri-pillar victory model ([D007](docs/decisions.md#d007-three-victory-paths), [D129](docs/decisions.md#d129-three-accumulated-and-spendable-resources)–[D143](docs/decisions.md#d143-adaptive-production-presentation)).
+- **Expected Playable Result**: Dynamic tracking and triggering of three distinct victory routes: Economic, Military, and Religious supremacy across all seven possible combinations, an 11-definition production catalog with Barracks and Church, multi-resource HUD with independent thresholds and real-time forecasts, multi-resource construction and affordability diagnostics, adaptive overlapping production cascade (D143), and composable thematic victory modal.
+- **Status**: **Completed** (Formally approved by Product Owner; Windows executable `v0.6.0` delivered; 25/25 acceptance criteria verified; standalone playtest approved; tri-pillar victory baseline established).
 
 ### I07 — Provinces & Regional Rewards
 - **Target Version**: `v0.7.0`

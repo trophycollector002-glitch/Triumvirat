@@ -18,7 +18,7 @@ As of `I06-VAL01`, **all 25 of 25 criteria are verified**. The unified gate pass
 - [x] **AC-CAT-01**: Exactly 11 production tile definitions are registered.
 - [x] **AC-CAT-02**: `barracks` costs 3 gold, produces +2 military power, requires no road connection, has fixed orientation 0, and has 4 Grass edges.
 - [x] **AC-CAT-03**: `church` costs 3 gold, produces +2 faith, requires no road connection, has fixed orientation 0, and has 4 Grass edges.
-- [x] **AC-CAT-04**: Standard free draft and the General Market merchant catalog sample correctly from all 11 definitions. The Materials Merchant and Merchants Guild catalogs remain unaffected.
+- [x] **AC-CAT-04**: Standard free draft and the General Market merchant catalog sample correctly from all 11 definitions. The Materials Merchant and Merchants Guild catalogs remain unaffected. *(Note: Standard draw samples 3 distinct proposals among 11 definitions without replacement, yielding approximately 27.3% uniform sampling probability per definition; reserve capacity is 6).*
 - [x] **AC-CAT-05**: Merchant transactions for all definitions (including `barracks` and `church` at 2 gold) remain strictly gold-only.
 
 ## 3. Resolution and Victory Evaluation
@@ -37,7 +37,7 @@ As of `I06-VAL01`, **all 25 of 25 criteria are verified**. The unified gate pass
 ## 5. Playability and Integration
 - [x] **AC-INT-01**: A composable victory modal honors the explicit pillars satisfied (e.g., visually distinguishing an Economic + Military win from a pure Faith win) with appropriate localized text.
 - [x] **AC-INT-02**: Existing D022 regression suites for modal isolation, stale commands, placement highlights, rotation, and reserve replacements pass fully.
-- [x] **AC-INT-03**: Complete user-driven integration tests reach victory using separate Economic, Military, and Religious playlines, with separate explicit coverage ensuring all 11 definitions are verified across the test suite without requiring every individual match to use all 11 definitions.
+- [x] **AC-INT-03**: Complete user-driven integration tests reach victory using separate Economic, Military, and Religious playlines, with separate explicit coverage ensuring all 11 definitions are verified across the test suite without requiring every individual match to use all 11 definitions. *(Note: Multi-turn integration scenarios exercise authoritative controller command sequences and verify resulting victory presentation; they are not fully GUI-driven end-to-end input simulations. The mixed-resource construction test executes an actual placement transaction, while its merchant interruption test simulates the deduction event to validate presentation synchronization. Standalone manual playtest by Product Owner confirmed full hands-on gameplay loop).*
 
 ## 6. Pipeline and Sign-Off
 - [x] **AC-PIPE-01**: Unified validation (`tools/validation/validate.ps1 -RequireAll`) passes successfully with 0 exit code.

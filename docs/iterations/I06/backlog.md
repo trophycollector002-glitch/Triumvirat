@@ -35,5 +35,5 @@
 
 ### I06-REL01: Release Closure
 - **Scope**: Finalize documentation, update `STATUS.md`, `ROADMAP.md`, `CHANGELOG.md`, create `v0.6.0` release notes, tag, and export the official binary.
-- **Deliverables**: v0.6.0 archived release executable.
-- **Status**: Planned.
+- **Deliverables**: v0.6.0 archived release executable (`build/windows/v0.6.0-stable/`).
+- **Status**: Completed.
