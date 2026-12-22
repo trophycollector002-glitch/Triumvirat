@@ -241,6 +241,13 @@ func confirm_placement(viewport_position: Vector2) -> bool:
 	if cell == NO_CELL:
 		return false
 	update_preview(viewport_position)
+	return confirm_placement_at_cell(cell)
+
+
+func confirm_placement_at_cell(cell: Vector2i) -> bool:
+	if not is_constructing() or cell == NO_CELL:
+		return false
+	_preview_cell = cell
 	var target_slot: int = _selected_slot_index
 	var target_rev: int = _selected_reserve_revision
 	var target_id: StringName = _selected_id

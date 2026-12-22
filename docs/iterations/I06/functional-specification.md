@@ -48,3 +48,9 @@ A player wins if at least one resource balance meets or exceeds its configured t
   - Faith: Purple color, religious icon.
 - **Spending & Production Feedback**: Floating integer pops use the color and icon of the corresponding resource.
 - **Victory Presentation**: A shared victory component honors the specific pillar(s) achieved using distinct, composable visual themes.
+
+## 7. Adaptive Production Cascade (D143)
+To ensure rapid, responsive turn resolution on developed territories, production pops are scheduled as an overlapping cascade:
+- **Ordinary Wave**: Start interval reduces adaptively as record count increases (0.6–1.0s for 1–5 records, 1.0–1.4s for 6–15 records, 1.4–1.8s for 16–30 records, max 1.8s for >30 records). Multiple pops remain visible simultaneously.
+- **Bank Wave**: Due Bank interest presents as a second wave immediately following ordinary production, bounded to a maximum complete presentation duration of 2.5 seconds at normal animation scale.
+- **Monotonic Counters**: Displayed resource balances increment monotonically through single-writer tweens per resource, remaining strictly synchronized with progress bars and never exceeding final authoritative values.

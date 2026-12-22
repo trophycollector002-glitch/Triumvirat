@@ -26,12 +26,12 @@
 - **Scope**: Connect domain victory states (all 7 combinations) to a personalized `VictoryModal`. Ensure smooth transition sequences from End-of-Turn resolution. Provide a complete playable match executable verifying all 11 definitions.
 - **Deliverables**: Custom victory presentation, standalone executable, integration tests.
 - **P02 test follow-up**: Exercise victory paths with resources actually earned in ordered production records, including threshold overshoot and a later pillar reached in the same resolution. Cover simultaneous military or faith victory with economic victory reached through final bank interest, action rejection after victory, and restart after a completed victory. Verify both 2-gold merchant purchases and reserve replacement with independent military and faith balances, play through each individual victory path, and cover all 11 definitions across the integration suite.
-- **Status**: Implemented (in review).
+- **Status**: Completed.
 
 ### I06-VAL01: Iteration Validation
-- **Scope**: Execute full unified regression testing, verify all 25 acceptance criteria, and perform Product Owner visual and gameplay manual reviews.
-- **Deliverables**: Quality assurance sign-off, visual evidence logs.
-- **Status**: Planned.
+- **Scope**: Execute full unified regression testing, verify all 25 acceptance criteria, perform Product Owner visual and gameplay manual reviews, strengthen production scheduler and restart tests, and conduct lightweight initial balancing review.
+- **Deliverables**: Quality assurance sign-off, visual evidence logs, strengthened regression coverage (170 tests, 4,538 assertions), initial balancing review.
+- **Status**: Completed.
 
 ### I06-REL01: Release Closure
 - **Scope**: Finalize documentation, update `STATUS.md`, `ROADMAP.md`, `CHANGELOG.md`, create `v0.6.0` release notes, tag, and export the official binary.

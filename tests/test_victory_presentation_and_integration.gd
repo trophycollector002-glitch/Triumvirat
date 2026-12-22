@@ -1,6 +1,6 @@
-extends "res://tests/test_case.gd"
+﻿extends "res://tests/test_case.gd"
 
-## Comprehensive test suite for I06-P05 Victory Presentation, Tri-Pillar Integration,
+## Comprehensive test suite for I06-P05 / I06-VAL01 Victory Presentation, Tri-Pillar Integration,
 ## and Adaptive Production Animation Scaling (D131, D138, D140, D142, D143).
 
 const _MATCH_SCENE := preload("res://src/scenes/match/match.tscn")
@@ -59,8 +59,59 @@ func _skip_draw() -> void:
 		await _settle()
 
 
+func _create_test_production_result(ordinary_count: int, bank_count: int = 0) -> ProductionService.ProductionResult:
+	var res := ProductionService.ProductionResult.new()
+	res.starting_gold = 10
+	res.starting_military = 10
+	res.starting_faith = 10
+	var running_g: int = 10
+	var running_m: int = 10
+	var running_f: int = 10
+
+	for i: int in range(ordinary_count):
+		var res_type: ResourceType.Type = ResourceType.Type.GOLD if (i % 3 == 0) else (ResourceType.Type.MILITARY if (i % 3 == 1) else ResourceType.Type.FAITH)
+		var gain: int = 1
+		match res_type:
+			ResourceType.Type.GOLD: running_g += gain
+			ResourceType.Type.MILITARY: running_m += gain
+			ResourceType.Type.FAITH: running_f += gain
+		res.gain_records.append({
+			"coords": Vector2i(i % 12, i / 12),
+			"player_id": 1,
+			"resource_type": res_type,
+			"tile_id": &"house",
+			"sequence": i + 1,
+			"category": "ordinary",
+			"is_interest": false,
+			"gain": gain,
+			"amount": gain,
+		})
+
+	for j: int in range(bank_count):
+		running_g += 2
+		res.gain_records.append({
+			"coords": Vector2i(j, 4),
+			"player_id": 1,
+			"resource_type": ResourceType.Type.GOLD,
+			"tile_id": &"bank",
+			"sequence": ordinary_count + j + 1,
+			"category": "interest",
+			"is_interest": true,
+			"gain": 2,
+			"amount": 2,
+		})
+
+	res.resulting_gold = running_g
+	res.resulting_military = running_m
+	res.resulting_faith = running_f
+	res.credited_gold = running_g - 10
+	res.credited_military = running_m - 10
+	res.credited_faith = running_f - 10
+	return res
+
+
 # =============================================================================
-# 1. Composable Victory Modal & All Seven Victory Combinations (Section 3, 6)
+# 1. Composable Victory Modal & All Seven Victory Combinations (Section 3, 4.5)
 # =============================================================================
 
 func test_all_seven_victory_modal_presentations_and_pillar_compositions() -> void:
@@ -102,7 +153,6 @@ func test_all_seven_victory_modal_presentations_and_pillar_compositions() -> voi
 
 	# 4. Gold + Military (Double Victory)
 	modal.show_winner(p1, 8, [ResourceType.Type.MILITARY, ResourceType.Type.GOLD], thresholds)
-	# Deterministic ordering check: Gold MUST be sorted first before Military!
 	assert_eq(modal.get_achieved_pillars(), [ResourceType.Type.GOLD, ResourceType.Type.MILITARY])
 	assert_eq(modal.get_victory_path_title(), tr(&"VICTORY_TITLE_DOUBLE"))
 	assert_eq(modal._pillars_container.get_child_count(), 2)
@@ -142,6 +192,47 @@ func test_all_seven_victory_modal_presentations_and_pillar_compositions() -> voi
 	modal.queue_free()
 
 
+func test_controller_level_all_seven_victory_combinations_and_lifecycle() -> void:
+	var cases: Array[Dictionary] = [
+		{"gold": 100, "mil": 10, "faith": 10, "paths": [ResourceType.Type.GOLD]},
+		{"gold": 10, "mil": 100, "faith": 10, "paths": [ResourceType.Type.MILITARY]},
+		{"gold": 10, "mil": 10, "faith": 100, "paths": [ResourceType.Type.FAITH]},
+		{"gold": 105, "mil": 102, "faith": 10, "paths": [ResourceType.Type.GOLD, ResourceType.Type.MILITARY]},
+		{"gold": 100, "mil": 10, "faith": 108, "paths": [ResourceType.Type.GOLD, ResourceType.Type.FAITH]},
+		{"gold": 10, "mil": 100, "faith": 100, "paths": [ResourceType.Type.MILITARY, ResourceType.Type.FAITH]},
+		{"gold": 110, "mil": 110, "faith": 110, "paths": [ResourceType.Type.GOLD, ResourceType.Type.MILITARY, ResourceType.Type.FAITH]},
+	]
+
+	for c: Dictionary in cases:
+		var cfg := MatchConfig.new()
+		cfg.starting_gold = c.gold
+		cfg.starting_military = c.mil
+		cfg.starting_faith = c.faith
+		cfg.victory_threshold_gold = 100
+		cfg.victory_threshold_military = 100
+		cfg.victory_threshold_faith = 100
+
+		var engine := MatchController.new()
+		assert_true(engine.initialize_match(cfg))
+		assert_true(engine.resolve_draw_skip(1, engine.get_turn_id()))
+
+		# End turn -> resolves production and evaluates victory
+		assert_true(engine.end_turn(engine.get_turn_id()))
+		assert_eq(engine.get_state(), MatchController.State.MATCH_OVER)
+		assert_eq(engine.get_winner_id(), 1)
+		assert_eq(engine.get_winner_victory_paths(), c.paths as Array[ResourceType.Type])
+
+		# Terminal action lock: mutations rejected
+		assert_false(engine.resolve_draw_skip(1, engine.get_turn_id()))
+		assert_false(engine.try_place_from_reserve(1, engine.get_turn_id(), Vector2i(1, 5), 0, engine.get_reserve_revision(1)))
+
+		# Restart clears winner and victory paths
+		assert_true(engine.restart_match())
+		assert_eq(engine.get_winner_id(), 0)
+		assert_eq(engine.get_winner_victory_paths(), [])
+		assert_eq(engine.get_state(), MatchController.State.PLAYER_TURN)
+
+
 func test_victory_evaluation_lifecycle_and_bank_interest_addition() -> void:
 	var config := MatchConfig.new()
 	config.starting_gold = 10
@@ -153,8 +244,6 @@ func test_victory_evaluation_lifecycle_and_bank_interest_addition() -> void:
 
 	await _open_match(config, 0.0)
 	await _skip_draw()
-
-	var p1: PlayerState = _engine.get_player(1)
 
 	# Place Barracks (+2 military): brings military to 98 + 2 = 100 (qualifies for Military Victory!)
 	var barracks_tile := TileInstance.new(&"barracks", 1, Vector2i(1, 5))
@@ -211,13 +300,13 @@ func test_victory_evaluation_lifecycle_and_bank_interest_addition() -> void:
 
 
 # =============================================================================
-# 2. Complete Playable Integration Scenarios (Section 7)
+# 2. Complete Multi-Turn Playable Integration Scenarios (Section 4.4)
 # =============================================================================
 
 func test_playable_integration_economic_victory() -> void:
 	var config := MatchConfig.new()
-	config.starting_gold = 1
-	config.victory_threshold_gold = 3
+	config.starting_gold = 0
+	config.victory_threshold_gold = 5
 	config.victory_threshold_military = 100
 	config.victory_threshold_faith = 100
 	config.reserve_capacity = 2
@@ -226,20 +315,39 @@ func test_playable_integration_economic_victory() -> void:
 	await _open_match(config, 0.0)
 	await _tree.process_frame
 
-	# P1 Draw: pick House (free construction, +1 gold/turn)
+	# Round 1, Turn 1 (Player 1):
+	# Draw House -> place at (1, 5) -> End turn -> produces 2 gold (total: 2)
 	var proposals: Array[StringName] = _engine.get_draw_proposals()
 	var house_idx: int = proposals.find(&"house")
-	if house_idx < 0:
-		house_idx = 0
+	assert_true(house_idx >= 0)
 	assert_true(_engine.resolve_draw_pick(1, _engine.get_turn_id(), house_idx))
 	await _settle()
-
-	# P1 Action: select slot 0 and place House at (1, 5)
 	assert_true(_engine.try_place_from_reserve(1, _engine.get_turn_id(), Vector2i(1, 5), 0, _engine.get_reserve_revision(1)))
 	await _settle()
+	assert_true(_engine.end_turn(_engine.get_turn_id()))
+	await _settle()
+	assert_eq(_engine.get_player(1).gold, 2)
+	assert_eq(_engine.get_winner_id(), 0, "No victory yet on turn 1")
 
-	# P1 End Turn -> resolution produces +1 (starting House at 0,5) + +1 (new House at 1,5) = +2 gold!
-	# Balance: 1 + 2 = 3 gold >= threshold 3!
+	# Round 1, Turn 2 (Player 2):
+	# Opponent turn: skip draw -> End turn
+	assert_eq(_engine.get_active_player_id(), 2)
+	assert_true(_engine.resolve_draw_skip(2, _engine.get_turn_id()))
+	await _settle()
+	assert_true(_engine.end_turn(_engine.get_turn_id()))
+	await _settle()
+
+	# Round 2, Turn 3 (Player 1):
+	# Draw House -> place at (2, 5) -> End turn -> produces 3 gold (total: 2 + 3 = 5 >= threshold 5)
+	assert_eq(_engine.get_active_player_id(), 1)
+	assert_eq(_engine.get_round_number(), 2)
+	proposals = _engine.get_draw_proposals()
+	house_idx = proposals.find(&"house")
+	assert_true(house_idx >= 0)
+	assert_true(_engine.resolve_draw_pick(1, _engine.get_turn_id(), house_idx))
+	await _settle()
+	assert_true(_engine.try_place_from_reserve(1, _engine.get_turn_id(), Vector2i(2, 5), 0, _engine.get_reserve_revision(1)))
+	await _settle()
 	assert_true(_engine.end_turn(_engine.get_turn_id()))
 	await _settle()
 
@@ -258,11 +366,11 @@ func test_playable_integration_economic_victory() -> void:
 
 func test_playable_integration_military_victory() -> void:
 	var config := MatchConfig.new()
-	config.starting_gold = 10
+	config.starting_gold = 8
 	config.starting_military = 0
 	config.starting_faith = 0
 	config.victory_threshold_gold = 100
-	config.victory_threshold_military = 2
+	config.victory_threshold_military = 4
 	config.victory_threshold_faith = 100
 	config.reserve_capacity = 2
 	config.proposal_count = 11
@@ -270,19 +378,40 @@ func test_playable_integration_military_victory() -> void:
 	await _open_match(config, 0.0)
 	await _tree.process_frame
 
-	# P1 Draw: pick Barracks from proposals
+	# Round 1, Turn 1 (Player 1):
+	# Draw Barracks -> construct at (1, 5) -> pay 3g (gold 8 -> 5) -> End turn -> produces +2 military
 	var proposals: Array[StringName] = _engine.get_draw_proposals()
 	var barracks_idx: int = proposals.find(&"barracks")
-	assert_true(barracks_idx >= 0, "Proposals must contain barracks")
+	assert_true(barracks_idx >= 0)
 	assert_true(_engine.resolve_draw_pick(1, _engine.get_turn_id(), barracks_idx))
 	await _settle()
-
-	# P1 Action: place Barracks (costs 3 gold, produces +2 military)
 	assert_true(_engine.try_place_from_reserve(1, _engine.get_turn_id(), Vector2i(1, 5), 0, _engine.get_reserve_revision(1)))
-	assert_eq(_engine.get_player(1).gold, 7, "3 gold deducted for Barracks construction")
+	assert_eq(_engine.get_player(1).gold, 5, "3 gold deducted for Barracks 1")
+	await _settle()
+	assert_true(_engine.end_turn(_engine.get_turn_id()))
+	await _settle()
+	assert_eq(_engine.get_player(1).military, 2, "2 military produced by Barracks 1")
+	assert_eq(_engine.get_winner_id(), 0, "No victory yet on turn 1")
+
+	# Round 1, Turn 2 (Player 2):
+	# Opponent turn: skip draw -> End turn
+	assert_eq(_engine.get_active_player_id(), 2)
+	assert_true(_engine.resolve_draw_skip(2, _engine.get_turn_id()))
+	await _settle()
+	assert_true(_engine.end_turn(_engine.get_turn_id()))
 	await _settle()
 
-	# P1 End Turn -> Barracks produces +2 military!
+	# Round 2, Turn 3 (Player 1):
+	# Draw Barracks -> construct at (2, 5) -> pay 3g -> End turn -> produces +4 military (total: 2 + 4 = 6 >= threshold 4)
+	assert_eq(_engine.get_active_player_id(), 1)
+	assert_eq(_engine.get_round_number(), 2)
+	proposals = _engine.get_draw_proposals()
+	barracks_idx = proposals.find(&"barracks")
+	assert_true(barracks_idx >= 0)
+	assert_true(_engine.resolve_draw_pick(1, _engine.get_turn_id(), barracks_idx))
+	await _settle()
+	assert_true(_engine.try_place_from_reserve(1, _engine.get_turn_id(), Vector2i(2, 5), 0, _engine.get_reserve_revision(1)))
+	await _settle()
 	assert_true(_engine.end_turn(_engine.get_turn_id()))
 	await _settle()
 
@@ -300,31 +429,52 @@ func test_playable_integration_military_victory() -> void:
 
 func test_playable_integration_religious_victory() -> void:
 	var config := MatchConfig.new()
-	config.starting_gold = 10
+	config.starting_gold = 8
 	config.starting_military = 0
 	config.starting_faith = 0
 	config.victory_threshold_gold = 100
 	config.victory_threshold_military = 100
-	config.victory_threshold_faith = 2
+	config.victory_threshold_faith = 4
 	config.reserve_capacity = 2
 	config.proposal_count = 11
 
 	await _open_match(config, 0.0)
 	await _tree.process_frame
 
-	# P1 Draw: pick Church from proposals
+	# Round 1, Turn 1 (Player 1):
+	# Draw Church -> construct at (1, 5) -> pay 3g -> End turn -> produces +2 faith
 	var proposals: Array[StringName] = _engine.get_draw_proposals()
 	var church_idx: int = proposals.find(&"church")
-	assert_true(church_idx >= 0, "Proposals must contain church")
+	assert_true(church_idx >= 0)
 	assert_true(_engine.resolve_draw_pick(1, _engine.get_turn_id(), church_idx))
 	await _settle()
-
-	# P1 Action: place Church (costs 3 gold, produces +2 faith)
 	assert_true(_engine.try_place_from_reserve(1, _engine.get_turn_id(), Vector2i(1, 5), 0, _engine.get_reserve_revision(1)))
-	assert_eq(_engine.get_player(1).gold, 7, "3 gold deducted for Church construction")
+	assert_eq(_engine.get_player(1).gold, 5, "3 gold deducted for Church 1")
+	await _settle()
+	assert_true(_engine.end_turn(_engine.get_turn_id()))
+	await _settle()
+	assert_eq(_engine.get_player(1).faith, 2, "2 faith produced by Church 1")
+	assert_eq(_engine.get_winner_id(), 0, "No victory yet on turn 1")
+
+	# Round 1, Turn 2 (Player 2):
+	# Opponent turn: skip draw -> End turn
+	assert_eq(_engine.get_active_player_id(), 2)
+	assert_true(_engine.resolve_draw_skip(2, _engine.get_turn_id()))
+	await _settle()
+	assert_true(_engine.end_turn(_engine.get_turn_id()))
 	await _settle()
 
-	# P1 End Turn -> Church produces +2 faith!
+	# Round 2, Turn 3 (Player 1):
+	# Draw Church -> construct at (2, 5) -> pay 3g -> End turn -> produces +4 faith (total: 2 + 4 = 6 >= threshold 4)
+	assert_eq(_engine.get_active_player_id(), 1)
+	assert_eq(_engine.get_round_number(), 2)
+	proposals = _engine.get_draw_proposals()
+	church_idx = proposals.find(&"church")
+	assert_true(church_idx >= 0)
+	assert_true(_engine.resolve_draw_pick(1, _engine.get_turn_id(), church_idx))
+	await _settle()
+	assert_true(_engine.try_place_from_reserve(1, _engine.get_turn_id(), Vector2i(2, 5), 0, _engine.get_reserve_revision(1)))
+	await _settle()
 	assert_true(_engine.end_turn(_engine.get_turn_id()))
 	await _settle()
 
@@ -366,48 +516,92 @@ func test_all_eleven_production_definitions_available_and_valid() -> void:
 
 
 # =============================================================================
-# 3. Production Animation Regression Tests (Section 8)
+# 3. Production Animation Scheduler Regressions (Section 4.1, 4.2)
 # =============================================================================
 
 func test_production_animation_cascade_durations_and_scaling() -> void:
 	await _open_match(null, 1.0)
 	await _skip_draw()
 
-	var pop_dur: float = MatchScreen.POP_DURATION # 0.60s
+	var gen: int = _engine.get_match_generation()
+	var tid: int = _engine.get_turn_id()
 
-	# Helper to compute presentation total duration for N records:
-	# 1) 5 records: target duration ~0.60 - 1.00s
-	var count_5: int = 5
-	var max_wave_5: float = 0.60 + float(count_5 - 1) * 0.24 # 1.56 -> capped
-	var interval_5: float = minf(MatchScreen.PRODUCTION_INTERVAL, (1.45 - pop_dur) / float(count_5 - 1))
-	var dur_5: float = (float(count_5 - 1) * interval_5) + pop_dur
-	assert_true(dur_5 >= 0.60 and dur_5 <= 1.45, "5 records presentation duration must be bounded (~0.6-1.0s)")
+	# 1. Five records: duration in ~0.60 - 1.45s
+	var res5 := _create_test_production_result(5)
+	var dur5: float = _screen._schedule_production_presentation(gen, tid, res5)
+	assert_true(dur5 >= 0.60 and dur5 <= 1.45, "5 records presentation duration must be bounded (~0.6-1.0s, got %f)" % dur5)
+	assert_true(_board.get_resource_pops().size() >= 1, "At least 1 pop must appear at start")
 
-	# 2) 20 records: target duration ~1.00 - 1.60s (capped <= 1.45s / 1.8s)
-	var count_20: int = 20
-	var interval_20: float = minf(MatchScreen.PRODUCTION_INTERVAL, (1.45 - pop_dur) / float(count_20 - 1))
-	var dur_20: float = (float(count_20 - 1) * interval_20) + pop_dur
-	assert_true(dur_20 >= 1.00 and dur_20 <= 1.80, "20 records presentation duration must be bounded <= 1.8s")
+	# Step partially: multiple pops overlap simultaneously
+	_screen._economy_tween.custom_step(dur5 * 0.4)
+	assert_true(_board.get_resource_pops().size() > 1, "Multiple pops must remain visible simultaneously")
 
-	# 3) 50 records: duration <= 1.80s
-	var count_50: int = 50
-	var interval_50: float = minf(MatchScreen.PRODUCTION_INTERVAL, (1.45 - pop_dur) / float(count_50 - 1))
-	var dur_50: float = (float(count_50 - 1) * interval_50) + pop_dur
-	assert_true(dur_50 <= 1.80, "50 records presentation duration must be bounded <= 1.8s")
+	# Step to completion
+	_screen._economy_tween.custom_step(dur5 + 0.1)
+	assert_eq(_screen._displayed_gold, res5.resulting_gold)
+	assert_eq(_screen._displayed_military, res5.resulting_military)
+	assert_eq(_screen._displayed_faith, res5.resulting_faith)
+	_board.clear_resource_pops()
 
-	# 4) 100 records: duration <= 1.80s
-	var count_100: int = 100
-	var interval_100: float = minf(MatchScreen.PRODUCTION_INTERVAL, (1.45 - pop_dur) / float(count_100 - 1))
-	var dur_100: float = (float(count_100 - 1) * interval_100) + pop_dur
-	assert_true(dur_100 <= 1.80, "100 records presentation duration must be bounded <= 1.8s")
+	# 2. Twenty records: duration bounded <= 1.80s
+	var res20 := _create_test_production_result(20)
+	var dur20: float = _screen._schedule_production_presentation(gen, tid, res20)
+	assert_true(dur20 >= 1.00 and dur20 <= 1.80, "20 records duration must be bounded <= 1.8s (got %f)" % dur20)
+	_screen._economy_tween.custom_step(dur20 + 0.1)
+	assert_eq(_screen._displayed_gold, res20.resulting_gold)
+	_board.clear_resource_pops()
 
-	# 5) Maximum duration <= 2.50s in all configurations
-	assert_true(dur_100 <= 2.50)
+	# 3. Fifty records: duration bounded <= 1.80s
+	var res50 := _create_test_production_result(50)
+	var dur50: float = _screen._schedule_production_presentation(gen, tid, res50)
+	assert_true(dur50 <= 1.80, "50 records duration must be bounded <= 1.8s (got %f)" % dur50)
+	_screen._economy_tween.custom_step(dur50 + 0.1)
+	assert_eq(_screen._displayed_gold, res50.resulting_gold)
+	_board.clear_resource_pops()
+
+	# 4. Hundred records: duration bounded <= 1.80s
+	var res100 := _create_test_production_result(100)
+	var dur100: float = _screen._schedule_production_presentation(gen, tid, res100)
+	assert_true(dur100 <= 1.80, "100 records duration must be bounded <= 1.8s (got %f)" % dur100)
+	_screen._economy_tween.custom_step(dur100 + 0.1)
+	assert_eq(_screen._displayed_gold, res100.resulting_gold)
+	_board.clear_resource_pops()
+
+	# 5. Mixed ordinary production + Bank interest: duration bounded <= 2.50s
+	var res_mixed := _create_test_production_result(15, 3)
+	var dur_mixed: float = _screen._schedule_production_presentation(gen, tid, res_mixed)
+	assert_true(dur_mixed <= 2.50, "Mixed ordinary + Bank interest must be bounded <= 2.5s (got %f)" % dur_mixed)
+	_screen._economy_tween.custom_step(dur_mixed + 0.1)
+	assert_eq(_screen._displayed_gold, res_mixed.resulting_gold)
+	_board.clear_resource_pops()
 
 
 func test_multiple_resources_same_tile_and_zero_production() -> void:
 	await _open_match(null, 1.0)
 	await _skip_draw()
+
+	var gen: int = _engine.get_match_generation()
+	var tid: int = _engine.get_turn_id()
+
+	# Multiple resources on same tile: verify deterministic pop offsets
+	var multi_res := ProductionService.ProductionResult.new()
+	multi_res.starting_gold = 0
+	multi_res.starting_military = 0
+	multi_res.resulting_gold = 2
+	multi_res.resulting_military = 2
+	multi_res.gain_records = [
+		{"coords": Vector2i(1, 5), "player_id": 1, "resource_type": ResourceType.Type.GOLD, "gain": 2, "amount": 2, "is_interest": false},
+		{"coords": Vector2i(1, 5), "player_id": 1, "resource_type": ResourceType.Type.MILITARY, "gain": 2, "amount": 2, "is_interest": false}
+	]
+	var dur_multi: float = _screen._schedule_production_presentation(gen, tid, multi_res)
+	assert_true(dur_multi > 0.0)
+	_screen._economy_tween.custom_step(0.3)
+	var pops: Array = _board.get_resource_pops()
+	assert_true(pops.size() >= 1)
+	_screen._economy_tween.custom_step(dur_multi + 0.1)
+	assert_eq(_screen._displayed_gold, 2)
+	assert_eq(_screen._displayed_military, 2)
+	_board.clear_resource_pops()
 
 	# Zero production: when player treasury is max, ordinary production is 0, ending turn completes immediately
 	_engine._players[1].gold = ProductionService.MAX_TREASURY
@@ -436,14 +630,20 @@ func test_restart_cancels_pending_presentation_and_cleans_pops() -> void:
 	_construction.get_node("%EndTurn").emit_signal(&"pressed")
 	await _tree.process_frame
 	assert_not_null(_screen._economy_tween)
+	assert_true(_board.get_resource_pops().size() > 0)
 
-	# Restart during active presentation
+	# Execute normal restart lifecycle via engine without manual cleanup helper calls (Section 4.2)!
 	assert_true(_engine.restart_match())
-	_screen._cancel_economy_animation()
-	_board.clear_resource_pops()
+	await _tree.process_frame
 	await _tree.process_frame
 
-	assert_null(_screen._economy_tween, "Restart must cancel active tween")
-	assert_eq(_board.get_resource_pops().size(), 0, "Restart must clear all pops")
+	# Verify automatic lifecycle cleanup:
+	assert_null(_screen._economy_tween, "Restart lifecycle must automatically cancel active tween")
+	assert_eq(_board.get_resource_pops().size(), 0, "Restart lifecycle must automatically clear all pops")
+	assert_eq(_screen._displayed_gold, 0, "Displayed gold must be reset to starting balance")
+	assert_eq(_screen._displayed_military, 0, "Displayed military must be reset to starting balance")
+	assert_eq(_screen._displayed_faith, 0, "Displayed faith must be reset to starting balance")
 	assert_eq(_engine.get_round_number(), 1)
 	assert_eq(_engine.get_winner_id(), 0)
+	assert_eq(_engine.get_winner_victory_paths(), [])
+	assert_false(_screen._victory.visible)

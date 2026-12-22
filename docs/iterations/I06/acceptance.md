@@ -2,7 +2,7 @@
 
 This document establishes the authoritative, measurable acceptance criteria for Iteration `I06` (`v0.6.0`). All criteria must be verified through automated tests, visual inspection, or playtesting before milestone completion.
 
-As of `I06-P05`, **24 of 25 criteria are verified locally**. The unified gate passed with 169 GDScript tests, 4,379 assertions, and 24 Python tests. The composable victory presentation (`VictoryModal`), adaptive production cascade with Bank wave (D143), three-resource HUD, real-time forecasts, multi-resource costs and yields with `ResourceAmountsBar`, and full user-driven integration scenarios (Economic, Military, Religious) are verified. Only final Product Owner hands-on approval (AC-PIPE-02) remains assigned to I06-VAL01.
+As of `I06-VAL01`, **all 25 of 25 criteria are verified**. The unified gate passed with 170 GDScript tests, 4,538 assertions, and 24 Python tests. The composable victory presentation (`VictoryModal`), adaptive production cascade with Bank wave (D143), three-resource HUD, real-time forecasts, multi-resource costs and yields with `ResourceAmountsBar`, full user-driven multi-turn integration scenarios (Economic, Military, Religious), controller-level coverage for all 7 victory paths, and all 10 Product Owner manual playtest criteria are fully satisfied.
 
 ---
 
@@ -41,4 +41,4 @@ As of `I06-P05`, **24 of 25 criteria are verified locally**. The unified gate pa
 
 ## 6. Pipeline and Sign-Off
 - [x] **AC-PIPE-01**: Unified validation (`tools/validation/validate.ps1 -RequireAll`) passes successfully with 0 exit code.
-- [ ] **AC-PIPE-02**: Product Owner formal visual review, automated test count verification, and hands-on standalone executable approval for v0.6.0.
+- [x] **AC-PIPE-02**: Product Owner formal visual review, automated test count verification, and hands-on standalone executable approval for v0.6.0. All 10 manual playtest criteria approved (animation fluidity, dense production cascade, resource counters, tile information, economic/military/religious/combined victories, restart, quit). Unified validation passing 100% (170 GDScript tests, 4,538 assertions, 24 Python asset tests).

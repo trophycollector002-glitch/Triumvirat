@@ -196,7 +196,10 @@ func _on_end_turn_requested() -> void:
 	var result: ProductionService.ProductionResult = _match.begin_turn_resolution(turn_id)
 	if result == null:
 		return
+	_schedule_production_presentation(generation, turn_id, result)
 
+
+func _schedule_production_presentation(generation: int, turn_id: int, result: ProductionService.ProductionResult) -> float:
 	# Settle displayed resources at starting balances
 	_cancel_economy_animation()
 	_animated_player_id = _match.get_active_player_id()
@@ -211,7 +214,7 @@ func _on_end_turn_requested() -> void:
 	var count: int = result.gain_records.size()
 	if count == 0 or economy_animation_scale <= 0.0:
 		_finish_resolution(generation, turn_id, result.resulting_gold, result.resulting_military, result.resulting_faith)
-		return
+		return 0.0
 
 	var ordinary_records: Array[Dictionary] = []
 	var bank_records: Array[Dictionary] = []
@@ -324,6 +327,7 @@ func _on_end_turn_requested() -> void:
 	_economy_tween.tween_callback(_finish_resolution.bind(
 		generation, turn_id, result.resulting_gold, result.resulting_military, result.resulting_faith
 	)).set_delay(total_duration)
+	return total_duration
 
 
 func _finish_resolution(generation: int, turn_id: int, resulting_gold: int, res_mil: int = -1, res_faith: int = -1) -> void:

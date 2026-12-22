@@ -316,43 +316,85 @@ func test_multi_resource_construction_spending_animation() -> void:
 	p1.military = 10
 	p1.faith = 10
 
-	# Register synthetic definition requiring 4 gold, 2 military
+	# Register synthetic definition requiring 4 gold, 2 military, 1 faith (Section 4.3)
 	var def := TileDefinition.new()
 	def.id = &"synth_spend"
 	def.display_name = "SynthSpend"
 	def.texture_path = "res://assets/tiles/house.png"
+	def.edge_north = TileDefinition.EDGE_GRASS
+	def.edge_east = TileDefinition.EDGE_GRASS
+	def.edge_south = TileDefinition.EDGE_GRASS
+	def.edge_west = TileDefinition.EDGE_GRASS
 	def.placement_cost_gold = 4
 	def.placement_cost_military = 2
-	_engine._catalog._register_definition(def)
+	def.placement_cost_faith = 1
+	_engine._catalog.register_definition(def)
 
 	p1.reserve = [&"synth_spend"]
-
-	# Trigger real construction payment via board_view signal
-	_board.construction_paid.emit(Vector2i(1, 5), 1, 10, 6, {
-		ResourceType.Type.GOLD: 4,
-		ResourceType.Type.MILITARY: 2,
-	})
+	_screen._refresh()
 	await _tree.process_frame
 
-	assert_not_null(_screen._economy_tween, "Spending tween must animate deductions")
+	# 1. Rejected construction: try to place at (5, 5) without friendly neighbors
+	var rejected: bool = _engine.try_place_from_reserve(1, _engine.get_turn_id(), Vector2i(5, 5), 0, _engine.get_reserve_revision(1))
+	assert_false(rejected, "Placement without friendly neighbor must be rejected")
+	assert_eq(p1.gold, 10, "Gold must not be deducted on rejected placement")
+	assert_eq(p1.military, 10, "Military must not be deducted on rejected placement")
+	assert_eq(p1.faith, 10, "Faith must not be deducted on rejected placement")
+	assert_eq(p1.placement_allowance, 1, "Allowance must remain 1")
+	assert_eq(p1.reserve, [&"synth_spend"], "Reserve must remain unchanged")
+	assert_null(_engine.get_tile(Vector2i(5, 5)))
 
-	# Step partially
-	if _screen._economy_tween != null:
-		_screen._economy_tween.custom_step(0.1)
+	# 2. Genuine successful construction transaction through BoardView (Section 4.3)
+	_construction.select_slot(0)
+	await _tree.process_frame
+	assert_true(_board.is_constructing(), "Board must enter construction mode")
+
+	var cell := Vector2i(1, 5)
+	assert_true(_board.confirm_placement_at_cell(cell), "Placement at (1, 5) must succeed")
+	await _tree.process_frame
+
+	# Verify authoritative state mutations
+	assert_eq(p1.gold, 6, "10 - 4 = 6 gold")
+	assert_eq(p1.military, 8, "10 - 2 = 8 military")
+	assert_eq(p1.faith, 9, "10 - 1 = 9 faith")
+	assert_eq(p1.placement_allowance, 0, "Allowance must be consumed")
+	assert_eq(p1.reserve.size(), 0, "Slot must be removed from reserve")
+	assert_not_null(_engine.get_tile(cell), "Tile must be placed on board")
+	assert_eq(_engine.get_tile(cell).owner_id, 1)
 
 	# Verify negative resource pops exist on board
+	assert_not_null(_screen._economy_tween, "Spending tween must animate deductions")
 	var pops: Array = _board.get_resource_pops()
-	assert_true(pops.size() >= 2, "Must show spending pops for both spent resources")
+	assert_true(pops.size() >= 3, "Must show spending pops for Gold, Military, and Faith")
+
+	# Step partially
+	_screen._economy_tween.custom_step(0.1)
+
+	# 3. Interrupt with a legitimate merchant purchase (Section 4.3)
+	p1.gold = 4
+	_screen._on_merchant_purchase_completed(1, cell, &"house", 2)
+	await _tree.process_frame
+
+	# Unaffected Military and Faith counters immediately synchronize to authoritative values
+	assert_eq(_screen._displayed_military, 8, "Military must synchronize to authoritative value")
+	assert_eq(_screen._displayed_faith, 9, "Faith must synchronize to authoritative value")
+	assert_eq(_hud.get_tracker(1, ResourceType.Type.MILITARY).current_value, 8)
+	assert_eq(_hud.get_tracker(1, ResourceType.Type.FAITH).current_value, 9)
 
 	# Step tween to completion
 	if _screen._economy_tween != null:
 		_screen._economy_tween.custom_step(2.0)
 	await _tree.process_frame
 
-	assert_null(_screen._economy_tween, "Tween must clean up after completion")
-	assert_eq(_screen._displayed_gold, p1.gold)
-	assert_eq(_screen._displayed_military, p1.military)
-	assert_eq(_screen._displayed_faith, p1.faith)
+	assert_null(_screen._economy_tween, "Tween must be null after completion")
+	assert_eq(_screen._displayed_gold, 4)
+	assert_eq(_screen._displayed_military, 8)
+	assert_eq(_screen._displayed_faith, 9)
+	assert_eq(_hud.get_tracker(1, ResourceType.Type.GOLD).current_value, 4)
+	assert_eq(_hud.get_tracker(1, ResourceType.Type.GOLD).get_progress_bar().value, 4.0)
+
+	# Clean up synthetic definition from catalog
+	_engine._catalog._definitions.erase(&"synth_spend")
 
 
 func test_interrupted_spending_animation_synchronizes_all_resources() -> void:
