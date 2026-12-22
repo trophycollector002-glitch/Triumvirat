@@ -151,6 +151,24 @@ This document is the canonical register of approved decisions for **Triumvirat**
 | `D141` | Gold-Only Merchant Purchases | Merchant transactions remain strictly in gold; standard draft remains free | Approved |
 | `D142` | Personalized Victory Presentation | Distinctive presentation per strategic pillar, composable for simultaneous victories | Approved |
 | `D143` | Adaptive Production Presentation | Overlapping cascade for ordinary production, followed by Bank interest wave; monotonic single-writer counter tweens; total duration <= 2.5s | Approved |
+| `D144` | Province Topology | Board partitioned into irregular, orthogonally connected provinces; every cell belongs to exactly one province | Approved |
+| `D145` | Predefined Map Partition | Predefined declarative province layout tied to the map; one reference map for I07; procedural generation out of scope | Approved |
+| `D146` | Variable Province Sizes | Small, medium, and large provinces providing varied strategic objectives, completion difficulties, and reward opportunities | Approved |
+| `D147` | Recurring Provincial Rewards | Productive provinces generate recurring Gold, Military, and/or Faith rewards at controller end-of-turn; no one-time conquest bonus | Approved |
+| `D148` | Individually Configurable Rewards | Declarative per-province reward definition based on size, location, and difficulty; no runtime size formula | Approved |
+| `D149` | Specialized and Mixed Provinces | Provinces may produce a single resource or mixed combinations of Gold, Military, and Faith | Approved |
+| `D150` | Absolute-Majority Control | Immediate control when a player owns strictly > 50% of total province cells: floor(size / 2) + 1; ties remain neutral (supersedes D038 control rule) | Approved |
+| `D151` | Production Activation | Controlled province becomes productive only when 100% of its cells are occupied (by any player); evaluated independently of control | Approved |
+| `D152` | Production Resolution Order | End-turn sequence: building production -> provincial production -> bank interest -> victory check; provincial gold compounds bank interest | Approved |
+| `D153` | Territorial Presentation | Continuous external borders around connected same-owner tiles; remove player-number squares; discreet province boundaries; controller tinting | Approved |
+| `D154` | Two Board Visualization Modes | Campaign view (operational, full illustrations, construction) vs Province view (strategic, hidden illustrations, segmented occupation bars) | Approved |
+| `D155` | Province Color Semantics | Province background color indicates controller (Blue=P1, Red=P2, Neutral); resource types represented via icons/accent colors | Approved |
+| `D156` | Segmented Occupation Indicator | Compact segmented bar in province view showing P1, P2, empty counts, majority threshold, and ownership information | Approved |
+| `D157` | Polished Production Activation Feedback | Expressive luminous wave, boundary highlight, and reward reveal (~1.5s) when a province becomes fully occupied and productive | Approved |
+| `D158` | Recurring Provincial Production Feedback | Brief territorial illumination and centered floating gain pops during end-turn cascade; integrated into <= 2.5s budget | Approved |
+| `D159` | Turn-Start Visualization Mode | Automatic return to campaign view at start of every player turn; view switching is presentation-only with zero gameplay mutation | Approved |
+| `D160` | Reference Province Map | 12x12 board partitioned into exactly 12 provinces (4 small ~20 cells, 5 medium ~55 cells, 3 large ~69 cells); fair starting access from (0,5) and (11,5) | Approved |
+| `D161` | Significant Provincial Rewards | Strategic incentive ranges: Small (2–3 units), Medium (4–7 units), Large (8–12 units); balanced with ordinary building production | Approved |
 
 ---
 
@@ -384,7 +402,7 @@ Historical rule for I02–I03, superseded by [D102](#d102-selective-pre-placemen
 ### D038: Provinces
 - **Topic**: Board Partitioning & Territorial Control
 - **Decision**: The game board is partitioned into distinct provinces. A province is controlled when all its constituent cells are occupied and one player owns strictly more tiles within it than any other player. Special tiles may eventually replace opponent tiles, allowing territorial contestation and disruption of opponent production. Tie resolution, replacement restrictions, and defense mechanics remain to be specified.
-- **Status**: Approved
+- **Status**: Reconciled & Superseded in part (Full-occupancy control superseded by absolute-majority control in D150; production activation upon full occupancy formalized in D151; irregular topology and map partition defined in D144–D146)
 - **Rationale**: Introduces intermediate territorial objectives and regional competition beyond raw individual tile counts.
 
 ### D039: Conditional Anti-Blocking Guarantee
@@ -408,7 +426,7 @@ Historical rule for I02–I03, superseded by [D102](#d102-selective-pre-placemen
 ### D042: Province Rewards
 - **Topic**: Regional Economics & Multi-Resource Incentives
 - **Decision**: Each province grants its own distinct resource reward upon control, involving gold, military power, or faith. Specific reward amounts, triggers, and timing remain to be specified.
-- **Status**: Approved
+- **Status**: Reconciled & Formalized (Recurring end-of-turn yields, individual declarative configurations, specialized/mixed rewards, and production resolution ordering formalized in D147, D148, D149, D151, D152, and D161)
 - **Rationale**: Bridges territorial dominance with the tri-pillar victory progression (D007).
 
 ### D043: Extensible Placement Allowance
@@ -1063,3 +1081,111 @@ In I04, the indicator checks all authorized orientations independently of constr
 - **Decision**: Replace sequential production presentation with an overlapping adaptive cascade for ordinary production pops, followed by a short Bank interest wave. Resource counters progress monotonically via single-writer tweens per resource, bounded to a maximum presentation duration of 2.5 seconds at normal animation scale.
 - **Status**: Approved
 - **Rationale**: Eliminates noticeable animation delays when many productive tiles are present while preserving authoritative domain record calculation order, integer rounding, and final balances.
+
+### D144: Province Topology
+- **Topic**: Territorial Board Partitioning
+- **Decision**: The board is partitioned into provinces of irregular shapes and variable sizes. Every board cell belongs to exactly one province. Each province must be orthogonally connected. Overlapping provinces, unassigned cells, and disconnected province fragments are strictly prohibited.
+- **Status**: Approved
+- **Rationale**: Replaces uniform single-cell competition with organic, intermediate regional objectives while guaranteeing mathematical completeness and unambiguous cell ownership.
+
+### D145: Predefined Map Partition
+- **Topic**: Map Layout & Data Architecture
+- **Decision**: Province layouts are predefined and associated with the selected map. Iteration I07 introduces exactly one reference map. Procedural province generation is explicitly out of scope.
+- **Status**: Approved
+- **Rationale**: Ensures reproducible, testable, hand-crafted strategic balance and predictable visual boundaries for initial regional mechanics.
+
+### D146: Variable Province Sizes
+- **Topic**: Regional Gameplay Diversity
+- **Decision**: The reference map contains small, medium, and large provinces. Province sizes must provide different strategic objectives, completion difficulties, and reward opportunities.
+- **Status**: Approved
+- **Rationale**: Creates varied tactical pacing: small provinces offer early contestation, while larger provinces demand sustained expansion and yield greater strategic leverage.
+
+### D147: Recurring Provincial Rewards
+- **Topic**: Regional Production Mechanics
+- **Decision**: A productive province generates Gold, Military Power, Faith, or a combination of these resources. Rewards are credited during each eligible owner end-turn resolution. There is no immediate or one-time conquest reward.
+- **Status**: Approved
+- **Rationale**: Encourages long-term territorial stewardship and continuous defense over transient capture-and-abandon playstyles.
+
+### D148: Individually Configurable Rewards
+- **Topic**: Regional Balance & Declarative Data
+- **Decision**: Each province has its own declarative reward configuration. Province size is the primary balancing factor, but location and completion difficulty may also influence reward values. No mandatory runtime formula based on size is enforced.
+- **Status**: Approved
+- **Rationale**: Allows hand-tuned strategic variety, thematic territorial specialization, and asymmetrical regional incentives.
+
+### D149: Specialized and Mixed Provinces
+- **Topic**: Multi-Resource Economics
+- **Decision**: A province may produce a single resource or any combination of the three supported resources (Gold, Military Power, Faith). Reuses the existing typed resource model.
+- **Status**: Approved
+- **Rationale**: Deepens player strategic options, allowing specialized paths or synergistic hybrid development across all three victory pillars.
+
+### D150: Absolute-Majority Control
+- **Topic**: Territorial Control Evaluation
+- **Decision**: A player controls a province immediately when they own strictly more than 50% of all its cells. The denominator is the total number of province cells, not the number of occupied cells. If no player satisfies this condition, the province remains neutral. Ties do not grant control. The required ownership count is `floor(province_cell_count / 2) + 1`. This decision supersedes the earlier full-occupancy control requirement in D038.
+- **Status**: Approved (Supersedes D038 control trigger)
+- **Rationale**: Rewards players for securing decisive mathematical dominance before the province is completely full, creating tension and race conditions.
+
+### D151: Production Activation
+- **Topic**: Regional Yield Activation
+- **Decision**: A controlled province becomes productive only when every constituent cell is occupied (by any player). Cells may be occupied by any combination of players. Control and production eligibility are evaluated independently: a province may be controlled but inactive until fully filled. Production is credited during the controlling player's end-turn resolution, never immediately upon activation.
+- **Status**: Approved
+- **Rationale**: Separates political dominance from full economic realization. Even minority tiles placed by an opponent contribute to filling the province, enabling mutual tactical friction.
+
+### D152: Production Resolution Order
+- **Topic**: End-of-Turn Phase Sequencing
+- **Decision**: The authoritative end-turn resolution sequence is: (1) Ordinary building production, (2) Eligible provincial production, (3) Due bank interest, (4) Evaluation of all victory conditions, (5) Turn transition or victory presentation. Provincial Gold production contributes to the balance used for bank interest calculations. All resource forecasts must purely include eligible provincial production without mutating match state.
+- **Status**: Approved
+- **Rationale**: Integrates regional yields into the established deterministic resolution pipeline (D138) while allowing provincial gold to compound bank interest.
+
+### D153: Territorial Presentation
+- **Topic**: Visual Identity & Board Readability
+- **Decision**: Province boundaries remain identifiable on the board. Replace individual ownership borders with continuous external boundaries around orthogonally connected same-owner tiles. Remove permanent player-number squares from occupied tiles while preserving owner identification in tile inspection. In campaign view: keep building illustrations fully visible, display ownership boundaries in player colors, display discreet province boundaries, and apply subtle controller-based province tinting. Coincident province and ownership boundaries must remain visually distinguishable.
+- **Status**: Approved
+- **Rationale**: Drastically reduces visual clutter on developed boards, unifies contiguous territories, and emphasizes large-scale territorial shapes over repetitive per-cell badges.
+
+### D154: Two Board Visualization Modes
+- **Topic**: User Interface & Board Views
+- **Decision**: Provide two complementary visualization modes sharing the same board, match state, and camera: (1) Campaign view: default operational view with full pixel-art building illustrations, construction, and discreet provincial borders; (2) Province view: strategic consultation view completely hiding building illustrations, emphasizing province shapes, control, rewards, and occupation progress. View switching is presentation-only and does not mutate match state or consume actions.
+- **Status**: Approved
+- **Rationale**: Grants the player an uncluttered strategic overview of the political map without sacrificing operational tactical detail during active construction.
+
+### D155: Province Color Semantics
+- **Topic**: Color Standards & Thematic Separation
+- **Decision**: Province background color strictly represents territorial control: Player 1 (Blue), Player 2 (Red), Neutral (neutral tint). Resource types are represented independently through existing resource icons and colors. Mixed-resource provinces display all non-zero reward components. Province background color must never represent reward types.
+- **Status**: Approved
+- **Rationale**: Prevents visual ambiguity between political dominance and economic reward types.
+
+### D156: Segmented Occupation Indicator
+- **Topic**: Regional Status Display
+- **Decision**: Display a compact segmented occupation bar for each province in province view only. The bar displays Player 1 owned cells, Player 2 owned cells, and empty cells, with a majority threshold indicator and readable ownership information. It must clearly distinguish exactly 50% ownership from an absolute majority.
+- **Status**: Approved
+- **Rationale**: Provides instant mathematical clarity on contestation status, majority margins, and remaining empty cells needed for activation.
+
+### D157: Polished Production Activation Feedback
+- **Topic**: Presentation & Juice
+- **Decision**: When a province transitions to productive state (100% cells occupied under majority control), trigger an expressive graphical animation highlighting all constituent tiles (including opponent tiles), featuring a luminous wave originating from the triggering tile, boundary emphasis, and reward reveal (~1.5s duration). The effect is non-blocking, does not force camera movement, and credits no resources immediately.
+- **Status**: Approved
+- **Rationale**: Celebrates a major milestone of regional activation with high game-feel juice while preserving gameplay decoupling and player agency.
+
+### D158: Recurring Provincial Production Feedback
+- **Topic**: Production Cascade Presentation
+- **Decision**: During end-turn production, briefly illuminate each productive province and display its gains at a representative location within its territory. Mixed-resource rewards remain individually identifiable. Provincial feedback is restrained compared to activation and integrates cleanly into the existing adaptive production cascade within the <= 2.5s budget (D143).
+- **Status**: Approved
+- **Rationale**: Keeps recurring turns fast and readable while clearly attributing provincial yields to their geographic origin.
+
+### D159: Turn-Start Visualization Mode
+- **Topic**: UI Flow & Operational Reset
+- **Decision**: Automatically return to campaign view at the beginning of every new player turn. Switching visualization modes is strictly presentation-only and must not mutate match state, consume actions, or alter RNG state. A permanent view toggle selector and optional `V` keyboard shortcut are provided.
+- **Status**: Approved
+- **Rationale**: Guarantees that players always begin their active turn in the operational view where construction and drafting take place, preventing mode disorientation.
+
+### D160: Reference Province Map
+- **Topic**: Map Specification
+- **Decision**: The existing 12 × 12 reference board contains exactly twelve predefined provinces of irregular shapes and variable sizes: four small provinces (~20 cells combined), five medium provinces (~55 cells combined), and three large provinces (~69 cells combined), summing to all 144 cells. Symmetrical accessibility is preserved for Player 1 starting at (0, 5) and Player 2 starting at (11, 5), favoring accessible smaller provinces near starting areas and high-value larger provinces toward central contested zones.
+- **Status**: Approved
+- **Rationale**: Balances early accessible expansion with high-stakes mid-to-late game central friction on a fixed, hand-crafted map.
+
+### D161: Significant Provincial Rewards
+- **Topic**: Strategic Balancing
+- **Decision**: Provincial rewards provide meaningful strategic incentives without rendering ordinary building production irrelevant. Recommended initial total production ranges per eligible turn: Small (2–3 units), Medium (4–7 units), Large (8–12 units). Each province declares its distribution across Gold, Military Power, and Faith.
+- **Status**: Approved
+- **Rationale**: Positions regional activation as an impactful strategic objective that accelerates victory progression while maintaining the foundational role of building placement.

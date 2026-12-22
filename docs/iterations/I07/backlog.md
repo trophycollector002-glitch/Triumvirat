@@ -1,0 +1,36 @@
+# I07 — Provinces & Regional Rewards: Backlog
+
+### I07-P01: Specifications and Formal Setup
+- **Scope**: Consolidate Product Owner decisions D144 through D161, define the 12-province reference map partition (144 cells), author authoritative functional and technical specifications, establish initial reward balancing guidelines, define measurable acceptance criteria, and outline the implementation backlog. Reconcile historical decisions D038 and D042.
+- **Deliverables**: `docs/decisions.md` (D144–D161), `docs/iterations/I07/scope.md`, `docs/iterations/I07/functional-specification.md`, `docs/iterations/I07/technical-specification.md`, `docs/iterations/I07/acceptance.md`, `docs/iterations/I07/backlog.md`, `docs/iterations/I07/prompts/I07-P01.md`, updated `STATUS.md`.
+- **Status**: Implemented (in review).
+
+### I07-P02: Provincial Gameplay Engine
+- **Scope**: Implement `ProvinceDefinition`, `ProvinceMap`, `ProvinceState`, and `ProvinceService`. Validate reference map partition completeness, uniqueness, and orthogonal connectivity. Implement absolute-majority control (`floor(size / 2) + 1`) and full-occupancy activation rules. Integrate recurring provincial yields into `ProductionService` (Step 2 of end-turn sequence), compounding into bank interest, and implement read-only forecast calculations in `MatchController`.
+- **Deliverables**: Hardened domain engine, data-driven reference map resource, and exhaustive unit test suite.
+- **Status**: Planned.
+
+### I07-P03: Territorial Presentation
+- **Scope**: Implement continuous external territorial boundaries wrapping orthogonally connected same-owner tiles in `BoardView`. Remove permanent player-number squares from placed tiles while preserving sidebar inspection. Add discreet province boundary rendering and subtle controller-based background tinting in Campaign View. Ensure coincident boundaries remain distinguishable.
+- **Deliverables**: Updated `BoardView` rendering pipeline, visual presentation regression tests.
+- **Status**: Planned.
+
+### I07-P04: Strategic Province View
+- **Scope**: Implement dual visualization modes (`Campaign` vs `Province`) with HUD toggle and `V` shortcut. In Province View: hide building illustrations, highlight province shapes and controller colors, display reward badges and segmented occupation bars with majority markers. Implement province inspection sidebar. Ensure automatic reset to Campaign View at turn start.
+- **Deliverables**: Province View rendering, segmented occupation bar component, view toggle controls, and inspection panel.
+- **Status**: Planned.
+
+### I07-P05: Provincial Feedback and Gameplay Integration
+- **Scope**: Implement polished non-blocking province activation animation (~1.5s luminous particle wave and boundary glow) upon reaching productive state. Implement restrained recurring provincial production feedback during the end-turn cascade, preserving the <= 2.5s budget. Deliver updated standalone Windows playable candidate.
+- **Deliverables**: Activation visual juice, cascade feedback integration, playable Windows executable.
+- **Status**: Planned.
+
+### I07-VAL01: Iteration Validation and Balancing
+- **Scope**: Execute full unified regression testing, verify all acceptance criteria, perform Product Owner visual and gameplay manual playtest reviews, and analyze provincial reward balancing across Economic, Military, and Religious playlines.
+- **Deliverables**: QA sign-off, visual evidence logs, initial balancing assessment.
+- **Status**: Planned.
+
+### I07-REL01: Release Closure
+- **Scope**: Finalize documentation, update `STATUS.md`, `ROADMAP.md`, `CHANGELOG.md`, create `v0.7.0` release notes, tag, and export the official binary.
+- **Deliverables**: v0.7.0 archived release executable (`build/windows/v0.7.0-stable/`).
+- **Status**: Planned.

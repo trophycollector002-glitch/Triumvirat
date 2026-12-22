@@ -6,13 +6,13 @@ This document provides a concise operational status of the **Triumvirat** projec
 
 ## 1. Project Snapshot
 
-- **Current Iteration**: `I06 — Tri-Pillar Victory Paths (Completed & Closed)`
-- **Project State**: Release v0.6.0 closed, tagged, and archived; iteration I06 complete.
-- **Current Version**: `0.6.0` (v0.6.0 released; stable references in `build/windows/v0.3.0-stable/`, `build/windows/v0.4.0-stable/`, `build/windows/v0.5.0-stable/`, and `build/windows/v0.6.0-stable/`)
-- **Playable Build**: **Available** at `build/windows/Triumvirat.exe` and archived at `build/windows/v0.6.0-stable/Triumvirat.exe` (v0.6.0 release build with verified `build-info.json` and passing standalone smoke test; stable v0.5.0 archived in `build/windows/v0.5.0-stable/` with SHA-256 `C5786F6D98F18A39B4132681DA82D5AF4F96DA679944033114565BBC493DD466`).
-- **Last Implemented Task**: `[I06-REL01] Release Closure and v0.6.0 Release Versioning`
-- **Current Review Status**: Product Owner approved all ten I06-P05 manual playtest criteria (animation fluidity, dense cascade, counters, tile info, economic/military/religious/combined victories, restart, quit). All 25 acceptance criteria are verified. Reconciled initial balancing analysis: default standard draw presents 3 distinct proposals out of 11 definitions (approximately 27.3% uniform sampling probability per definition; reserve capacity is 6); Military and Faith exhibit symmetric production characteristics (+2/turn for 3g cost); Gold holds structural primacy as both investment currency and victory resource; comprehensive balancing is deferred to regional rewards and confrontation (I07/I08). Acknowledged test coverage boundaries: multi-turn victory scenarios exercise controller commands and verify victory presentation; mixed-resource construction exercises genuine transaction, while merchant interruption portion simulates deduction to test presentation synchronization. Unified validation passing 100% (170 GDScript tests, 4,538 assertions, 24 Python asset tests).
-- **Next Planned Task**: `I07-P01 — Provinces & Regional Rewards Specifications`.
+- **Current Iteration**: `I07 — Provinces & Regional Rewards`
+- **Project State**: Active specification of I07 (`I07-P01` implemented, in review).
+- **Current Version**: `0.6.0` (Development candidate for `v0.7.0`; archived stable references in `build/windows/v0.3.0-stable/`, `build/windows/v0.4.0-stable/`, `build/windows/v0.5.0-stable/`, and `build/windows/v0.6.0-stable/`)
+- **Playable Build**: **Available** at `build/windows/Triumvirat.exe` and archived at `build/windows/v0.6.0-stable/Triumvirat.exe` (v0.6.0 release build with verified `build-info.json` and passing standalone smoke test; stable v0.6.0 SHA-256: `CACA01E6A6C9512418EC97DB36E92F64BC563A9D06F04FDC688F70EC580D1BB5`).
+- **Last Implemented Task**: `[I07-P01] Provinces & Regional Rewards Specifications`
+- **Current Review Status**: Formally initiated iteration I07 targeting v0.7.0. Consolidated approved decisions D144–D161 in `docs/decisions.md` (reconciling historical D038 and D042); authored declarative 12-province reference map partition (144 cells, 4 small of 5 cells, 5 medium of 11 cells, 3 large of 23 cells, verified orthogonal connectivity and fair starting proximity); authored functional specification, technical specification, acceptance criteria (32 testable criteria), and implementation backlog for I07. Unified validation gate passing 100% (170 GDScript tests, 4,538 assertions, 24 Python asset tests).
+- **Next Planned Task**: `I07-P02 — Provincial Gameplay Engine`.
 - **Trading Post Connectivity**: Verified in the eleven-definition production catalog. The regression earns the construction cost, draws and places the Trading Post, then draws and places a 90° Straight Road to its south. Owner resolution adds a +3 ordinary record after an earlier disconnected resolution with zero from the post.
 
 ---
@@ -191,7 +191,7 @@ This document provides a concise operational status of the **Triumvirat** projec
 - **Iteration Closure & v0.5.0 Release Versioning (I05-REL01, Completed)**:
   Unified automated validation passed cleanly (137 GDScript tests, 3,711 assertions, 19 Python tests). Standalone candidate v0.5.0 validated in hands-on playtest by Product Owner. Fast-forward merged `develop` into `master`, created annotated tag `v0.5.0`, generated official release notes (`docs/releases/v0.5.0.md`), and archived stable v0.5.0 binary and manifest under `build/windows/v0.5.0-stable/`.
 
-### Active Tri-Pillar Victory Paths (Iteration I06 — In Progress)
+### Completed Tri-Pillar Victory Paths (Iteration I06 — Approved & Closed)
 - **Tri-Pillar Specifications & Architecture (I06-P01, Reviewed & Approved)**:
   Consolidated approved decisions D129–D142 into `docs/decisions.md`. Established iteration scope, functional and technical specifications, backlog, and measurable acceptance criteria. Reconciled I05 documentation and archived v0.5.0 executable baseline.
 - **Multi-Resource Domain Engine (I06-P02, Implemented)**:
@@ -212,15 +212,22 @@ This document provides a concise operational status of the **Triumvirat** projec
 - **Iteration Closure & v0.6.0 Release Versioning (I06-REL01, Completed)**:
   Finalized release documentation (`docs/releases/v0.6.0.md`), updated `STATUS.md`, `ROADMAP.md`, `CHANGELOG.md`, and `docs/iterations/I06/acceptance.md`. Reconciled initial balancing analysis (standard draw 3/11 = 27.3% uniform probability, reserve capacity 6, military/religious symmetry, gold structural primacy) and documented acknowledged test coverage boundaries. Verified all 25 acceptance criteria. Unified automated validation gate passed cleanly (170 GDScript tests, 4,538 assertions, 24 Python tests). Rebuilt and verified the standalone Windows candidate at `build/windows/Triumvirat.exe`, archived stable release binary under `build/windows/v0.6.0-stable/`, fast-forwarded `master` to the release commit, and created annotated release tag `v0.6.0`.
 
+### Active Iteration: Provinces & Regional Rewards (Iteration I07 — In Progress)
+- **Specifications & Formal Setup (I07-P01, Implemented — In Review)**:
+  - Formally initiated Iteration `I07` targeting version `0.7.0`.
+  - Consolidated Product Owner decisions `D144` through `D161` in `docs/decisions.md`, reconciling historical decisions `D038` (superseding full occupancy control with absolute majority) and `D042` (formalizing recurring multi-resource rewards).
+  - Designed, verified, and documented the 12 × 12 reference province map (144 cells, exactly 12 connected irregular provinces: 4 small of 5 cells, 5 medium of 11 cells, 3 large of 23 cells).
+  - Authored iteration scope (`scope.md`), functional specification (`functional-specification.md`), technical specification (`technical-specification.md`), acceptance criteria (`acceptance.md` with 32 testable criteria), and backlog (`backlog.md`).
+
 | Task ID | Description | Status |
 | :--- | :--- | :--- |
-| `I06-P01` | Tri-pillar victory paths specifications | **Reviewed and approved** |
-| `I06-P02` | Multi-resource domain engine | **Reviewed and approved** |
-| `I06-P03` | Production artwork (Barracks, Church, Icons) | **Reviewed and approved** |
-| `I06-P04` | Resource presentation and feedback | **Reviewed and approved** |
-| `I06-P05` | Victory presentation and playable integration | **Reviewed and approved** |
-| `I06-VAL01` | Iteration validation | **Reviewed and approved** |
-| `I06-REL01` | Release closure and v0.6.0 release versioning | **Completed** |
+| `I07-P01` | Specifications and formal setup | **Implemented** (in review) |
+| `I07-P02` | Provincial gameplay engine | Planned |
+| `I07-P03` | Territorial presentation | Planned |
+| `I07-P04` | Strategic province view | Planned |
+| `I07-P05` | Provincial feedback and gameplay integration | Planned |
+| `I07-VAL01` | Iteration validation and balancing | Planned |
+| `I07-REL01` | Release closure and v0.7.0 release versioning | Planned |
 
 ---
 
@@ -228,13 +235,13 @@ This document provides a concise operational status of the **Triumvirat** projec
 
 - [WORKFLOW.md](WORKFLOW.md) — Collaboration rules, lifecycle, and definition of done.
 - [AGENTS.md](AGENTS.md) — Mandatory development and validation constraints for AI agents.
-- [docs/decisions.md](docs/decisions.md) — Canonical architectural and design decisions (D001–D143).
+- [docs/decisions.md](docs/decisions.md) — Canonical architectural and design decisions (D001–D161).
 - [docs/art/art-direction.md](docs/art/art-direction.md) — Artistic identity, pixel art standards, and rendering baseline.
 - [docs/art/asset-pipeline.md](docs/art/asset-pipeline.md) — Asset production workflow, technical validation, and budgets.
-- [docs/iterations/I06/scope.md](docs/iterations/I06/scope.md) — Scope and goals for iteration I06.
-- [docs/iterations/I06/functional-specification.md](docs/iterations/I06/functional-specification.md) — Authoritative gameplay rules and tri-pillar mechanics for I06.
-- [docs/iterations/I06/technical-specification.md](docs/iterations/I06/technical-specification.md) — Component architecture, resource domain models, and transaction contracts.
-- [docs/iterations/I06/acceptance.md](docs/iterations/I06/acceptance.md) — Acceptance criteria and verification scenarios for I06.
-- [docs/iterations/I06/backlog.md](docs/iterations/I06/backlog.md) — Task breakdown and status for I06.
+- [docs/iterations/I07/scope.md](docs/iterations/I07/scope.md) — Scope and goals for iteration I07.
+- [docs/iterations/I07/functional-specification.md](docs/iterations/I07/functional-specification.md) — Authoritative gameplay rules and provincial mechanics for I07.
+- [docs/iterations/I07/technical-specification.md](docs/iterations/I07/technical-specification.md) — Component architecture, province domain models, and resolution contracts.
+- [docs/iterations/I07/acceptance.md](docs/iterations/I07/acceptance.md) — Acceptance criteria and verification scenarios for I07.
+- [docs/iterations/I07/backlog.md](docs/iterations/I07/backlog.md) — Task breakdown and status for I07.
 - [docs/technical/validation.md](docs/technical/validation.md) — Unified validation command and test framework guide.
 - [docs/technical/build-and-export.md](docs/technical/build-and-export.md) — Windows build pipeline & export guide.
