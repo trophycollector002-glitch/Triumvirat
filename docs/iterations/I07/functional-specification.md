@@ -1,5 +1,7 @@
 # I07 — Provinces & Regional Rewards: Functional Specification
 
+> **Product Owner Approval**: Explicitly approved by the Product Owner (I07-P01 specifications, decisions D144–D161, exact twelve-province reference map, province definitions, reward configurations, and keyboard shortcut `V`).
+
 ## 1. Province Topology & Map Partition
 - **Irregular Grid Partitioning (D144)**: The 12 × 12 game board (144 cells, coordinates `(x, y)` with `0 <= x, y <= 11`) is partitioned into distinct provinces of irregular shapes and variable sizes.
 - **Exhaustive & Disjoint Coverage**: Every board cell belongs to exactly one province. Unassigned cells, overlapping provinces, and gaps are prohibited.
@@ -95,7 +97,11 @@ The reference map contains exactly twelve provinces covering all 144 cells:
 | `12` | `southern_plains` | Plaines-du-Sud | Southern Plains | 23 | 12 | +5 | 0 | +4 | 9 | Southern agricultural & spiritual breadbasket; high economic yield |
 
 ### 5.3 Symmetry and Gameplay Balance
-- **Fair Starting Proximity**: Player 1 starts at `(0, 5)` within `west_haven` (`01`); Player 2 starts at `(11, 5)` within `east_march` (`02`). Both can secure their immediate 5-cell home province in as few as 3 turns.
+- **Fair Starting Proximity & Correct Starting Timing**: Player 1 starts with an occupied house at `(0, 5)` within `west_haven` (`01`); Player 2 starts with an occupied house at `(11, 5)` within `east_march` (`02`).
+  - **Control Timing**: Each player already owns 1 of the 5 constituent cells. Therefore, **two additional successful placements** are sufficient to reach the 3-cell absolute majority threshold ($\lfloor 5 / 2 \rfloor + 1 = 3$) and secure control.
+  - **Activation Timing**: **Four additional successful placements** are required to complete the province alone (or fewer if an opponent places a tile within it).
+  - **Theoretical Bounds**: These represent theoretical minimum placement counts, not guaranteed turn durations, as standard draw availability, gold affordability, and edge compatibility still govern placement pacing.
+  - **Distinction**: Territorial control (political dominance) and production activation (100% full occupancy) remain strictly decoupled.
 - **Flank Balance**: The northern flank features `north_glade` (`03`, Faith) and two military/gold medium provinces (`05`, `06`). The southern flank features `south_fen` (`04`, Military) and two faith/gold medium provinces (`07`, `08`).
 - **Contested Center**: The three large provinces (`10`, `11`, `12`) and the central medium crossing (`09`) form the high-value battleground where mid-to-late game territorial friction occurs.
 

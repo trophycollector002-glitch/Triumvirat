@@ -112,3 +112,15 @@ VICTORY_PILLAR_MILITARY,Pilier militaire,Military Pillar
 VICTORY_PILLAR_RELIGIOUS,Pilier religieux,Religious Pillar
 VICTORY_OBJECTIVE_REACHED,Objectif atteint,Objective Reached
 VICTORY_FINAL_ROUND,Manche {round},Round {round}
+PROVINCE_WEST_HAVEN,Val-d'Ouest,West Haven
+PROVINCE_EAST_MARCH,Marche-de-l'Est,East March
+PROVINCE_NORTH_GLADE,Clairière-du-Nord,North Glade
+PROVINCE_SOUTH_FEN,Marais-du-Sud,South Fen
+PROVINCE_NORTHWEST_RIDGE,Crête-du-Nord-Ouest,Northwest Ridge
+PROVINCE_NORTHEAST_REACH,Fief-du-Nord-Est,Northeast Reach
+PROVINCE_SOUTHWEST_VALLEY,Val-du-Sud-Ouest,Southwest Valley
+PROVINCE_SOUTHEAST_HILLS,Collines-du-Sud-Est,Southeast Hills
+PROVINCE_CENTRAL_CROSSING,Gué-du-Centre,Central Crossing
+PROVINCE_NORTHERN_HIGHLANDS,Hautes-Terres-du-Nord,Northern Highlands
+PROVINCE_GRAND_BASTION,Le Grand Bastion,The Grand Bastion
+PROVINCE_SOUTHERN_PLAINS,Plaines-du-Sud,Southern Plains

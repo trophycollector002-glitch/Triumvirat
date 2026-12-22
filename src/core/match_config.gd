@@ -19,6 +19,9 @@ var max_placements_per_turn: int = 1
 var reserve_capacity: int = 6
 var proposal_count: int = 3
 
+var province_map: ProvinceMap = null
+var enable_provinces: bool = true
+
 # Transitional compatibility accessor
 var victory_gold_threshold: int:
 	get:
@@ -86,4 +89,7 @@ func copy() -> MatchConfig:
 	config.max_placements_per_turn = max_placements_per_turn
 	config.reserve_capacity = reserve_capacity
 	config.proposal_count = proposal_count
+	config.enable_provinces = enable_provinces
+	if province_map != null:
+		config.province_map = province_map.copy()
 	return config

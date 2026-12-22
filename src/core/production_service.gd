@@ -148,7 +148,8 @@ static func calculate_turn_production(
 	current_military: int = 0,
 	current_faith: int = 0,
 	victory_threshold_military: int = 100,
-	victory_threshold_faith: int = 100
+	victory_threshold_faith: int = 100,
+	province_map: ProvinceMap = null
 ) -> ProductionResult:
 	var result := ProductionResult.new()
 	result.starting_gold = current_gold
@@ -248,7 +249,78 @@ static func calculate_turn_production(
 					"amount": gain_faith,
 				})
 
-	# Step 2: Periodic interest production (Bank interest on Gold only, compounding) (D082, D138)
+	# Step 2: Eligible provincial production (D147, D151, D152)
+	# Evaluated in deterministic province order (index in province_map.provinces);
+	# within each province: Gold -> Military Power -> Faith.
+	# Provincial gold compounds into Step 3 bank interest.
+	if province_map != null:
+		var prov_index: int = 0
+		for prov: ProvinceDefinition in province_map.provinces:
+			prov_index += 1
+			if prov == null:
+				continue
+			var pstate: ProvinceState = ProvinceService.evaluate_single_province_state(board, prov)
+			if pstate.is_productive and pstate.controller_id == player_id:
+				var anchor: Vector2i = prov.representative_anchor
+
+				# 2.1 Provincial Gold
+				if prov.reward_gold > 0:
+					var avail_gold: int = maxi(0, MAX_TREASURY - running_gold)
+					var gain_gold: int = mini(prov.reward_gold, avail_gold)
+					running_gold += gain_gold
+					total_credited_gold += gain_gold
+					if gain_gold > 0:
+						result.gain_records.append({
+							"coords": anchor,
+							"player_id": player_id,
+							"resource_type": ResourceType.Type.GOLD,
+							"province_id": prov.id,
+							"sequence": 1000 + prov_index,
+							"category": "province",
+							"is_interest": false,
+							"gain": gain_gold,
+							"amount": gain_gold,
+						})
+
+				# 2.2 Provincial Military Power
+				if prov.reward_military > 0:
+					var avail_mil: int = maxi(0, MAX_TREASURY - running_military)
+					var gain_mil: int = mini(prov.reward_military, avail_mil)
+					running_military += gain_mil
+					total_credited_military += gain_mil
+					if gain_mil > 0:
+						result.gain_records.append({
+							"coords": anchor,
+							"player_id": player_id,
+							"resource_type": ResourceType.Type.MILITARY,
+							"province_id": prov.id,
+							"sequence": 1000 + prov_index,
+							"category": "province",
+							"is_interest": false,
+							"gain": gain_mil,
+							"amount": gain_mil,
+						})
+
+				# 2.3 Provincial Faith
+				if prov.reward_faith > 0:
+					var avail_faith: int = maxi(0, MAX_TREASURY - running_faith)
+					var gain_faith: int = mini(prov.reward_faith, avail_faith)
+					running_faith += gain_faith
+					total_credited_faith += gain_faith
+					if gain_faith > 0:
+						result.gain_records.append({
+							"coords": anchor,
+							"player_id": player_id,
+							"resource_type": ResourceType.Type.FAITH,
+							"province_id": prov.id,
+							"sequence": 1000 + prov_index,
+							"category": "province",
+							"is_interest": false,
+							"gain": gain_faith,
+							"amount": gain_faith,
+						})
+
+	# Step 3: Periodic interest production (Bank interest on Gold only, compounding) (D082, D138, D152)
 	for tile: TileInstance in player_tiles:
 		var def: TileDefinition = catalog.get_definition(tile.definition_id)
 		if def == null or not def.is_valid_definition():
@@ -327,7 +399,8 @@ static func resolve_production(
 	current_military: int = 0,
 	current_faith: int = 0,
 	victory_threshold_military: int = 100,
-	victory_threshold_faith: int = 100
+	victory_threshold_faith: int = 100,
+	province_map: ProvinceMap = null
 ) -> ProductionResult:
 	return calculate_turn_production(board, player_id, current_gold, victory_threshold, catalog,
-		current_military, current_faith, victory_threshold_military, victory_threshold_faith)
+		current_military, current_faith, victory_threshold_military, victory_threshold_faith, province_map)

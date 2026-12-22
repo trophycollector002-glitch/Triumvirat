@@ -36,31 +36,39 @@ A declarative `Resource` defining a single province:
 - `id: StringName`: Unique immutable identifier (e.g. `&"west_haven"`).
 - `name_key: StringName`: Translation key (e.g. `&"PROVINCE_WEST_HAVEN"`).
 - `cells: Array[Vector2i]`: Complete list of grid coordinates belonging to this province.
-- `cell_count: int`: Total number of cells (precomputed, `cells.size()`).
+- `cell_count: int`: Total number of cells (precomputed getter, `cells.size()`).
 - `majority_threshold: int`: Required cell count for control: `(cell_count / 2) + 1`.
-- `reward_gold: int`: Recurring gold production when active.
-- `reward_military: int`: Recurring military production when active.
-- `reward_faith: int`: Recurring faith production when active.
-- `centroid: Vector2`: Geographic center in grid coordinates for HUD badges and pops.
+- `reward_gold: int`: Recurring gold production when active (nonnegative integer).
+- `reward_military: int`: Recurring military production when active (nonnegative integer).
+- `reward_faith: int`: Recurring faith production when active (nonnegative integer).
+- `representative_anchor: Vector2i`: Deterministic representative cell guaranteed to belong to the province (Section 4.3). Algorithm: (1) arithmetic mean of constituent cell centers, (2) select province cell closest to that mean, (3) tie-break by lower `y` (row-major), then lower `x`.
 
 ### 2.2 `ProvinceMap` (`src/data/province_map.gd`)
 A declarative collection resource representing the board's province partition:
 - `map_id: StringName`: Identifier (e.g. `&"reference_12x12"`).
-- `provinces: Array[ProvinceDefinition]`: Array of 12 definitions.
-- `_cell_to_province: Dictionary`: Fast spatial lookup `Vector2i -> ProvinceDefinition`.
-- `validate_partition(board_size: Vector2i) -> bool`:
-  1. Asserts `provinces.size() == 12`.
-  2. Asserts every cell in `Rect2i(0, 0, board_size.x, board_size.y)` is mapped to exactly one province.
-  3. Asserts no overlapping cells between provinces.
-  4. Asserts every province forms a single orthogonally connected component via BFS flood-fill.
-  5. Total cell count equals `board_size.x * board_size.y` (144 for 12 × 12).
+- `provinces: Array[ProvinceDefinition]`: Array of province definitions.
+- `_cell_to_province: Dictionary`: Fast spatial lookup `Vector2i -> ProvinceDefinition` ($O(1)$).
+- `validate_partition(board_dimensions: Vector2i) -> bool`:
+  - **Generic Partition Invariants (Section 4.2, 6)**:
+    1. Asserts positive board dimensions (`board_dimensions.x > 0 and board_dimensions.y > 0`).
+    2. Asserts nonempty province collection.
+    3. Asserts unique, nonempty province identifiers.
+    4. Asserts each province is valid (`is_valid_definition()`: nonempty, nonnegative rewards, no internal duplicates, 4-way orthogonally connected via BFS).
+    5. Asserts every constituent cell is within board bounds.
+    6. Asserts no cell is shared across multiple provinces (disjoint partition).
+    7. Asserts total cells mapped equals `board_dimensions.x * board_dimensions.y` (exhaustive coverage).
+    8. Asserts representative anchor belongs to its province.
+- `validate_reference_map() -> bool`: Dedicated reference-map assertions (exactly 12 provinces, 144 cells, 4 small 5-cell, 5 medium 11-cell, 3 large 23-cell, starting fiefs (0, 5) in `west_haven` and (11, 5) in `east_march`).
+- `create_reference_map() -> ProvinceMap`: Static factory constructing the canonical 12-province reference map.
 
 ### 2.3 `ProvinceState` (`src/core/province_state.gd`)
 A detached snapshot object representing the evaluated state of a province at a given moment:
 - `province_id: StringName`
+- `total_cells: int`
 - `p1_cells: int`: Count of cells occupied by Player 1.
 - `p2_cells: int`: Count of cells occupied by Player 2.
-- `empty_cells: int`: `cell_count - (p1_cells + p2_cells)`.
+- `empty_cells: int`: `total_cells - (p1_cells + p2_cells)`.
+- `majority_threshold: int`: `(total_cells / 2) + 1`.
 - `controller_id: int`: `1`, `2`, or `0` (Neutral).
 - `is_productive: bool`: `true` if `controller_id > 0` and `empty_cells == 0`.
 - `lifecycle_state: LifecycleState`:
@@ -73,54 +81,25 @@ A detached snapshot object representing the evaluated state of a province at a g
 ### 3.1 `ProvinceService` (`src/core/province_service.gd`)
 Pure static domain logic:
 ```gdscript
-static func evaluate_province_states(board: BoardState, map: ProvinceMap) -> Dictionary[StringName, ProvinceState]:
-    var states: Dictionary = {}
-    for prov in map.provinces:
-        var p1_count: int = 0
-        var p2_count: int = 0
-        for cell in prov.cells:
-            var tile := board.get_tile(cell)
-            if tile != null:
-                if tile.owner_id == 1: p1_count += 1
-                elif tile.owner_id == 2: p2_count += 1
-
-        var state := ProvinceState.new()
-        state.province_id = prov.id
-        state.p1_cells = p1_count
-        state.p2_cells = p2_count
-        state.empty_cells = prov.cell_count - (p1_count + p2_count)
-
-        if p1_count >= prov.majority_threshold:
-            state.controller_id = 1
-        elif p2_count >= prov.majority_threshold:
-            state.controller_id = 2
-        else:
-            state.controller_id = 0
-
-        state.is_productive = (state.controller_id > 0 and state.empty_cells == 0)
-        if state.is_productive:
-            state.lifecycle_state = ProvinceState.LifecycleState.CONTROLLED_PRODUCTIVE
-        elif state.controller_id > 0:
-            state.lifecycle_state = ProvinceState.LifecycleState.CONTROLLED_INACTIVE
-        else:
-            state.lifecycle_state = ProvinceState.LifecycleState.NEUTRAL
-
-        states[prov.id] = state
-    return states
+static func evaluate_single_province_state(board: BoardState, prov: ProvinceDefinition) -> ProvinceState
+static func evaluate_province_states(board: BoardState, map: ProvinceMap) -> Dictionary
+static func detect_activation_transitions(previous_states: Dictionary, current_states: Dictionary) -> Array[StringName]
 ```
 
 ### 3.2 Production Resolution Pipeline Integration (D152)
-In `ProductionService.calculate_turn_production(...)`:
+In `ProductionService.calculate_turn_production(..., province_map: ProvinceMap = null)`:
 1. **Building Production**: Ordinary building production records are evaluated and accumulated into `running_gold`, `running_military`, `running_faith`.
-2. **Provincial Production**:
-   - For each province in `map.provinces` (deterministic iteration order by province index):
-     - If `state.is_productive and state.controller_id == active_player_id`:
-       - Append `gain_record` with `category: "province"`, `province_id: prov.id`, `coords: prov.centroid`.
+2. **Provincial Production (Step 2)**:
+   - For each province in `province_map.provinces` (deterministic iteration order by definition index):
+     - Evaluate `pstate = ProvinceService.evaluate_single_province_state(board, prov)`.
+     - If `pstate.is_productive and pstate.controller_id == player_id`:
+       - One compatible gain record is generated per nonzero reward component (Section 4.4):
+         `category: "province"`, `is_interest: false`, `province_id: prov.id`, `coords: prov.representative_anchor`, `resource_type`, `gain`, `amount`.
        - Add `prov.reward_gold` to `running_gold`.
        - Add `prov.reward_military` to `running_military`.
        - Add `prov.reward_faith` to `running_faith`.
-3. **Due Bank Interest**: Computed on `running_gold` (which now incorporates provincial gold!).
-4. **Victory Check**: Evaluated against the combined resulting balances.
+3. **Due Bank Interest (Step 3)**: Computed on `running_gold` (which now incorporates provincial gold, ensuring compound interest math D082, D152).
+4. **Victory Check (Step 4)**: Evaluated against the combined resulting balances.
 
 ## 4. Presentation & Visualization Modes
 ### 4.1 Continuous Ownership Boundary Rendering (D153)
@@ -164,6 +143,18 @@ A lightweight custom control (`src/scenes/match/segmented_occupation_bar.gd`):
   - Integrated into the existing `_schedule_production_presentation` timeline (D143 <= 2.5s budget).
 
 ## 5. Lifecycle & Match Integrity
+- **Activation Transition Signal**: `MatchController.province_activated(activation_data: Dictionary)` emitted only upon authoritative tile placements causing an inactive-to-`CONTROLLED_PRODUCTIVE` transition. Contains `province_id`, `controller_id`, `triggering_cell`, previous/resulting states, rewards, `turn_id`, `match_generation`.
 - **Turn-Start Auto-Reset (D159)**: `MatchScreen._on_turn_started` resets `visualization_mode = VisualizationMode.CAMPAIGN`.
-- **Restart Purity**: Calling `restart_match()` clears all province controller records, resets occupation bars, and terminates any active activation tweens.
-- **Detached API**: `MatchController.get_province_states()` returns cloned copies to prevent UI mutations from leaking into authoritative game state.
+- **Restart Purity**: Calling `restart_match()` clears recent activation records, resets province states, and terminates any active activation tweens.
+- **Detached API**: `MatchController.get_province_states()`, `get_province_state()`, and `get_province_map()` return cloned copies to prevent UI mutations from leaking into authoritative game state.
+
+## 6. Deferred Presentation Requirements (Section 4.5)
+The following specific requirements were identified during review and are formally catalogued for future tasks:
+- **`I07-P03` (Territorial Presentation)**: Coincident province and ownership boundaries must remain visually distinguishable, including shared boundary edges between opposing players. One player's border must never overwrite or visually erase the adjacent player's border.
+- **`I07-P04` (Strategic Province View)**:
+  - Clicking a province while in Province View must open its inspection details without triggering construction or ordinary tile inspection.
+  - Use the approved `V` shortcut and preserve camera position and zoom when switching visualization modes.
+  - Visually distinguish potential provincial rewards from currently active recurring production.
+- **`I07-P05` (Provincial Feedback & Integration)**:
+  - Use the valid `representative_anchor` for provincial gain records and recurring production pop feedback.
+  - Preserve the complete province-shaped activation effect covering all constituent tiles (including opponent tiles in the province).

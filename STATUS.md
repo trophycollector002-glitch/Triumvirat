@@ -7,12 +7,12 @@ This document provides a concise operational status of the **Triumvirat** projec
 ## 1. Project Snapshot
 
 - **Current Iteration**: `I07 — Provinces & Regional Rewards`
-- **Project State**: Active specification of I07 (`I07-P01` implemented, in review).
+- **Project State**: Active development of I07 (`I07-P02` implemented, in review).
 - **Current Version**: `0.6.0` (Development candidate for `v0.7.0`; archived stable references in `build/windows/v0.3.0-stable/`, `build/windows/v0.4.0-stable/`, `build/windows/v0.5.0-stable/`, and `build/windows/v0.6.0-stable/`)
-- **Playable Build**: **Available** at `build/windows/Triumvirat.exe` and archived at `build/windows/v0.6.0-stable/Triumvirat.exe` (v0.6.0 release build with verified `build-info.json` and passing standalone smoke test; stable v0.6.0 SHA-256: `CACA01E6A6C9512418EC97DB36E92F64BC563A9D06F04FDC688F70EC580D1BB5`).
-- **Last Implemented Task**: `[I07-P01] Provinces & Regional Rewards Specifications`
-- **Current Review Status**: Formally initiated iteration I07 targeting v0.7.0. Consolidated approved decisions D144–D161 in `docs/decisions.md` (reconciling historical D038 and D042); authored declarative 12-province reference map partition (144 cells, 4 small of 5 cells, 5 medium of 11 cells, 3 large of 23 cells, verified orthogonal connectivity and fair starting proximity); authored functional specification, technical specification, acceptance criteria (32 testable criteria), and implementation backlog for I07. Unified validation gate passing 100% (170 GDScript tests, 4,538 assertions, 24 Python asset tests).
-- **Next Planned Task**: `I07-P02 — Provincial Gameplay Engine`.
+- **Playable Build**: **Available** at `build/windows/Triumvirat.exe` (v0.6.0 candidate for I07-P02 with verified `build-info.json` and passing standalone smoke test; stable v0.6.0 archived in `build/windows/v0.6.0-stable/` with SHA-256 `CACA01E6A6C9512418EC97DB36E92F64BC563A9D06F04FDC688F70EC580D1BB5`).
+- **Last Implemented Task**: `[I07-P02] Provincial Gameplay Engine`
+- **Current Review Status**: Product Owner explicitly approved I07-P01 specifications, decisions D144–D161, 12-province reference map, province definitions, reward configurations, and keyboard shortcut `V`. Implemented authoritative provincial gameplay engine: `ProvinceDefinition` (deterministic representative anchor calculation), `ProvinceMap` (generic partition validation and 12-province reference map factory), `ProvinceState`, and `ProvinceService` (absolute-majority control `floor(size / 2) + 1` and 100% full-occupancy activation). Integrated recurring provincial yields into `ProductionService` (Step 2) with compound bank interest math (D152) and pure forecast calculation. Exposed `province_activated` signal contract for presentation. Added 12 bilingual province names in `translations.csv`. Created comprehensive test suite `tests/test_province_engine.gd` (20 tests, 216 assertions). Unified validation gate passing 100% (190 GDScript tests, 4,754 assertions, 24 Python asset tests). Rebuilt standalone Windows playtest executable under D022.
+- **Next Planned Task**: `I07-P03 — Territorial Presentation`.
 - **Trading Post Connectivity**: Verified in the eleven-definition production catalog. The regression earns the construction cost, draws and places the Trading Post, then draws and places a 90° Straight Road to its south. Owner resolution adds a +3 ordinary record after an earlier disconnected resolution with zero from the post.
 
 ---
@@ -213,16 +213,29 @@ This document provides a concise operational status of the **Triumvirat** projec
   Finalized release documentation (`docs/releases/v0.6.0.md`), updated `STATUS.md`, `ROADMAP.md`, `CHANGELOG.md`, and `docs/iterations/I06/acceptance.md`. Reconciled initial balancing analysis (standard draw 3/11 = 27.3% uniform probability, reserve capacity 6, military/religious symmetry, gold structural primacy) and documented acknowledged test coverage boundaries. Verified all 25 acceptance criteria. Unified automated validation gate passed cleanly (170 GDScript tests, 4,538 assertions, 24 Python tests). Rebuilt and verified the standalone Windows candidate at `build/windows/Triumvirat.exe`, archived stable release binary under `build/windows/v0.6.0-stable/`, fast-forwarded `master` to the release commit, and created annotated release tag `v0.6.0`.
 
 ### Active Iteration: Provinces & Regional Rewards (Iteration I07 — In Progress)
-- **Specifications & Formal Setup (I07-P01, Implemented — In Review)**:
+- **Specifications & Formal Setup (I07-P01, Reviewed & Approved)**:
   - Formally initiated Iteration `I07` targeting version `0.7.0`.
-  - Consolidated Product Owner decisions `D144` through `D161` in `docs/decisions.md`, reconciling historical decisions `D038` (superseding full occupancy control with absolute majority) and `D042` (formalizing recurring multi-resource rewards).
+  - Consolidated Product Owner decisions `D144` through `D161` in `docs/decisions.md`, reconciling historical decisions `D038` and `D042`.
   - Designed, verified, and documented the 12 × 12 reference province map (144 cells, exactly 12 connected irregular provinces: 4 small of 5 cells, 5 medium of 11 cells, 3 large of 23 cells).
-  - Authored iteration scope (`scope.md`), functional specification (`functional-specification.md`), technical specification (`technical-specification.md`), acceptance criteria (`acceptance.md` with 32 testable criteria), and backlog (`backlog.md`).
+  - Product Owner explicitly approved specifications, reference map, reward configurations, and `V` shortcut.
+
+- **Provincial Gameplay Engine (I07-P02, Implemented — In Review)**:
+  - Implemented declarative data models `ProvinceDefinition` and `ProvinceMap` with generic partition validation and reference map factory.
+  - Implemented deterministic `representative_anchor` computation guaranteed to belong to its province.
+  - Implemented `ProvinceState` and `ProvinceService` for pure derived evaluation of absolute-majority control (`floor(size / 2) + 1`) and full-occupancy activation (100% occupied cells).
+  - Integrated provincial yields into `ProductionService` (Step 2, between ordinary buildings and bank interest), with provincial gold compounding into bank interest (D152).
+  - Generated compatible gain records with `category: "province"` and anchor coordinates, fully compatible with the existing adaptive production presentation scheduler (D143).
+  - Implemented pure `forecast_turn_production` integrating active provincial yields and resulting bank interest without side effects.
+  - Integrated `province_activated` signal contract on `MatchController` detecting activation transitions on authoritative placements.
+  - Registered bilingual French and English province names in `translations.csv`.
+  - Created comprehensive test suite `tests/test_province_engine.gd` (20 tests, 216 assertions) covering partition validation, control, activation, production, bank compounding, forecasts, lifecycle, and multi-turn playable integration.
+  - Unified automated validation gate passed 100% (190 GDScript tests, 4,754 assertions, 24 Python asset tests).
+  - Rebuilt and smoke-tested canonical Windows playtest executable at `build/windows/Triumvirat.exe` under D022.
 
 | Task ID | Description | Status |
 | :--- | :--- | :--- |
-| `I07-P01` | Specifications and formal setup | **Implemented** (in review) |
-| `I07-P02` | Provincial gameplay engine | Planned |
+| `I07-P01` | Specifications and formal setup | **Reviewed and approved** |
+| `I07-P02` | Provincial gameplay engine | **Implemented** (in review) |
 | `I07-P03` | Territorial presentation | Planned |
 | `I07-P04` | Strategic province view | Planned |
 | `I07-P05` | Provincial feedback and gameplay integration | Planned |

@@ -5,6 +5,8 @@ extends RefCounted
 signal state_changed
 ## Emitted upon successful merchant purchase transaction.
 signal merchant_purchase_completed(player_id: int, coords: Vector2i, definition_id: StringName, cost: int)
+## Emitted when an authoritative tile placement activates a province to CONTROLLED_PRODUCTIVE state (D151, D157).
+signal province_activated(activation_data: Dictionary)
 
 enum State { UNINITIALIZED, PLAYER_TURN, MATCH_OVER }
 enum TurnPhase { DRAW = 0, ACTIONS = 1, RESOLUTION = 2, ACQUISITION = 0 }
@@ -29,12 +31,27 @@ var _resolution_result: ProductionService.ProductionResult = null
 var _notifying: bool = false
 var _current_proposals: Array[StringName] = []
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+var _province_map: ProvinceMap = null
+var _province_states: Dictionary = {} # StringName -> ProvinceState
+var _recent_province_activations: Array[Dictionary] = []
 
 
 func initialize_match(config: MatchConfig) -> bool:
 	if _state != State.UNINITIALIZED or config == null or not config.is_valid():
 		return false
 	_config = config.copy()
+
+	# Province map initialization (Section 6, 11)
+	if config.province_map != null:
+		if config.province_map.validate_partition(Vector2i(config.board_width, config.board_height)):
+			_province_map = config.province_map.copy()
+		else:
+			return false
+	elif config.enable_provinces and config.board_width == 12 and config.board_height == 12:
+		_province_map = ProvinceMap.create_reference_map()
+	else:
+		_province_map = null
+
 	_reset_match()
 	return true
 
@@ -147,7 +164,8 @@ func forecast_turn_production(player_id: int) -> ProductionService.ProductionRes
 	var player: PlayerState = _players[player_id]
 	var result: ProductionService.ProductionResult = ProductionService.calculate_turn_production(
 		_board, player.id, player.gold, _config.victory_threshold_gold, _catalog,
-		player.military, player.faith, _config.victory_threshold_military, _config.victory_threshold_faith
+		player.military, player.faith, _config.victory_threshold_military, _config.victory_threshold_faith,
+		_province_map
 	)
 	return result.copy()
 
@@ -192,6 +210,30 @@ func get_all_tile_definitions() -> Array[TileDefinition]:
 
 func has_tile_definition(definition_id: StringName) -> bool:
 	return _catalog.has_definition(definition_id)
+
+
+func get_province_map() -> ProvinceMap:
+	return _province_map.copy() if _province_map != null else null
+
+
+func get_province_states() -> Dictionary:
+	var result: Dictionary = {}
+	for pid: Variant in _province_states:
+		var st: ProvinceState = _province_states[pid]
+		result[pid] = st.copy() if st != null else null
+	return result
+
+
+func get_province_state(province_id: StringName) -> ProvinceState:
+	var st: ProvinceState = _province_states.get(province_id, null)
+	return st.copy() if st != null else null
+
+
+func get_recent_province_activations() -> Array[Dictionary]:
+	var dup: Array[Dictionary] = []
+	for act: Dictionary in _recent_province_activations:
+		dup.append(act.duplicate())
+	return dup
 
 
 ## Evaluates pure geometric placement compatibility on the board, independent of player treasury or allowances.
@@ -419,6 +461,32 @@ func try_place_from_reserve(player_id: int, expected_turn_id: int, coords: Vecto
 	player.faith -= def.placement_cost_faith
 	player.remove_from_reserve(slot_index)
 	player.placement_allowance -= 1
+
+	# Province control and activation transition evaluation (D150, D151, D157)
+	if _province_map != null:
+		var new_states: Dictionary = ProvinceService.evaluate_province_states(_board, _province_map)
+		var activated_pids: Array[StringName] = ProvinceService.detect_activation_transitions(_province_states, new_states)
+		for pid: StringName in activated_pids:
+			var prov: ProvinceDefinition = _province_map.get_province_by_id(pid)
+			var pstate: ProvinceState = new_states[pid]
+			var prev_st: ProvinceState = _province_states.get(pid, null)
+			var prev_lifecycle: int = prev_st.lifecycle_state if prev_st != null else ProvinceState.LifecycleState.NEUTRAL
+			var act_record: Dictionary = {
+				"province_id": pid,
+				"controller_id": pstate.controller_id,
+				"triggering_cell": coords,
+				"previous_lifecycle_state": prev_lifecycle,
+				"resulting_lifecycle_state": pstate.lifecycle_state,
+				"reward_gold": prov.reward_gold if prov != null else 0,
+				"reward_military": prov.reward_military if prov != null else 0,
+				"reward_faith": prov.reward_faith if prov != null else 0,
+				"turn_id": _turn_id,
+				"match_generation": _match_generation,
+			}
+			_recent_province_activations.append(act_record)
+			province_activated.emit(act_record)
+		_province_states = new_states
+
 	_notify_state_changed()
 	return true
 
@@ -460,7 +528,8 @@ func begin_turn_resolution(expected_turn_id: int) -> ProductionService.Productio
 
 	var result: ProductionService.ProductionResult = ProductionService.calculate_turn_production(
 		_board, player.id, player.gold, _config.victory_threshold_gold, _catalog,
-		player.military, player.faith, _config.victory_threshold_military, _config.victory_threshold_faith
+		player.military, player.faith, _config.victory_threshold_military, _config.victory_threshold_faith,
+		_province_map
 	)
 	player.gold = result.resulting_gold
 	player.military = result.resulting_military
@@ -533,6 +602,13 @@ func _reset_match() -> void:
 		starting_house.placement_sequence = _next_placement_sequence
 		_next_placement_sequence += 1
 		_board.place_tile(starting_house)
+
+	_recent_province_activations.clear()
+	if _province_map != null:
+		_province_states = ProvinceService.evaluate_province_states(_board, _province_map)
+	else:
+		_province_states.clear()
+
 	_active_player_id = 1
 	_winner_id = 0
 	_winner_victory_paths.clear()
