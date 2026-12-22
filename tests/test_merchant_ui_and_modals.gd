@@ -1123,7 +1123,7 @@ func test_25_end_turn_and_restart_clean_up_spending_animation() -> void:
 	assert_eq(_engine.get_player(1).gold, 9, "Final authoritative gold must be 8 + 1 = 9")
 	assert_eq(_screen._displayed_gold, 9, "Final displayed gold must be 9")
 	assert_eq(progress.value, 9.0, "Victory progress bar must be synchronized to final gold")
-	assert_eq(_screen._hud.get_node("%PlayerOne/Content/Row/Balance").text, "9 / 100 or")
+	assert_eq(_screen._hud.get_node("%PlayerOne/Content/Row/Balance").text, "9 / %d or" % _engine.get_victory_gold_threshold())
 
 	# Restart match clears all active pops and tweens
 	_engine.restart_match()

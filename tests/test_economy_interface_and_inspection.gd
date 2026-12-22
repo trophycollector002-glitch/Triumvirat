@@ -271,9 +271,10 @@ func test_draw_cards_construction_cost_and_affordability() -> void:
 
 func test_hud_income_forecast_display_and_progress_extension() -> void:
 	await _tree.process_frame
+	var target: int = _engine.get_victory_gold_threshold()
 	# Turn 1: Player 1 has 1 starting House -> forecasts +1 gold at end of turn (D096)
 	var p1_bal: Label = _hud.get_node("%PlayerOne/Content/Row/Balance")
-	assert_eq(p1_bal.text, "0 / 100 or (+1)")
+	assert_eq(p1_bal.text, "0 / %d or (+1)" % target)
 
 	var forecast_prog_1: ProgressBar = _hud.get_node("%PlayerOne/Content/Progress/ForecastProgress")
 	assert_not_null(forecast_prog_1)
@@ -282,7 +283,7 @@ func test_hud_income_forecast_display_and_progress_extension() -> void:
 
 	# Player 2 is inactive -> no forecast shown on Player 2 card
 	var p2_bal: Label = _hud.get_node("%PlayerTwo/Content/Row/Balance")
-	assert_eq(p2_bal.text, "0 / 100 or")
+	assert_eq(p2_bal.text, "0 / %d or" % target)
 	var forecast_prog_2: ProgressBar = _hud.get_node("%PlayerTwo/Content/Progress/ForecastProgress")
 	assert_false(forecast_prog_2.visible)
 
@@ -300,7 +301,7 @@ func test_hud_income_forecast_display_and_progress_extension() -> void:
 	await _tree.process_frame
 
 	# Now P1 has 2 Houses -> forecast dynamically updates to (+2)!
-	assert_eq(p1_bal.text, "0 / 100 or (+2)")
+	assert_eq(p1_bal.text, "0 / %d or (+2)" % target)
 	assert_eq(forecast_prog_1.value, 2.0)
 
 	# Forecast is strictly read-only: player gold is still 0
