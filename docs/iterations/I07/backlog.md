@@ -8,6 +8,11 @@
 ### I07-P02: Provincial Gameplay Engine
 - **Scope**: Implement `ProvinceDefinition`, `ProvinceMap`, `ProvinceState`, and `ProvinceService`. Validate reference map partition completeness, uniqueness, and orthogonal connectivity. Implement absolute-majority control (`floor(size / 2) + 1`) and full-occupancy activation rules. Integrate recurring provincial yields into `ProductionService` (Step 2 of end-turn sequence), compounding into bank interest, and implement read-only forecast calculations in `MatchController`. Expose `province_activated` transition contract.
 - **Deliverables**: Hardened domain engine (`src/data/province_definition.gd`, `src/data/province_map.gd`, `src/core/province_state.gd`, `src/core/province_service.gd`), updated `ProductionService`, `MatchConfig`, and `MatchController`, bilingual translations in `translations.csv`, updated Windows playtest executable at `build/windows/Triumvirat.exe`, and exhaustive unit test suite (`tests/test_province_engine.gd`, 20 tests, 216 assertions).
+- **Status**: **Reviewed and approved**.
+
+### I07-P02-F01: Provincial Engine Integrity and Regression Hardening
+- **Scope**: Commit authoritative province states before emitting `province_activated`; emit detached payloads under reentrancy protection (`_notifying = true`); harden `ProvinceMap` index lifecycle (clear index on validation failure, concise diagnostics); ensure reference map validation before match initialization; clarify `enable_provinces = false` priority; add 144-cell reference fixture test and anchor permutation stability; add discriminating bank compounding threshold test (23g + 5g houses = 28g -> +2g prov = 30g -> 2g interest vs 1g -> 32g total); add genuine public-command multi-turn integration test without private reserve/board mutation; add presentation scheduler compatibility test.
+- **Deliverables**: Hardened `MatchController` and `ProvinceMap`, expanded `tests/test_province_engine.gd` (26 tests, 281 assertions, total suite 198 tests, 5,218 assertions), refreshed Windows playtest executable at `build/windows/Triumvirat.exe`.
 - **Status**: **Implemented** (in review).
 
 ### I07-P03: Territorial Presentation

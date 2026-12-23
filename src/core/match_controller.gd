@@ -41,14 +41,19 @@ func initialize_match(config: MatchConfig) -> bool:
 		return false
 	_config = config.copy()
 
-	# Province map initialization (Section 6, 11)
-	if config.province_map != null:
+	# Province map initialization (Section 2, 6, 11)
+	if not config.enable_provinces:
+		_province_map = null
+	elif config.province_map != null:
 		if config.province_map.validate_partition(Vector2i(config.board_width, config.board_height)):
 			_province_map = config.province_map.copy()
 		else:
 			return false
-	elif config.enable_provinces and config.board_width == 12 and config.board_height == 12:
-		_province_map = ProvinceMap.create_reference_map()
+	elif config.board_width == 12 and config.board_height == 12:
+		var ref_map: ProvinceMap = ProvinceMap.create_reference_map()
+		if not ref_map.validate_reference_map():
+			return false
+		_province_map = ref_map
 	else:
 		_province_map = null
 
@@ -463,6 +468,7 @@ func try_place_from_reserve(player_id: int, expected_turn_id: int, coords: Vecto
 	player.placement_allowance -= 1
 
 	# Province control and activation transition evaluation (D150, D151, D157)
+	var newly_activated_records: Array[Dictionary] = []
 	if _province_map != null:
 		var new_states: Dictionary = ProvinceService.evaluate_province_states(_board, _province_map)
 		var activated_pids: Array[StringName] = ProvinceService.detect_activation_transitions(_province_states, new_states)
@@ -483,11 +489,17 @@ func try_place_from_reserve(player_id: int, expected_turn_id: int, coords: Vecto
 				"turn_id": _turn_id,
 				"match_generation": _match_generation,
 			}
-			_recent_province_activations.append(act_record)
-			province_activated.emit(act_record)
+			_recent_province_activations.append(act_record.duplicate(true))
+			newly_activated_records.append(act_record.duplicate(true))
+		# Commit authoritative state before notifying subscribers (Section 1)
 		_province_states = new_states
 
-	_notify_state_changed()
+	# Notification under reentrancy lock (_notifying = true)
+	_notifying = true
+	for act_record: Dictionary in newly_activated_records:
+		province_activated.emit(act_record.duplicate(true))
+	state_changed.emit()
+	_notifying = false
 	return true
 
 

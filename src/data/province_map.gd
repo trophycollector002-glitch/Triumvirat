@@ -7,9 +7,22 @@ extends Resource
 @export var map_id: StringName = &""
 @export var provinces: Array[ProvinceDefinition] = []
 
+var last_validation_error: String = ""
 var _cell_to_province: Dictionary = {} # Vector2i -> ProvinceDefinition
 var _id_to_province: Dictionary = {} # StringName -> ProvinceDefinition
 var _indexed: bool = false
+var _is_partition_valid: bool = false
+
+
+func get_last_validation_error() -> String:
+	return last_validation_error
+
+
+func invalidate_index() -> void:
+	_cell_to_province.clear()
+	_id_to_province.clear()
+	_indexed = false
+	_is_partition_valid = false
 
 
 func _rebuild_index() -> void:
@@ -26,12 +39,16 @@ func _rebuild_index() -> void:
 
 
 func get_province_at(coords: Vector2i) -> ProvinceDefinition:
+	if not _is_partition_valid:
+		return null
 	if not _indexed:
 		_rebuild_index()
 	return _cell_to_province.get(coords, null)
 
 
 func get_province_by_id(target_id: StringName) -> ProvinceDefinition:
+	if not _is_partition_valid:
+		return null
 	if not _indexed:
 		_rebuild_index()
 	return _id_to_province.get(target_id, null)
@@ -48,9 +65,14 @@ func get_all_provinces() -> Array[ProvinceDefinition]:
 ## Generic partition validator: validates any supplied partition against supplied board dimensions (Section 4.2, 6).
 ## Does NOT hardcode 12 provinces or 12x12 board.
 func validate_partition(board_dimensions: Vector2i) -> bool:
+	invalidate_index()
+	last_validation_error = ""
+
 	if board_dimensions.x <= 0 or board_dimensions.y <= 0:
+		last_validation_error = "Board dimensions must be positive, got (%d, %d)" % [board_dimensions.x, board_dimensions.y]
 		return false
 	if provinces.is_empty():
+		last_validation_error = "Province collection is empty"
 		return false
 
 	var seen_ids: Dictionary = {}
@@ -58,33 +80,44 @@ func validate_partition(board_dimensions: Vector2i) -> bool:
 
 	for prov: ProvinceDefinition in provinces:
 		if prov == null:
+			last_validation_error = "Null province definition encountered"
 			return false
-		if prov.id.is_empty() or seen_ids.has(prov.id):
+		if prov.id.is_empty():
+			last_validation_error = "Province identifier cannot be empty"
+			return false
+		if seen_ids.has(prov.id):
+			last_validation_error = "Duplicate province identifier: '%s'" % str(prov.id)
 			return false
 		seen_ids[prov.id] = true
 
 		if not prov.is_valid_definition():
+			last_validation_error = "Province '%s' has an invalid definition (empty cells, negative rewards, or disconnected territory)" % str(prov.id)
 			return false
 
 		# Ensure anchor belongs to the province
 		var anchor: Vector2i = prov.representative_anchor
 		if not prov.has_cell(anchor):
+			last_validation_error = "Representative anchor (%d, %d) does not belong to province '%s'" % [anchor.x, anchor.y, str(prov.id)]
 			return false
 
 		for c: Vector2i in prov.cells:
 			# Within board bounds
 			if c.x < 0 or c.x >= board_dimensions.x or c.y < 0 or c.y >= board_dimensions.y:
+				last_validation_error = "Cell (%d, %d) in province '%s' is outside board bounds (%d, %d)" % [c.x, c.y, str(prov.id), board_dimensions.x, board_dimensions.y]
 				return false
 			# No cell shared by multiple provinces
 			if seen_cells.has(c):
+				last_validation_error = "Cell (%d, %d) in province '%s' overlaps with province '%s'" % [c.x, c.y, str(prov.id), str(seen_cells[c])]
 				return false
 			seen_cells[c] = prov.id
 
 	# Every board cell must belong to exactly one province
 	var total_expected_cells: int = board_dimensions.x * board_dimensions.y
 	if seen_cells.size() != total_expected_cells:
+		last_validation_error = "Incomplete partition: covered %d cells, expected %d cells for board (%d, %d)" % [seen_cells.size(), total_expected_cells, board_dimensions.x, board_dimensions.y]
 		return false
 
+	_is_partition_valid = true
 	_rebuild_index()
 	return true
 
@@ -94,6 +127,8 @@ func validate_reference_map() -> bool:
 	if not validate_partition(Vector2i(12, 12)):
 		return false
 	if provinces.size() != 12:
+		last_validation_error = "Reference map must contain exactly 12 provinces, got %d" % provinces.size()
+		invalidate_index()
 		return false
 
 	var small_count: int = 0
@@ -109,17 +144,25 @@ func validate_reference_map() -> bool:
 			23:
 				large_count += 1
 			_:
+				last_validation_error = "Province '%s' has unexpected cell count %d (expected 5, 11, or 23)" % [str(prov.id), prov.cell_count]
+				invalidate_index()
 				return false
 
 	if small_count != 4 or medium_count != 5 or large_count != 3:
+		last_validation_error = "Reference map size distribution mismatch: expected 4 small, 5 medium, 3 large, got %d small, %d medium, %d large" % [small_count, medium_count, large_count]
+		invalidate_index()
 		return false
 
 	# Verify starting positions
 	var p1_prov: ProvinceDefinition = get_province_at(Vector2i(0, 5))
 	var p2_prov: ProvinceDefinition = get_province_at(Vector2i(11, 5))
 	if p1_prov == null or p1_prov.id != &"west_haven":
+		last_validation_error = "Starting position (0, 5) must belong to 'west_haven', got '%s'" % (str(p1_prov.id) if p1_prov != null else "null")
+		invalidate_index()
 		return false
 	if p2_prov == null or p2_prov.id != &"east_march":
+		last_validation_error = "Starting position (11, 5) must belong to 'east_march', got '%s'" % (str(p2_prov.id) if p2_prov != null else "null")
+		invalidate_index()
 		return false
 
 	return true
@@ -301,7 +344,7 @@ static func create_reference_map() -> ProvinceMap:
 	defs.append(p12)
 
 	pmap.provinces = defs
-	pmap._rebuild_index()
+	pmap.validate_reference_map()
 	return pmap
 
 
@@ -312,5 +355,7 @@ func copy() -> ProvinceMap:
 	for p: ProvinceDefinition in provinces:
 		cloned_defs.append(p.copy() if p != null else null)
 	dup.provinces = cloned_defs
-	dup._rebuild_index()
+	dup._is_partition_valid = _is_partition_valid
+	if _is_partition_valid:
+		dup._rebuild_index()
 	return dup
