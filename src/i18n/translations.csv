@@ -142,3 +142,5 @@ PROVINCE_NEEDS_MAJORITY,La production exige le contrôle par majorité absolue.,
 PROVINCE_NEEDS_BOTH,La production exige une majorité absolue et l’occupation de toutes les cases.,Production requires an absolute majority and full occupation.
 PROVINCE_NEEDS_ONE_CELL,Il reste une case à occuper pour activer la production.,One cell remains empty before production can begin.
 PROVINCE_NEEDS_CELLS,Il reste {empty} cases à occuper pour activer la production.,{empty} cells remain empty before production can begin.
+PROVINCE_PRODUCTION_HEADER,Revenu régional par tour,Regional revenue per turn
+PROVINCE_OCCUPATION_HEADER,Occupation du territoire,Territorial occupation

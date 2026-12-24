@@ -40,7 +40,8 @@ const _STRATEGIC_GROUND := Color("#2e2a25")
 const _STRATEGIC_BOUNDARY := Color("#c7b69a")
 const _SELECTED_PROVINCE := Color("#f3c363", 0.90)
 const _HOVERED_PROVINCE := Color("#f5e6c8")
-const _PROVINCE_CARD_WIDTH: float = 218.0
+const _PROVINCE_CARD_WIDTH: float = 460.0
+const _HOVER_FADE_DURATION: float = 0.12
 const _VIEW_TRANSITION_DURATION: float = 0.22
 const _MATCH_THEME := preload("res://src/scenes/match/match_theme.tres")
 
@@ -73,6 +74,7 @@ var _hover_card: PanelContainer
 var _hover_card_info: ProvinceInformation
 var _view_transition_progress: float = 0.0
 var _view_transition_tween: Tween
+var _hover_fade_tween: Tween
 
 # Board tile inspection state (D091, D092)
 var _inspected_cell: Vector2i = NO_CELL
@@ -358,28 +360,87 @@ func _ensure_hover_card() -> void:
 	_hover_card = PanelContainer.new()
 	_hover_card.name = "ProvinceHoverCard"
 	_hover_card.theme = _MATCH_THEME
+	_hover_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hover_card.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
-	_hover_card.custom_minimum_size.x = _PROVINCE_CARD_WIDTH
+	_hover_card.custom_minimum_size = Vector2(_PROVINCE_CARD_WIDTH, 0)
+
 	var surface := StyleBoxFlat.new()
-	surface.bg_color = Color("#25211d")
-	surface.border_color = Color("#81705c")
+	surface.bg_color = Color("#1e1a16")
+	surface.border_color = Color("#8a755d")
 	surface.set_border_width_all(1)
-	surface.set_corner_radius_all(5)
-	surface.set_content_margin_all(5)
+	surface.border_width_top = 3
+	surface.border_color = Color("#b89c74")
+	surface.set_corner_radius_all(6)
+	surface.set_content_margin_all(18)
+	surface.shadow_color = Color(0, 0, 0, 0.52)
+	surface.shadow_size = 14
+	surface.shadow_offset = Vector2(0, 6)
 	_hover_card.add_theme_stylebox_override(&"panel", surface)
+
 	_hover_card_info = ProvinceInformation.new()
 	_hover_card_info.setup(true)
 	_hover_card.add_child(_hover_card_info)
-	add_child(_hover_card)
-	_hover_card.resized.connect(_on_hover_card_resized)
+
+	var host: Node = get_viewport().get_parent() if get_viewport() != null else null
+	if host != null and host is Control:
+		host.add_child(_hover_card)
+		(host as Control).resized.connect(_reposition_hover_card)
+	else:
+		add_child(_hover_card)
+
+	_hover_card.resized.connect(_reposition_hover_card)
+	_hover_card.modulate.a = 0.0
 	_hover_card.hide()
 
 
+func _reposition_hover_card() -> void:
+	if _hover_card == null or not is_instance_valid(_hover_card):
+		return
+	var host: Control = _hover_card.get_parent() as Control
+	if host != null and host != self:
+		var target_x: float = roundf((host.size.x - _hover_card.size.x) * 0.5)
+		_hover_card.position = Vector2(target_x, 20.0)
+	else:
+		var max_x: float = maxf(0.0, get_board_pixel_size().x - _hover_card.size.x)
+		_hover_card.position = Vector2(roundf(max_x * 0.5), 20.0)
+
+
 func _on_hover_card_resized() -> void:
-	if _hovered_province != &"" and _province_map != null and _hover_card != null and is_instance_valid(_hover_card):
-		var prov: ProvinceDefinition = _province_map.get_province_by_id(_hovered_province)
-		if prov != null:
-			_position_province_card(_hover_card, _cell_rect(prov.representative_anchor).get_center())
+	_reposition_hover_card()
+
+
+func _position_province_card(_card: PanelContainer, _anchor: Vector2) -> void:
+	_reposition_hover_card()
+
+
+func _show_hover_card() -> void:
+	if _hover_card == null or not is_instance_valid(_hover_card):
+		return
+	_reposition_hover_card()
+	_hover_card.show()
+	if _hover_fade_tween != null and _hover_fade_tween.is_valid():
+		_hover_fade_tween.kill()
+	if _hover_card.modulate.a >= 1.0:
+		return
+	_hover_fade_tween = create_tween()
+	_hover_fade_tween.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	_hover_fade_tween.tween_property(_hover_card, "modulate:a", 1.0, _HOVER_FADE_DURATION).from(_hover_card.modulate.a)
+
+
+func _hide_hover_card(immediate: bool = false) -> void:
+	if _hover_card == null or not is_instance_valid(_hover_card):
+		return
+	if _hover_fade_tween != null and _hover_fade_tween.is_valid():
+		_hover_fade_tween.kill()
+		_hover_fade_tween = null
+	if immediate or not _hover_card.visible:
+		_hover_card.modulate.a = 0.0
+		_hover_card.hide()
+		return
+	_hover_fade_tween = create_tween()
+	_hover_fade_tween.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	_hover_fade_tween.tween_property(_hover_card, "modulate:a", 0.0, _HOVER_FADE_DURATION)
+	_hover_fade_tween.tween_callback(_hover_card.hide)
 
 
 func update_hover_province(cell: Vector2i) -> void:
@@ -403,18 +464,16 @@ func update_hover_province(cell: Vector2i) -> void:
 	_hover_card_info.show_province(prov, state, colors[1], colors[2])
 	_province_cards.clear()
 	_province_cards[_hovered_province] = _hover_card_info
-	_position_province_card(_hover_card, _cell_rect(prov.representative_anchor).get_center())
-	_hover_card.show()
+	_show_hover_card()
 	queue_redraw()
 
 
-func clear_hover_province() -> void:
+func clear_hover_province(immediate: bool = false) -> void:
 	if _hovered_province.is_empty() and (_hover_card == null or not _hover_card.visible):
 		return
 	_hovered_province = &""
 	_province_cards.clear()
-	if _hover_card != null and is_instance_valid(_hover_card):
-		_hover_card.hide()
+	_hide_hover_card(immediate)
 	queue_redraw()
 
 
@@ -423,7 +482,7 @@ func get_hovered_province() -> StringName:
 
 
 func is_hover_card_visible() -> bool:
-	return _hover_card != null and is_instance_valid(_hover_card) and _hover_card.visible
+	return _hover_card != null and is_instance_valid(_hover_card) and _hover_card.visible and _hovered_province != &""
 
 
 func get_hover_card_info() -> ProvinceInformation:
@@ -761,7 +820,7 @@ func _draw_province_boundaries(states: Dictionary, colors: Array[Color], view_bl
 
 func _refresh_province_cards() -> void:
 	if _visualization_mode == VisualizationMode.CAMPAIGN:
-		clear_hover_province()
+		clear_hover_province(true)
 		return
 
 	if _hovered_province != &"" and _province_map != null:
@@ -773,15 +832,9 @@ func _refresh_province_cards() -> void:
 			_hover_card_info.show_province(definition, state, colors[1], colors[2])
 			_province_cards.clear()
 			_province_cards[_hovered_province] = _hover_card_info
-			_position_province_card(_hover_card, _cell_rect(definition.representative_anchor).get_center())
-			_hover_card.show()
+			_show_hover_card()
 	else:
-		clear_hover_province()
-
-
-func _position_province_card(card: PanelContainer, anchor: Vector2) -> void:
-	var maximum: Vector2 = (Vector2(get_board_pixel_size()) - card.size).max(Vector2.ZERO)
-	card.position = (anchor - card.size * 0.5).clamp(Vector2.ZERO, maximum)
+		clear_hover_province(true)
 
 
 func _draw_periodic_pips(rect: Rect2, progress: int, total_steps: int) -> void:

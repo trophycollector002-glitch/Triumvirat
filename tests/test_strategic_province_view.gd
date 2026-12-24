@@ -167,11 +167,30 @@ func test_cards_show_mixed_rewards_and_segmented_occupation() -> void:
 	_board.update_hover_province(Vector2i(5, 6))
 	assert_eq(_board.get_hover_card_info(), card, "Card must not be recreated when moving within same province")
 
-	# Hover over west_haven at (0, 5)
+	# Fixed screen-space positioning and mouse transparency (I07-P04-F02 Section 2, 7)
+	var card_panel: Control = card.get_parent()
+	assert_eq(card_panel.position.y, 20.0, "Hover card must be positioned near top of board viewport")
+	assert_true(card_panel.custom_minimum_size.x >= 420.0 and card_panel.custom_minimum_size.x <= 480.0, "Card target width")
+	assert_eq(card_panel.mouse_filter, Control.MOUSE_FILTER_IGNORE, "Card container must never intercept mouse input")
+	assert_eq(card.mouse_filter, Control.MOUSE_FILTER_IGNORE, "Card contents must never intercept mouse input")
+
+	# Zoom independence: zooming camera does NOT change card size
+	var camera: CameraController = _viewport.get_node("Viewport/Camera")
+	var size_before: Vector2 = card_panel.size
+	camera.zoom = Vector2(0.5, 0.5)
+	await _settle()
+	assert_eq(card_panel.size, size_before, "Card size must be independent of camera zoom")
+	camera.zoom = Vector2.ONE
+	await _settle()
+
+	# Hover over west_haven at (0, 5) (single-resource province)
 	_board.update_hover_province(Vector2i(0, 5))
 	await _settle()
 	assert_eq(_board.get_hovered_province(), &"west_haven")
 	var west: ProvinceInformation = _board.get_hover_card_info()
+	var west_panel: Control = west.get_parent()
+	assert_eq(west_panel, card_panel, "Must reuse same single presentation instance")
+	assert_eq(west_panel.position.y, 20.0, "Maintains stable screen-space position across provinces")
 	var bar: SegmentedOccupationBar = west.get_node("OccupationRow/OccupationBar")
 	var segments: Array[Rect2] = bar.get_segment_rects()
 	assert_true(is_equal_approx(segments[0].size.x, bar.size.x / 5.0))

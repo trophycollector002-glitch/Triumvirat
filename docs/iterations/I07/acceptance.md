@@ -41,7 +41,7 @@ The Product Owner explicitly approved the I07-P03 Campaign visuals before I07-P0
 - [x] **AC-PRES-08**: Switching leaves gameplay and RNG unaltered and preserves camera framing (verified by `test_selector_and_shortcut_preserve_camera_and_authority` and `test_strategic_wheel_fits_the_board_and_campaign_inherits_the_framing`).
 
 ## 5. Segmented Occupation Indicators and Inspection
-- [x] **AC-UI-01**: Single reusable hover information card displays localized name, mixed rewards, segmented occupation bar with majority threshold, and active/inactive status upon hovering, leaving the board uncluttered when no province is hovered (D156 amendment, verified by `test_cards_show_mixed_rewards_and_segmented_occupation` and `test_hover_independent_from_click_inspection_and_modal_cleanup`).
+- [x] **AC-UI-01**: Refined medieval hover information card with fixed screen-space overlay positioning (horizontally centered within visible board viewport, 20px below HUD, independent of camera zoom/scroll, mouse-transparent) displays province identity, horizontal resource production rewards, segmented occupation bar with majority threshold, and activation condition upon hovering (I07-P04-F02, verified by `test_cards_show_mixed_rewards_and_segmented_occupation` and `test_hover_independent_from_click_inspection_and_modal_cleanup`).
 - [x] **AC-UI-02**: An exact 50% share leaves the province neutral and its production inactive (verified by `test_exact_half_is_neutral_in_inspector`).
 - [x] **AC-UI-03**: Permanent map occupation bars are hidden in Campaign View. A selected province can retain its sidebar details.
 - [x] **AC-UI-04**: Clicking an occupied or empty cell in Province View opens the province's details alongside the reserve. Selection persists across mode changes and refreshes as the authoritative state changes (verified by `test_occupied_and_empty_cells_inspect_province_and_survive_view_switch` and `test_same_turn_updates_selected_province_from_inactive_to_productive`).
@@ -55,6 +55,6 @@ The Product Owner explicitly approved the I07-P03 Campaign visuals before I07-P0
 ## 7. Lifecycle, Localization, and Pipeline
 - [x] **AC-LIFE-01**: Authoritative match restart clears all province controller assignments, resets occupation bars, cancels pending activation tweens, and restores the initial clean board state (verified by `test_restart_clears_activations_and_resets_provinces`).
 - [x] **AC-I18N-01**: All twelve province names, inspection labels, and view toggle controls are localized in French and English via `translations.csv`.
-- [x] **AC-REG-01**: Existing gameplay, drafting, merchant transactions, building abilities, forecasts, and tri-pillar victory paths pass the unified regression suite (222 GDScript tests, 5,584 assertions).
+- [x] **AC-REG-01**: Existing gameplay, drafting, merchant transactions, building abilities, forecasts, and tri-pillar victory paths pass the unified regression suite (222 GDScript tests, 5,597 assertions).
 - [x] **AC-PIPE-01**: Unified validation (`tools/validation/validate.ps1 -RequireAll`) passes all seven checks, including 24 Python asset tests.
 - [ ] **AC-PIPE-02**: Product Owner formal visual review and hands-on standalone executable approval for v0.7.0.

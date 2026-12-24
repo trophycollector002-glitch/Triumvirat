@@ -139,7 +139,13 @@ An enum `VisualizationMode { CAMPAIGN, PROVINCE }` stored in `BoardView` and coo
 
 ### 4.3 Contextual Province Hover Card & Segmented Occupation Indicator (D156)
 - **Contextual Hover Highlighting (D156 amendment)**: Hovering over any cell of a province highlights all cells in that province with a subtle warm-neutral glow (`Color(1.0, 0.95, 0.85, 0.22)`), emphasizes its external perimeter contour (`#f5e6c8`, width 3.5px), and slightly attenuates non-hovered provinces.
-- **Single Reusable Hover Card**: Rather than displaying permanent floating cards over all 12 provinces, a single reusable `ProvinceInformation` floating card appears at the hovered province's `representative_anchor`. When no province is hovered, no floating cards are shown, keeping the strategic board uncluttered.
+- **Fixed Screen-Space Hover Overlay (I07-P04-F02)**: Replaces board-relative anchor positioning with a fixed screen-space overlay attached to `BoardViewport` (in UI space). Horizontally centered across visible board viewport width (`position.x = round((width - card_width) * 0.5)`), placed 20px below the HUD (`position.y = 20.0`), independent of camera scrolling and zoom.
+- **Visual Design & Styling (I07-P04-F02)**: Refined medieval strategy information card: 460px width, dark warm-brown panel (`#1e1a16`), muted bronze border (`#8a755d`, 1px), decorative top accent line (`#b89c74`, 3px), 18px internal padding, 14px subtle shadow. Transparent to mouse input (`mouse_filter = MOUSE_FILTER_IGNORE`), never blocking camera movement or clicks.
+- **Three-Section Information Hierarchy (I07-P04-F02)**:
+  1. **Province Identity**: Small uppercase controller/neutral label (`13px`), prominent localized province name (`26px`, `#f4ecd8`), subtle 1px divider (`#4a3e33`).
+  2. **Resource Production**: Uppercase production heading (`13px`, `#c4b49d`), prominent signed amounts (`28px`) and resource icons (`31px`) displayed horizontally for single- and mixed-resource provinces, with active (`#b7ed83`) or potential (`#dfcca9`) status text maintaining high reward readability without over-desaturation.
+  3. **Occupation Progress**: Uppercase occupation heading (`13px`), occupied/total cell count (`14px`), 11px segmented occupation bar with 50% majority marker, concise remaining activation condition (`13px`).
+- **Hover Transition Lifecycle**: Short 120ms opacity fade-in / fade-out transition. Movement between cells of the same province maintains steady presentation without replaying tweens. Card is hidden when no province is hovered, when modals open, on view switch to Campaign, or on turn start / restart.
 - **Persistent Sidebar Inspection**: Clicking an occupied or empty cell inspects the province in the sidebar independently from the transient hover state.
 - **Segmented Occupation Bar** (`src/scenes/match/segmented_occupation_bar.gd`):
   - Custom `_draw()` call rendering 3 horizontal segments:

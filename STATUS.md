@@ -7,12 +7,12 @@ This document provides a concise operational status of the **Triumvirat** projec
 ## 1. Project Snapshot
 
 - **Current Iteration**: `I07 — Provinces & Regional Rewards`
-- **Project State**: Active development of I07 (`I07-P04-F01` implemented, awaiting Product Owner visual review).
+- **Project State**: Active development of I07 (`I07-P04-F02` implemented, awaiting Product Owner visual review).
 - **Current Version**: `0.6.0` (Development candidate for `v0.7.0`; archived stable references in `build/windows/v0.3.0-stable/`, `build/windows/v0.4.0-stable/`, `build/windows/v0.5.0-stable/`, and `build/windows/v0.6.0-stable/`)
 - **Playable Build**: D022 candidate at `build/windows/Triumvirat.exe`. The adjacent `build-info.json` records the exported task, source revision, hash, and build smoke result. Stable v0.6.0 remains archived in `build/windows/v0.6.0-stable/` with SHA-256 `CACA01E6A6C9512418EC97DB36E92F64BC563A9D06F04FDC688F70EC580D1BB5`.
-- **Last Implemented Task**: `[I07-P04-F01] Province View Readability and Visual Continuity`
-- **Current Review Status**: Product Owner approved I07-P01, I07-P02, I07-P02-F01, I07-P03. Implemented I07-P04-F01 addressing playtest findings: high-contrast dual-stroke Campaign province boundaries (4.5px dark backing + 2.5px warm-neutral dashed line); replaced 12 permanent floating cards with single reusable contextual hover card and cell/contour highlight; preserved geographic continuity in Province View with reduced-opacity terrain (~25%) and buildings (~22%) beneath dominant controller colors; added smooth 220ms view blend transition; verified rapid toggles and modal cleanups; captured 3 Full HD review screenshots in `build/previews/i07-p04-f01/`. Unified validation gate passed 100% (222 GDScript tests, 5,584 assertions, 24 Python asset tests). Rebuilt standalone Windows playtest executable under D022.
-- **Next Planned Task**: `I07-P05 — Provincial Feedback and Gameplay Integration`, after I07-P04-F01 visual review.
+- **Last Implemented Task**: `[I07-P04-F02] Province Information Card Polish`
+- **Current Review Status**: Product Owner approved I07-P01, I07-P02, I07-P02-F01, I07-P03, and I07-P04-F01. Implemented I07-P04-F02: fixed screen-space hover card overlay positioned horizontally centered within visible board viewport (excluding right sidebar) and 20px below HUD, independent of camera zoom/scroll; refined medieval strategy information card styling (460px width, dark warm-brown `#1e1a16`, thin bronze border `#8a755d`, gold top accent, 18px padding, 14px shadow, mouse-transparent); three-section information hierarchy (controller/neutral label + prominent 26px province name, horizontal resource rewards with 28px amounts and 31px icons + active/potential status, occupation heading with 11px segmented bar and activation condition); smooth 120ms fade transition. Unified validation gate passed 100% (222 GDScript tests, 5,597 assertions, 24 Python asset tests). Rebuilt standalone Windows playtest executable under D022.
+- **Next Planned Task**: `I07-P05 — Provincial Feedback and Gameplay Integration`, after I07-P04-F02 visual review.
 - **Trading Post Connectivity**: Verified in the eleven-definition production catalog. The regression earns the construction cost, draws and places the Trading Post, then draws and places a 90° Straight Road to its south. Owner resolution adds a +3 ordinary record after an earlier disconnected resolution with zero from the post.
 
 ---
@@ -263,7 +263,7 @@ This document provides a concise operational status of the **Triumvirat** projec
   - Added province inspection in the reserve sidebar with neutral or controller status, occupation breakdown, majority requirement, and production conditions. The inspection persists when returning to Campaign until replaced or cleared.
   - Added 10 strategic presentation regression tests. Unified validation passed all seven checks. Follow-up visual corrections assigned in `I07-P04-F01`.
 
-- **Province View Readability and Visual Continuity (I07-P04-F01, Implemented — In Review)**:
+- **Province View Readability and Visual Continuity (I07-P04-F01, Reviewed & Approved)**:
   - Addressed Product Owner playtest findings: replaced 2px Campaign province dashed lines with high-contrast dual-stroke boundaries (4.5px dark continuous backing + 2.5px light warm-neutral dashed line), ensuring sharp readability on grass, buildings, and tints.
   - Replaced 12 permanent floating cards with a single reusable contextual hover card and warm-neutral highlight over the hovered province cells and contour, keeping the strategic board completely uncluttered when unhovered.
   - Preserved geographic continuity across views by rendering underlying terrain (~25%) and building illustrations (~22%) as landmarks beneath visually dominant province controller fills.
@@ -272,14 +272,28 @@ This document provides a concise operational status of the **Triumvirat** projec
   - Captured 3 Full HD review screenshots under `build/previews/i07-p04-f01/` via `tools/validation/capture_i07_p04_f01.gd`.
   - Rebuilt and smoke-tested canonical Windows playtest executable at `build/windows/Triumvirat.exe` under D022.
 
+- **Province Information Card Polish (I07-P04-F02, Implemented — In Review)**:
+  - Addressed Product Owner feedback: replaced board-relative card placement with fixed screen-space information overlay attached to `BoardViewport`.
+  - Positioned card horizontally centered within visible board viewport (excluding right sidebar) and 20px below HUD, independent of camera zoom/scroll. Transparent to mouse input (`mouse_filter = MOUSE_FILTER_IGNORE`), never blocking clicks or camera navigation.
+  - Implemented refined medieval strategy information card design: 460px width, dark warm-brown panel (`#1e1a16`), muted bronze border (`#8a755d`, 1px), decorative bronze-gold top accent line (`#b89c74`, 3px), 18px padding, 14px subtle shadow.
+  - Structured clear three-section information hierarchy:
+    1. Province Identity: uppercase controller/neutral label, prominent 26px localized province name, subtle 1px divider.
+    2. Resource Production: uppercase production heading, prominent signed amounts (28px) and resource icons (31px) displayed horizontally for single- and mixed-resource provinces, with active (`#b7ed83`) or potential (`#dfcca9`) status text maintaining high readability.
+    3. Occupation Progress: uppercase occupation heading, occupied/total cell count, 11px segmented occupation bar with 50% majority marker, concise remaining activation condition.
+  - Added smooth 120ms fade transition without replaying when moving between cells of the same province.
+  - Updated `tests/test_strategic_province_view.gd` (12 tests, 225 assertions; total suite 222 tests, 5,597 assertions).
+  - Captured 2 Full HD review screenshots under `build/previews/i07-p04-f02/` via `tools/validation/capture_i07_p04_f02.gd`.
+  - Rebuilt and smoke-tested canonical Windows playtest executable at `build/windows/Triumvirat.exe` under D022.
+
 | Task ID | Description | Status |
 | :--- | :--- | :--- |
 | `I07-P01` | Specifications and formal setup | **Reviewed and approved** |
 | `I07-P02` | Provincial gameplay engine | **Reviewed and approved** |
 | `I07-P02-F01` | Provincial engine integrity and regression hardening | **Reviewed and approved** |
 | `I07-P03` | Territorial presentation | **Reviewed and approved** |
-| `I07-P04` | Strategic province view | **Reviewed** |
-| `I07-P04-F01` | Province view readability and visual continuity | **Implemented** (in review) |
+| `I07-P04` | Strategic province view | **Reviewed and approved** |
+| `I07-P04-F01` | Province view readability and visual continuity | **Reviewed and approved** |
+| `I07-P04-F02` | Province information card polish | **Implemented** (in review) |
 | `I07-P05` | Provincial feedback and gameplay integration | Planned |
 | `I07-VAL01` | Iteration validation and balancing | Planned |
 | `I07-REL01` | Release closure and v0.7.0 release versioning | Planned |
