@@ -12,13 +12,13 @@
 
 ### I07-P02-F01: Provincial Engine Integrity and Regression Hardening
 - **Scope**: Commit authoritative province states before emitting `province_activated`; emit detached payloads under reentrancy protection (`_notifying = true`); harden `ProvinceMap` index lifecycle (clear index on validation failure, concise diagnostics); ensure reference map validation before match initialization; clarify `enable_provinces = false` priority; add 144-cell reference fixture test and anchor permutation stability; add discriminating bank compounding threshold test (23g + 5g houses = 28g -> +2g prov = 30g -> 2g interest vs 1g -> 32g total); add genuine public-command multi-turn integration test without private reserve/board mutation; add presentation scheduler compatibility test.
-- **Deliverables**: Hardened `MatchController` and `ProvinceMap`, expanded `tests/test_province_engine.gd` (26 tests, 281 assertions, total suite 198 tests, 5,218 assertions), refreshed Windows playtest executable at `build/windows/Triumvirat.exe`.
-- **Status**: **Implemented** (in review).
+- **Deliverables**: Hardened `MatchController` and `ProvinceMap`, expanded `tests/test_province_engine.gd` (28 tests, 281 assertions, total suite 198 tests, 5,218 assertions), refreshed Windows playtest executable at `build/windows/Triumvirat.exe`.
+- **Status**: **Reviewed and approved**.
 
 ### I07-P03: Territorial Presentation
-- **Scope**: Implement continuous external territorial boundaries wrapping orthogonally connected same-owner tiles in `BoardView`. Remove permanent player-number squares from placed tiles while preserving sidebar inspection. Add discreet province boundary rendering and subtle controller-based background tinting in Campaign View. Ensure coincident boundaries remain distinguishable, including shared edges between opposing players (do not allow one player's border to overwrite or erase the adjacent player's border).
-- **Deliverables**: Updated `BoardView` rendering pipeline, visual presentation regression tests.
-- **Status**: Planned.
+- **Scope**: Implement continuous external territorial boundaries wrapping orthogonally connected same-owner tiles in `BoardView`. Remove permanent player-number squares from placed tiles while preserving sidebar inspection. Add discreet province boundary rendering and subtle controller-based background tinting in Campaign View. Ensure coincident boundaries remain distinguishable, including shared edges between opposing players (inward offset ensures both colors remain visible).
+- **Deliverables**: Updated `BoardView` rendering pipeline (`src/scenes/match/board_view.gd`), dedicated regression test suite (`tests/test_territorial_presentation.gd`, 12 tests, 167 assertions, total suite 210 tests, 5,385 assertions), 7 Full HD review screenshots under `build/previews/i07-p03/`, capture automation script (`tools/validation/capture_i07_p03.gd`), refreshed Windows playtest executable at `build/windows/Triumvirat.exe`.
+- **Status**: **Implemented** (in review).
 
 ### I07-P04: Strategic Province View
 - **Scope**: Implement dual visualization modes (`Campaign` vs `Province`) with HUD toggle and approved `V` shortcut (preserving camera position and zoom). In Province View: hide building illustrations, highlight province shapes and controller colors, display reward badges and segmented occupation bars with majority markers. Implement province inspection sidebar on click without triggering tile placement or ordinary tile inspection. Visually distinguish potential rewards from active recurring production. Ensure automatic reset to Campaign View at turn start.

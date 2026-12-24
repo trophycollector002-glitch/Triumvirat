@@ -18,6 +18,20 @@ const _INK := Color("#151921")
 const _MISMATCH := Color("#e84a4a")
 const _MISMATCH_WIDTH: float = 4.0
 
+# Territorial and provincial boundary styling constants (D153, Section 4, 5, 7, 8, 9)
+const BOUNDARY_INSET: float = 3.0
+const BOUNDARY_WIDTH: float = 2.5
+const BOUNDARY_BACKING_WIDTH: float = 4.5
+
+const PROVINCE_LINE_WIDTH: float = 2.0
+const PROVINCE_DASH_LEN: float = 8.0
+const PROVINCE_GAP_LEN: float = 8.0
+const PROVINCE_NEUTRAL_COLOR := Color("#8a7b66", 0.70)
+const PROVINCE_TINT_GROUND_INACTIVE_ALPHA: float = 0.14
+const PROVINCE_TINT_GROUND_PRODUCTIVE_ALPHA: float = 0.20
+const PROVINCE_TINT_TILE_INACTIVE_ALPHA: float = 0.08
+const PROVINCE_TINT_TILE_PRODUCTIVE_ALPHA: float = 0.12
+
 enum MerchantIndicatorState {
 	NONE = 0,
 	READY = 1,        # Green (#44D244): connected with unused allowance
@@ -416,6 +430,7 @@ func _draw() -> void:
 			var cell := Vector2i(x, y)
 			var rect := _cell_rect(cell)
 			draw_texture(_GROUND, rect.position)
+
 			var tile: TileInstance = _match.get_tile(cell)
 			if tile != null:
 				var is_active: bool = _match.is_tile_condition_met(cell)
@@ -427,6 +442,11 @@ func _draw() -> void:
 				if texture != null:
 					draw_texture(texture, rect.position)
 
+				# Subtle province controller tint over building (Section 8)
+				var tile_tint: Color = get_province_tint_for_cell(cell, true)
+				if tile_tint.a > 0.0:
+					draw_rect(rect, tile_tint)
+
 				# Draw periodic cycle pips for periodic buildings (D091)
 				var def: TileDefinition = _match.get_tile_definition(tile.definition_id)
 				if def != null:
@@ -434,8 +454,16 @@ func _draw() -> void:
 						_draw_periodic_pips(rect, tile.periodic_cycle_progress, def.periodic_cycle_turns)
 					elif def.is_merchant:
 						_draw_merchant_indicator(rect, cell)
+			else:
+				# Subtle province controller tint over empty ground (Section 8)
+				var ground_tint: Color = get_province_tint_for_cell(cell, false)
+				if ground_tint.a > 0.0:
+					draw_rect(rect, ground_tint)
 
 			draw_rect(rect, Color(0.07, 0.09, 0.08, 0.27), false, 1.0)
+
+	# Provincial boundaries in Campaign View (D153, Section 7)
+	_draw_province_boundaries()
 
 	# Board tile inspection highlight (D091, D092)
 	if _inspected_cell != NO_CELL and not is_constructing():
@@ -444,7 +472,7 @@ func _draw() -> void:
 
 	if is_constructing():
 		_draw_construction()
-	_draw_ownership()
+	_draw_continuous_ownership()
 	for segment: Rect2 in _get_mismatch_segments():
 		draw_rect(segment, _MISMATCH)
 
@@ -544,17 +572,230 @@ func _get_mismatch_segments() -> Array[Rect2]:
 	return segments
 
 
-func _draw_ownership() -> void:
+func get_province_tint_for_cell(cell: Vector2i, on_tile: bool = false) -> Color:
+	if _match == null:
+		return Color(0, 0, 0, 0)
+	var pmap: ProvinceMap = _match.get_province_map()
+	if pmap == null:
+		return Color(0, 0, 0, 0)
+	var prov: ProvinceDefinition = pmap.get_province_at(cell)
+	if prov == null:
+		return Color(0, 0, 0, 0)
+	var pstate: ProvinceState = _match.get_province_state(prov.id)
+	if pstate == null or pstate.controller_id == 0:
+		return Color(0, 0, 0, 0)
+	var player: PlayerState = _match.get_player(pstate.controller_id)
+	if player == null:
+		return Color(0, 0, 0, 0)
+	var alpha: float
+	if on_tile:
+		alpha = PROVINCE_TINT_TILE_PRODUCTIVE_ALPHA if pstate.is_productive else PROVINCE_TINT_TILE_INACTIVE_ALPHA
+	else:
+		alpha = PROVINCE_TINT_GROUND_PRODUCTIVE_ALPHA if pstate.is_productive else PROVINCE_TINT_GROUND_INACTIVE_ALPHA
+	return Color(player.color.r, player.color.g, player.color.b, alpha)
+
+
+func _get_province_boundary_color(prov_a: ProvinceDefinition, prov_b: ProvinceDefinition) -> Color:
+	if _match == null or prov_a == null or prov_b == null:
+		return PROVINCE_NEUTRAL_COLOR
+	var st_a: ProvinceState = _match.get_province_state(prov_a.id)
+	var st_b: ProvinceState = _match.get_province_state(prov_b.id)
+	var ctrl_a: int = st_a.controller_id if st_a != null else 0
+	var ctrl_b: int = st_b.controller_id if st_b != null else 0
+
+	if ctrl_a == ctrl_b and ctrl_a > 0:
+		var p: PlayerState = _match.get_player(ctrl_a)
+		return p.color.lightened(0.2) if p != null else PROVINCE_NEUTRAL_COLOR
+	elif ctrl_a > 0 and ctrl_b == 0:
+		var p: PlayerState = _match.get_player(ctrl_a)
+		return p.color.lightened(0.15) if p != null else PROVINCE_NEUTRAL_COLOR
+	elif ctrl_b > 0 and ctrl_a == 0:
+		var p: PlayerState = _match.get_player(ctrl_b)
+		return p.color.lightened(0.15) if p != null else PROVINCE_NEUTRAL_COLOR
+	elif ctrl_a > 0 and ctrl_b > 0 and ctrl_a != ctrl_b:
+		return Color("#b8a892", 0.85)
+
+	return PROVINCE_NEUTRAL_COLOR
+
+
+func get_province_boundary_segments() -> Array[Dictionary]:
+	var segments: Array[Dictionary] = []
+	if _match == null:
+		return segments
+	var pmap: ProvinceMap = _match.get_province_map()
+	if pmap == null:
+		return segments
+	var size: Vector2i = _match.get_board_size()
+
+	# 1. Horizontal shared edges between row y and row y + 1
+	for y: int in range(size.y - 1):
+		for x: int in range(size.x):
+			var cell_a := Vector2i(x, y)
+			var cell_b := Vector2i(x, y + 1)
+			var prov_a: ProvinceDefinition = pmap.get_province_at(cell_a)
+			var prov_b: ProvinceDefinition = pmap.get_province_at(cell_b)
+			if prov_a != null and prov_b != null and prov_a.id != prov_b.id:
+				var y_pos: float = float((y + 1) * CELL_SIZE)
+				var start_pt := Vector2(float(x * CELL_SIZE), y_pos)
+				var end_pt := Vector2(float((x + 1) * CELL_SIZE), y_pos)
+				var color: Color = _get_province_boundary_color(prov_a, prov_b)
+				segments.append({
+					"orientation": "H",
+					"cell_a": cell_a,
+					"cell_b": cell_b,
+					"province_a": prov_a.id,
+					"province_b": prov_b.id,
+					"start": start_pt,
+					"end": end_pt,
+					"color": color,
+				})
+
+	# 2. Vertical shared edges between col x and col x + 1
+	for x: int in range(size.x - 1):
+		for y: int in range(size.y):
+			var cell_a := Vector2i(x, y)
+			var cell_b := Vector2i(x + 1, y)
+			var prov_a: ProvinceDefinition = pmap.get_province_at(cell_a)
+			var prov_b: ProvinceDefinition = pmap.get_province_at(cell_b)
+			if prov_a != null and prov_b != null and prov_a.id != prov_b.id:
+				var x_pos: float = float((x + 1) * CELL_SIZE)
+				var start_pt := Vector2(x_pos, float(y * CELL_SIZE))
+				var end_pt := Vector2(x_pos, float((y + 1) * CELL_SIZE))
+				var color: Color = _get_province_boundary_color(prov_a, prov_b)
+				segments.append({
+					"orientation": "V",
+					"cell_a": cell_a,
+					"cell_b": cell_b,
+					"province_a": prov_a.id,
+					"province_b": prov_b.id,
+					"start": start_pt,
+					"end": end_pt,
+					"color": color,
+				})
+
+	return segments
+
+
+func _draw_dashed_segment(from: Vector2, to: Vector2, color: Color, width: float = PROVINCE_LINE_WIDTH) -> void:
+	var total_len: float = from.distance_to(to)
+	if total_len <= 0.0:
+		return
+	var dir: Vector2 = (to - from).normalized()
+	var traveled: float = 0.0
+	while traveled < total_len:
+		var seg_len: float = mini(PROVINCE_DASH_LEN, total_len - traveled)
+		var p_start: Vector2 = from + dir * traveled
+		var p_end: Vector2 = p_start + dir * seg_len
+		draw_line(p_start, p_end, color, width)
+		traveled += PROVINCE_DASH_LEN + PROVINCE_GAP_LEN
+
+
+func _draw_province_boundaries() -> void:
+	for seg: Dictionary in get_province_boundary_segments():
+		_draw_dashed_segment(seg.start, seg.end, seg.color, PROVINCE_LINE_WIDTH)
+
+
+func get_ownership_boundary_segments(player_id: int) -> Array[Dictionary]:
+	var segments: Array[Dictionary] = []
+	if _match == null:
+		return segments
+
+	var player_tiles: Array[TileInstance] = _match.get_player_tiles(player_id)
+	if player_tiles.is_empty():
+		return segments
+
+	var tile_map: Dictionary = {} # Vector2i -> bool
+	for t: TileInstance in player_tiles:
+		tile_map[t.grid_coords] = true
+
+	var is_same_owner := func(c: Vector2i) -> bool:
+		return tile_map.has(c)
+
+	for tile: TileInstance in player_tiles:
+		var cell: Vector2i = tile.grid_coords
+		var x: int = cell.x
+		var y: int = cell.y
+		var x0: float = float(x * CELL_SIZE)
+		var x1: float = float((x + 1) * CELL_SIZE)
+		var y0: float = float(y * CELL_SIZE)
+		var y1: float = float((y + 1) * CELL_SIZE)
+
+		var north_ext: bool = not is_same_owner.call(Vector2i(x, y - 1))
+		var south_ext: bool = not is_same_owner.call(Vector2i(x, y + 1))
+		var west_ext: bool = not is_same_owner.call(Vector2i(x - 1, y))
+		var east_ext: bool = not is_same_owner.call(Vector2i(x + 1, y))
+
+		# NORTH edge
+		if north_ext:
+			var start_x: float = x0 + (BOUNDARY_INSET if west_ext else (-BOUNDARY_INSET if is_same_owner.call(Vector2i(x - 1, y - 1)) else 0.0))
+			var end_x: float = x1 - (BOUNDARY_INSET if east_ext else (-BOUNDARY_INSET if is_same_owner.call(Vector2i(x + 1, y - 1)) else 0.0))
+			segments.append({
+				"edge": "N",
+				"cell": cell,
+				"player_id": player_id,
+				"start": Vector2(start_x, y0 + BOUNDARY_INSET),
+				"end": Vector2(end_x, y0 + BOUNDARY_INSET),
+			})
+
+		# SOUTH edge
+		if south_ext:
+			var start_x: float = x0 + (BOUNDARY_INSET if west_ext else (-BOUNDARY_INSET if is_same_owner.call(Vector2i(x - 1, y + 1)) else 0.0))
+			var end_x: float = x1 - (BOUNDARY_INSET if east_ext else (-BOUNDARY_INSET if is_same_owner.call(Vector2i(x + 1, y + 1)) else 0.0))
+			segments.append({
+				"edge": "S",
+				"cell": cell,
+				"player_id": player_id,
+				"start": Vector2(start_x, y1 - BOUNDARY_INSET),
+				"end": Vector2(end_x, y1 - BOUNDARY_INSET),
+			})
+
+		# WEST edge
+		if west_ext:
+			var start_y: float = y0 + (BOUNDARY_INSET if north_ext else (-BOUNDARY_INSET if is_same_owner.call(Vector2i(x - 1, y - 1)) else 0.0))
+			var end_y: float = y1 - (BOUNDARY_INSET if south_ext else (-BOUNDARY_INSET if is_same_owner.call(Vector2i(x - 1, y + 1)) else 0.0))
+			segments.append({
+				"edge": "W",
+				"cell": cell,
+				"player_id": player_id,
+				"start": Vector2(x0 + BOUNDARY_INSET, start_y),
+				"end": Vector2(x0 + BOUNDARY_INSET, end_y),
+			})
+
+		# EAST edge
+		if east_ext:
+			var start_y: float = y0 + (BOUNDARY_INSET if north_ext else (-BOUNDARY_INSET if is_same_owner.call(Vector2i(x + 1, y - 1)) else 0.0))
+			var end_y: float = y1 - (BOUNDARY_INSET if south_ext else (-BOUNDARY_INSET if is_same_owner.call(Vector2i(x + 1, y + 1)) else 0.0))
+			segments.append({
+				"edge": "E",
+				"cell": cell,
+				"player_id": player_id,
+				"start": Vector2(x1 - BOUNDARY_INSET, start_y),
+				"end": Vector2(x1 - BOUNDARY_INSET, end_y),
+			})
+
+	return segments
+
+
+func _draw_continuous_ownership() -> void:
 	for player_id: int in [1, 2]:
 		var player: PlayerState = _match.get_player(player_id)
 		if player == null:
 			continue
-		for tile: TileInstance in _match.get_player_tiles(player_id):
-			var rect := _cell_rect(tile.grid_coords)
-			draw_rect(rect.grow(-2.0), _INK, false, 4.0)
-			draw_rect(rect.grow(-2.0), player.color, false, 2.0)
-			var marker := Rect2(rect.position + Vector2(8, 8), Vector2(21, 21))
-			_draw_marker(marker, str(player.id), player.color.lightened(0.45))
+		var segments: Array[Dictionary] = get_ownership_boundary_segments(player_id)
+		# 1. Dark backing stroke for contrast against pixel art (D153)
+		for seg: Dictionary in segments:
+			draw_line(seg.start, seg.end, _INK, BOUNDARY_BACKING_WIDTH)
+		# 2. Player-colored ownership stroke
+		for seg: Dictionary in segments:
+			draw_line(seg.start, seg.end, player.color, BOUNDARY_WIDTH)
+
+
+func _draw_ownership() -> void:
+	_draw_continuous_ownership()
+
+
+func has_permanent_player_markers() -> bool:
+	return false
 
 
 func _draw_marker(rect: Rect2, label: String, accent: Color) -> void:

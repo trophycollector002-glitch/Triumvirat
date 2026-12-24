@@ -7,12 +7,12 @@ This document provides a concise operational status of the **Triumvirat** projec
 ## 1. Project Snapshot
 
 - **Current Iteration**: `I07 — Provinces & Regional Rewards`
-- **Project State**: Active development of I07 (`I07-P02` implemented, in review).
+- **Project State**: Active development of I07 (`I07-P03` implemented, in review).
 - **Current Version**: `0.6.0` (Development candidate for `v0.7.0`; archived stable references in `build/windows/v0.3.0-stable/`, `build/windows/v0.4.0-stable/`, `build/windows/v0.5.0-stable/`, and `build/windows/v0.6.0-stable/`)
-- **Playable Build**: **Available** at `build/windows/Triumvirat.exe` (v0.6.0 candidate for I07-P02 with verified `build-info.json` and passing standalone smoke test; stable v0.6.0 archived in `build/windows/v0.6.0-stable/` with SHA-256 `CACA01E6A6C9512418EC97DB36E92F64BC563A9D06F04FDC688F70EC580D1BB5`).
-- **Last Implemented Task**: `[I07-P02-F01] Provincial Engine Integrity and Regression Hardening`
-- **Current Review Status**: Product Owner approved I07-P01 specifications, decisions D144–D161, and I07-P02 baseline. Hardened provincial gameplay engine: committed province states before notifying subscribers in `try_place_from_reserve`, protected against reentrant mutations (`_notifying = true`), emitted detached activation payloads; hardened `ProvinceMap` index lifecycle with cache invalidation and concise actionable diagnostics on validation failure; ensured pre-validation of reference map; enforced `enable_provinces = false` priority; added 144-cell reference fixture test and anchor permutation stability; added discriminating bank compounding threshold test (23g + 5g houses = 28g -> +2g prov = 30g -> 2g interest vs 1g -> 32g total); added genuine public-command multi-turn integration test without private reserve/board mutation; verified presentation scheduler compatibility. Unified validation gate passing 100% (198 GDScript tests, 5,218 assertions, 24 Python asset tests). Rebuilt standalone Windows playtest executable under D022 (`build/windows/Triumvirat.exe`).
-- **Next Planned Task**: `I07-P03 — Territorial Presentation`.
+- **Playable Build**: **Available** at `build/windows/Triumvirat.exe` (v0.6.0 candidate for I07-P03 with verified `build-info.json` and passing standalone smoke test; stable v0.6.0 archived in `build/windows/v0.6.0-stable/` with SHA-256 `CACA01E6A6C9512418EC97DB36E92F64BC563A9D06F04FDC688F70EC580D1BB5`).
+- **Last Implemented Task**: `[I07-P03] Territorial Presentation`
+- **Current Review Status**: Product Owner approved I07-P01 specifications, decisions D144–D161, I07-P02, and I07-P02-F01. Implemented continuous territorial ownership boundaries around orthogonally connected same-owner tiles, removing all internal same-owner lines and permanent player-number squares. Implemented dual-sided inward-offset opposing borders so both player colors remain identifiable side-by-side. Implemented discreet dashed provincial boundaries along shared edges between distinct provinces, and subtle controller-based province tinting across empty ground and placed buildings. Preserved all placement diagnostics, tile inspection, merchant indicators, and bank cycle pips. Generated 7 Full HD review screenshots under `build/previews/i07-p03/`. Created dedicated regression suite `tests/test_territorial_presentation.gd` (12 tests, 167 assertions; provincial suite reconciled to 28 tests in `test_province_engine.gd`). Unified validation gate passing 100% (210 GDScript tests, 5,385 assertions, 24 Python asset tests). Rebuilt standalone Windows playtest executable under D022.
+- **Next Planned Task**: `I07-P04 — Strategic Province View`.
 - **Trading Post Connectivity**: Verified in the eleven-definition production catalog. The regression earns the construction cost, draws and places the Trading Post, then draws and places a 90° Straight Road to its south. Owner resolution adds a +3 ordinary record after an earlier disconnected resolution with zero from the post.
 
 ---
@@ -232,7 +232,7 @@ This document provides a concise operational status of the **Triumvirat** projec
   - Unified automated validation gate passed 100% (190 GDScript tests, 4,754 assertions, 24 Python asset tests).
   - Rebuilt and smoke-tested canonical Windows playtest executable at `build/windows/Triumvirat.exe` under D022.
 
-- **Provincial Engine Integrity & Regression Hardening (I07-P02-F01, Implemented — In Review)**:
+- **Provincial Engine Integrity & Regression Hardening (I07-P02-F01, Reviewed & Approved)**:
   - Committed authoritative province states before emitting `province_activated`, ensuring subscribers observe `CONTROLLED_PRODUCTIVE` state inside callbacks.
   - Protected activation notifications against reentrant match mutations (`try_place_from_reserve`, `begin_turn_resolution`, `complete_turn_resolution`, `restart_match`, `resolve_draw_skip`) using `_notifying = true`.
   - Emitted detached payload dictionaries (`act_record.duplicate(true)`), preventing subscriber mutation of internal activation history.
@@ -245,12 +245,24 @@ This document provides a concise operational status of the **Triumvirat** projec
   - Unified automated validation gate passed 100% (198 GDScript tests, 5,218 assertions, 24 Python asset tests).
   - Rebuilt and smoke-tested canonical Windows playtest executable at `build/windows/Triumvirat.exe` under D022.
 
+- **Territorial Presentation (I07-P03, Implemented — In Review)**:
+  - Implemented continuous external territorial ownership boundaries wrapping orthogonally connected same-owner tiles in `BoardView`, removing all internal same-owner borders.
+  - Removed permanent player-number squares (`1`, `2`) from occupied tiles, preserving authoritative owner inspection in the sidebar and all gameplay pips/indicators.
+  - Implemented dual-sided inward-offset opposing borders (`BOUNDARY_INSET = 3.0` px from grid seam) ensuring both Blue (#2E68B2) and Red (#B22E2E) boundaries remain simultaneously visible and independent of rendering order.
+  - Implemented discreet dashed provincial boundaries along shared edges between distinct provinces (8px dash, 8px gap, 2.0px width), with controller-aware boundary tinting.
+  - Implemented subtle province controller background tinting across empty ground (alpha 0.14/0.20) and placed buildings (alpha 0.08/0.12), preserving pixel-art clarity and desaturation feedback.
+  - Ensured coincidence between province and ownership boundaries remains distinct and readable.
+  - Captured 7 Full HD review screenshots under `build/previews/i07-p03/` via `tools/validation/capture_i07_p03.gd`.
+  - Created dedicated regression suite `tests/test_territorial_presentation.gd` (12 tests, 167 assertions; provincial test suite reconciled to 28 tests in `test_province_engine.gd`).
+  - Unified automated validation gate passed 100% (210 GDScript tests, 5,385 assertions, 24 Python asset tests).
+  - Rebuilt and smoke-tested canonical Windows playtest executable at `build/windows/Triumvirat.exe` under D022.
+
 | Task ID | Description | Status |
 | :--- | :--- | :--- |
 | `I07-P01` | Specifications and formal setup | **Reviewed and approved** |
 | `I07-P02` | Provincial gameplay engine | **Reviewed and approved** |
-| `I07-P02-F01` | Provincial engine integrity and regression hardening | **Implemented** (in review) |
-| `I07-P03` | Territorial presentation | Planned |
+| `I07-P02-F01` | Provincial engine integrity and regression hardening | **Reviewed and approved** |
+| `I07-P03` | Territorial presentation | **Implemented** (in review) |
 | `I07-P04` | Strategic province view | Planned |
 | `I07-P05` | Provincial feedback and gameplay integration | Planned |
 | `I07-VAL01` | Iteration validation and balancing | Planned |

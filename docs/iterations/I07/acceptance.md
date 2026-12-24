@@ -29,10 +29,10 @@ This document establishes the authoritative, measurable acceptance criteria for 
 - [x] **AC-PROD-06**: `forecast_turn_production` purely and accurately incorporates expected provincial yields and resulting bank interest without mutating match or RNG state (verified by `test_production_forecast_purity_and_equivalence` and `test_discriminating_bank_interest_compounding_threshold`).
 
 ## 4. Territorial Presentation and Visualization Modes
-- [ ] **AC-PRES-01**: Continuous external ownership boundaries wrap orthogonally connected groups of tiles owned by the same player, with zero internal borders between same-owner tiles (pending I07-P03).
-- [ ] **AC-PRES-02**: Permanent player-number squares (`1`, `2`) are completely removed from occupied tiles on the board (pending I07-P03).
-- [ ] **AC-PRES-03**: Campaign View displays full pixel-art building illustrations, discreet province boundaries, and subtle controller-based background tinting (pending I07-P03).
-- [ ] **AC-PRES-04**: Coincident province boundaries and player ownership boundaries remain clearly distinguishable in Campaign View (pending I07-P03).
+- [x] **AC-PRES-01**: Continuous external ownership boundaries wrap orthogonally connected groups of tiles owned by the same player, with zero internal borders between same-owner tiles (verified by `test_single_occupied_cell_has_four_external_edges`, `test_adjacent_same_owner_cells_have_no_shared_internal_edge`, `test_irregular_and_concave_territory_corners_meet_cleanly`, and `test_diagonal_only_contact_does_not_merge_territories` in `tests/test_territorial_presentation.gd`).
+- [x] **AC-PRES-02**: Permanent player-number squares (`1`, `2`) are completely removed from occupied tiles on the board (verified by `test_permanent_player_number_squares_are_removed` in `tests/test_territorial_presentation.gd`).
+- [x] **AC-PRES-03**: Campaign View displays full pixel-art building illustrations, discreet province boundaries, and subtle controller-based background tinting (verified by `test_controlled_province_applies_controller_tint`, `test_neutral_province_tint_is_fully_transparent`, and review screenshots `01_initial_board_neutral_provinces.png`, `04_controlled_incomplete_province.png`).
+- [x] **AC-PRES-04**: Coincident province boundaries and player ownership boundaries remain clearly distinguishable in Campaign View (verified by inward boundary inset `BOUNDARY_INSET = 3.0` vs 0px dashed seam lines and `test_shared_borders_between_opposing_players_preserve_both_sides`).
 - [ ] **AC-PRES-05**: Province View completely hides building illustrations, emphasizing province boundaries, solid controller fill colors (Blue=P1, Red=P2, Gray=Neutral), and reward icons (pending I07-P04).
 - [ ] **AC-PRES-06**: Construction mode and tile placement are disabled while Province View is active (pending I07-P04).
 - [ ] **AC-PRES-07**: The view automatically returns to Campaign View at the beginning of each player's turn (pending I07-P04).
@@ -53,6 +53,6 @@ This document establishes the authoritative, measurable acceptance criteria for 
 ## 7. Lifecycle, Localization, and Pipeline
 - [x] **AC-LIFE-01**: Authoritative match restart clears all province controller assignments, resets occupation bars, cancels pending activation tweens, and restores the initial clean board state (verified by `test_restart_clears_activations_and_resets_provinces`).
 - [ ] **AC-I18N-01**: All twelve province names, inspection labels, and view toggle controls are fully localized in French and English via `translations.csv` (12 province names registered; UI labels pending I07-P04).
-- [x] **AC-REG-01**: All existing I01–I06 gameplay rules, drafting, merchant transactions, building abilities, forecasts, and tri-pillar victory paths pass without regression (verified: 198 GDScript tests, 5,218 assertions).
+- [x] **AC-REG-01**: All existing I01–I06 gameplay rules, drafting, merchant transactions, building abilities, forecasts, and tri-pillar victory paths pass without regression (verified: 210 GDScript tests, 5,385 assertions).
 - [x] **AC-PIPE-01**: Unified validation (`tools/validation/validate.ps1 -RequireAll`) passes with 0 exit code.
 - [ ] **AC-PIPE-02**: Product Owner formal visual review and hands-on standalone executable approval for v0.7.0.

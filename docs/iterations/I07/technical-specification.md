@@ -102,13 +102,25 @@ In `ProductionService.calculate_turn_production(..., province_map: ProvinceMap =
 4. **Victory Check (Step 4)**: Evaluated against the combined resulting balances.
 
 ## 4. Presentation & Visualization Modes
-### 4.1 Continuous Ownership Boundary Rendering (D153)
-- In `BoardView`, rather than drawing a 1px border around every single tile:
-  - For each occupied cell `(x, y)` owned by player $P$:
-    - Check cardinal neighbors `(x, y-1)`, `(x+1, y)`, `(x, y+1)`, `(x-1, y)`.
-    - If the neighbor is unoccupied or owned by a different player, draw the player-colored border line segment on that outer edge.
-    - If the neighbor is owned by the same player $P$, **draw no internal border**.
-- Completely eliminates player-number squares (`%OwnerLabel` / `%PlayerSquare`).
+### 4.1 Continuous Ownership Boundary & Campaign Province Rendering (D153)
+- **Continuous External Boundaries (Section 4)**: Rather than drawing per-cell bounding boxes, `BoardView` computes outer edge segments around orthogonally connected groups of tiles belonging to the same player:
+  - For each placed tile, cardinal neighbors (North, South, East, West) are checked.
+  - If a neighbor is empty, belongs to an opposing player, or lies on the board perimeter, an external boundary segment is generated.
+  - If a neighbor is owned by the same player, **zero internal borders are drawn**.
+  - **Corner Mathematics**: Segments extend by `BOUNDARY_INSET` at outer convex corners and inner concave corners (when diagonal contact meets two cardinal friendly tiles), guaranteeing seamless 90° corner joins with zero visual gaps.
+- **Shared Opposing Borders (Section 5)**: When opposing player tiles are orthogonally adjacent, each player's boundary is rendered with an inward offset inside their own respective cell (`BOUNDARY_INSET = 3.0` px from the cell seam). Both Blue (#2E68B2) and Red (#B22E2E) borders remain side-by-side, visible and distinct, independent of draw call order.
+- **Permanent Badge Removal (Section 6)**: Numbered square badges (`1`, `2`) are completely removed from placed tiles. Placed-tile inspection in the sidebar remains authoritative.
+- **Campaign Province Boundaries (Section 7)**: Internal grid edges separating different provinces are rendered with discreet dashed segments (8px dash, 8px gap, width 2.0px), colored in antique slate (#8A7B66) or controller tint.
+- **Province Controller Tinting (Section 8)**: Subtle alpha overlays are drawn across all cells of controlled provinces:
+  - Ground layer: `alpha = 0.14` (`CONTROLLED_INACTIVE`), `alpha = 0.20` (`CONTROLLED_PRODUCTIVE`).
+  - Occupied tile layer: `alpha = 0.08` (`CONTROLLED_INACTIVE`), `alpha = 0.12` (`CONTROLLED_PRODUCTIVE`).
+  - Preserves pixel-art readability, terrain textures, building identification, and conditional-production desaturation.
+- **Visual Hierarchy & Invariants (Section 9, 10)**:
+  1. Active interaction & placement feedback (construction ghost, mismatch, inspection).
+  2. Continuous tile ownership boundaries (solid colored with dark `#151921` backing).
+  3. Provincial boundaries (dashed seam lines) & controller tint wash.
+  4. Ordinary board grid lines (1.0px faint ink).
+  - **Immutable Province Contract**: Validated province definitions are immutable during a match. Presentation code never mutates `ProvinceMap` or `ProvinceDefinition` resources, and reads purely from authoritative `MatchController` snapshots.
 
 ### 4.2 Dual Visualization Modes (D154)
 An enum `VisualizationMode { CAMPAIGN, PROVINCE }` managed by `MatchScreen`:
