@@ -6,7 +6,10 @@ signal placement_result(cell: Vector2i, accepted: bool)
 signal construction_paid(cell: Vector2i, player_id: int, before: int, after: int, deductions: Dictionary)
 signal board_reset(player_one_house_center: Vector2)
 signal tile_inspected(coords: Vector2i)
+signal province_inspected(province_id: StringName)
 signal inspection_cleared
+
+enum VisualizationMode { CAMPAIGN, PROVINCE }
 
 const CELL_SIZE: int = 128
 const NO_CELL := Vector2i(-1, -1)
@@ -31,6 +34,11 @@ const PROVINCE_TINT_GROUND_INACTIVE_ALPHA: float = 0.14
 const PROVINCE_TINT_GROUND_PRODUCTIVE_ALPHA: float = 0.20
 const PROVINCE_TINT_TILE_INACTIVE_ALPHA: float = 0.08
 const PROVINCE_TINT_TILE_PRODUCTIVE_ALPHA: float = 0.12
+const _STRATEGIC_GROUND := Color("#494540")
+const _STRATEGIC_BOUNDARY := Color("#c7b69a")
+const _SELECTED_PROVINCE := Color("#f3c363", 0.82)
+const _PROVINCE_CARD_WIDTH: float = 218.0
+const _MATCH_THEME := preload("res://src/scenes/match/match_theme.tres")
 
 enum MerchantIndicatorState {
 	NONE = 0,
@@ -52,6 +60,10 @@ var _selected_reserve_revision: int = -1
 var _eligible: Dictionary[Vector2i, bool] = {}
 var _preview_cell: Vector2i = NO_CELL
 var _preview_diagnostics: PlacementDiagnostics
+var _visualization_mode: VisualizationMode = VisualizationMode.CAMPAIGN
+var _province_map: ProvinceMap
+var _province_cards: Dictionary[StringName, ProvinceInformation] = {}
+var _inspected_province: StringName = &""
 
 # Board tile inspection state (D091, D092)
 var _inspected_cell: Vector2i = NO_CELL
@@ -64,6 +76,8 @@ func bind_match(match_engine: MatchController) -> void:
 		_match.state_changed.disconnect(_queue_refresh)
 	_match = match_engine
 	_match_generation = -1
+	_province_map = null
+	reset_visualization()
 	_textures.clear()
 	cancel_construction()
 	clear_inspection()
@@ -84,7 +98,7 @@ func is_within_bounds(cell: Vector2i) -> bool:
 
 
 func can_select_reserve_slot(slot_index: int) -> bool:
-	if _match == null:
+	if _match == null or _visualization_mode == VisualizationMode.PROVINCE:
 		return false
 	if _match.get_state() != MatchController.State.PLAYER_TURN:
 		return false
@@ -138,7 +152,8 @@ func get_selected_orientation() -> int:
 
 func is_constructing() -> bool:
 	return (
-		_selected_slot_index >= 0
+		_visualization_mode == VisualizationMode.CAMPAIGN
+		and _selected_slot_index >= 0
 		and _selected_id != &""
 		and _match != null
 		and _selected_turn_id == _match.get_turn_id()
@@ -157,10 +172,19 @@ func has_eligible_cells() -> bool:
 func inspect_cell(cell: Vector2i) -> bool:
 	if _match == null or not is_within_bounds(cell):
 		return false
+	if _visualization_mode == VisualizationMode.PROVINCE:
+		var definition: ProvinceDefinition = _province_map.get_province_at(cell)
+		if definition == null:
+			return false
+		_inspected_province = definition.id
+		province_inspected.emit(definition.id)
+		queue_redraw()
+		return true
 	if _match.get_tile(cell) == null:
 		return false
 	if is_constructing():
 		return false
+	_inspected_province = &""
 	_inspected_cell = cell
 	tile_inspected.emit(cell)
 	queue_redraw()
@@ -168,14 +192,44 @@ func inspect_cell(cell: Vector2i) -> bool:
 
 
 func clear_inspection() -> void:
-	if _inspected_cell != NO_CELL:
+	if _inspected_cell != NO_CELL or _inspected_province != &"":
 		_inspected_cell = NO_CELL
+		_inspected_province = &""
 		inspection_cleared.emit()
 		queue_redraw()
 
 
 func get_inspected_cell() -> Vector2i:
 	return _inspected_cell
+
+
+func get_inspected_province() -> StringName:
+	return _inspected_province
+
+
+func has_provinces() -> bool:
+	return _province_map != null
+
+
+func get_visualization_mode() -> VisualizationMode:
+	return _visualization_mode
+
+
+func set_visualization_mode(mode: VisualizationMode) -> void:
+	if _visualization_mode == mode or (mode == VisualizationMode.PROVINCE and not has_provinces()):
+		return
+	if mode == VisualizationMode.PROVINCE:
+		cancel_construction()
+		if _inspected_cell != NO_CELL:
+			clear_inspection()
+	_visualization_mode = mode
+	_refresh_province_cards()
+	queue_redraw()
+
+
+func reset_visualization() -> void:
+	clear_inspection()
+	set_visualization_mode(VisualizationMode.CAMPAIGN)
 
 
 func can_rotate_selection() -> bool:
@@ -354,11 +408,13 @@ func _refresh_state() -> void:
 			_refresh_eligibility()
 	if _match.get_match_generation() != _match_generation:
 		_match_generation = _match.get_match_generation()
+		_province_map = _match.get_province_map()
 		clear_resource_pops()
-		clear_inspection()
+		reset_visualization()
 		var houses: Array[TileInstance] = _match.get_player_tiles(1)
 		if not houses.is_empty():
 			board_reset.emit(_cell_rect(houses[0].grid_coords).get_center())
+	_refresh_province_cards()
 	queue_redraw()
 
 
@@ -424,6 +480,19 @@ func _get_desaturated_texture(definition_id: StringName, orientation: int = 0) -
 func _draw() -> void:
 	if _match == null:
 		return
+	var states: Dictionary = _match.get_province_states()
+	var colors: Array[Color] = _province_player_colors()
+	if _visualization_mode == VisualizationMode.PROVINCE:
+		_draw_strategic_provinces(states, colors)
+	else:
+		_draw_campaign(states, colors)
+	if _inspected_province != &"" and _province_map != null:
+		var selected: ProvinceDefinition = _province_map.get_province_by_id(_inspected_province)
+		if selected != null:
+			_draw_province_contour(selected, _SELECTED_PROVINCE, 3.0)
+
+
+func _draw_campaign(states: Dictionary, colors: Array[Color]) -> void:
 	var size: Vector2i = _match.get_board_size()
 	for y: int in range(size.y):
 		for x: int in range(size.x):
@@ -443,7 +512,7 @@ func _draw() -> void:
 					draw_texture(texture, rect.position)
 
 				# Subtle province controller tint over building (Section 8)
-				var tile_tint: Color = get_province_tint_for_cell(cell, true)
+				var tile_tint: Color = _province_tint(_province_at(cell), states, colors, true)
 				if tile_tint.a > 0.0:
 					draw_rect(rect, tile_tint)
 
@@ -456,14 +525,15 @@ func _draw() -> void:
 						_draw_merchant_indicator(rect, cell)
 			else:
 				# Subtle province controller tint over empty ground (Section 8)
-				var ground_tint: Color = get_province_tint_for_cell(cell, false)
+				var ground_tint: Color = _province_tint(_province_at(cell), states, colors, false)
 				if ground_tint.a > 0.0:
 					draw_rect(rect, ground_tint)
 
 			draw_rect(rect, Color(0.07, 0.09, 0.08, 0.27), false, 1.0)
 
 	# Provincial boundaries in Campaign View (D153, Section 7)
-	_draw_province_boundaries()
+	for seg: Dictionary in _province_boundary_segments(states, colors):
+		_draw_dashed_segment(seg.start, seg.end, seg.color, PROVINCE_LINE_WIDTH)
 
 	# Board tile inspection highlight (D091, D092)
 	if _inspected_cell != NO_CELL and not is_constructing():
@@ -475,6 +545,89 @@ func _draw() -> void:
 	_draw_continuous_ownership()
 	for segment: Rect2 in _get_mismatch_segments():
 		draw_rect(segment, _MISMATCH)
+
+
+func _province_at(cell: Vector2i) -> ProvinceDefinition:
+	return _province_map.get_province_at(cell) if _province_map != null else null
+
+
+func _province_player_colors() -> Array[Color]:
+	var colors: Array[Color] = [PROVINCE_NEUTRAL_COLOR]
+	for id: int in [1, 2]:
+		var player: PlayerState = _match.get_player(id)
+		colors.append(player.color if player != null else PROVINCE_NEUTRAL_COLOR)
+	return colors
+
+
+func _draw_strategic_provinces(states: Dictionary, colors: Array[Color]) -> void:
+	for definition: ProvinceDefinition in _province_map.provinces:
+		var state: ProvinceState = states.get(definition.id)
+		var fill: Color = _STRATEGIC_GROUND
+		if state != null and state.controller_id > 0:
+			fill = fill.lerp(colors[state.controller_id], 0.80 if state.is_productive else 0.46)
+		for cell: Vector2i in definition.cells:
+			draw_rect(_cell_rect(cell), fill)
+	# All province fills precede the outlines so adjoining province fills cannot mask them.
+	for definition: ProvinceDefinition in _province_map.provinces:
+		_draw_province_contour(definition, _STRATEGIC_BOUNDARY, 3.0)
+
+
+func _draw_province_contour(definition: ProvinceDefinition, color: Color, width: float) -> void:
+	const NEIGHBORS := [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
+	for cell: Vector2i in definition.cells:
+		var rect := _cell_rect(cell)
+		var corners: Array[Vector2] = [rect.position, Vector2(rect.end.x, rect.position.y),
+			rect.end, Vector2(rect.position.x, rect.end.y)]
+		for side: int in range(4):
+			var neighbor: ProvinceDefinition = _province_at(cell + NEIGHBORS[side])
+			if neighbor != definition:
+				draw_line(corners[side], corners[(side + 1) % 4], color, width)
+
+
+func _refresh_province_cards() -> void:
+	if _visualization_mode == VisualizationMode.CAMPAIGN:
+		for info: ProvinceInformation in _province_cards.values():
+			var card: Control = info.get_parent()
+			card.hide()
+			card.queue_free()
+		_province_cards.clear()
+		return
+
+	var states: Dictionary = _match.get_province_states()
+	var colors: Array[Color] = _province_player_colors()
+	for definition: ProvinceDefinition in _province_map.provinces:
+		var state: ProvinceState = states.get(definition.id)
+		if state == null:
+			continue
+		var info: ProvinceInformation = _province_cards.get(definition.id)
+		if info == null:
+			var card := PanelContainer.new()
+			card.name = definition.id
+			card.theme = _MATCH_THEME
+			card.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
+			card.custom_minimum_size.x = _PROVINCE_CARD_WIDTH
+			var surface := StyleBoxFlat.new()
+			surface.bg_color = Color("#25211d")
+			surface.border_color = Color("#81705c")
+			surface.set_border_width_all(1)
+			surface.set_corner_radius_all(5)
+			surface.set_content_margin_all(5)
+			card.add_theme_stylebox_override(&"panel", surface)
+			info = ProvinceInformation.new()
+			info.setup(true)
+			card.add_child(info)
+			add_child(card)
+			var anchor: Vector2 = _cell_rect(definition.representative_anchor).get_center()
+			card.resized.connect(_position_province_card.bind(card, anchor))
+			_province_cards[definition.id] = info
+		info.show_province(definition, state, colors[1], colors[2])
+		var card: PanelContainer = info.get_parent()
+		_position_province_card(card, _cell_rect(definition.representative_anchor).get_center())
+
+
+func _position_province_card(card: PanelContainer, anchor: Vector2) -> void:
+	var maximum: Vector2 = (Vector2(get_board_pixel_size()) - card.size).max(Vector2.ZERO)
+	card.position = (anchor - card.size * 0.5).clamp(Vector2.ZERO, maximum)
 
 
 func _draw_periodic_pips(rect: Rect2, progress: int, total_steps: int) -> void:
@@ -575,43 +728,36 @@ func _get_mismatch_segments() -> Array[Rect2]:
 func get_province_tint_for_cell(cell: Vector2i, on_tile: bool = false) -> Color:
 	if _match == null:
 		return Color(0, 0, 0, 0)
-	var pmap: ProvinceMap = _match.get_province_map()
-	if pmap == null:
-		return Color(0, 0, 0, 0)
-	var prov: ProvinceDefinition = pmap.get_province_at(cell)
+	return _province_tint(_province_at(cell), _match.get_province_states(), _province_player_colors(), on_tile)
+
+
+func _province_tint(prov: ProvinceDefinition, states: Dictionary, colors: Array[Color], on_tile: bool) -> Color:
 	if prov == null:
 		return Color(0, 0, 0, 0)
-	var pstate: ProvinceState = _match.get_province_state(prov.id)
+	var pstate: ProvinceState = states.get(prov.id)
 	if pstate == null or pstate.controller_id == 0:
-		return Color(0, 0, 0, 0)
-	var player: PlayerState = _match.get_player(pstate.controller_id)
-	if player == null:
 		return Color(0, 0, 0, 0)
 	var alpha: float
 	if on_tile:
 		alpha = PROVINCE_TINT_TILE_PRODUCTIVE_ALPHA if pstate.is_productive else PROVINCE_TINT_TILE_INACTIVE_ALPHA
 	else:
 		alpha = PROVINCE_TINT_GROUND_PRODUCTIVE_ALPHA if pstate.is_productive else PROVINCE_TINT_GROUND_INACTIVE_ALPHA
-	return Color(player.color.r, player.color.g, player.color.b, alpha)
+	return Color(colors[pstate.controller_id], alpha)
 
 
-func _get_province_boundary_color(prov_a: ProvinceDefinition, prov_b: ProvinceDefinition) -> Color:
-	if _match == null or prov_a == null or prov_b == null:
-		return PROVINCE_NEUTRAL_COLOR
-	var st_a: ProvinceState = _match.get_province_state(prov_a.id)
-	var st_b: ProvinceState = _match.get_province_state(prov_b.id)
+func _get_province_boundary_color(prov_a: ProvinceDefinition, prov_b: ProvinceDefinition,
+		states: Dictionary, colors: Array[Color]) -> Color:
+	var st_a: ProvinceState = states.get(prov_a.id)
+	var st_b: ProvinceState = states.get(prov_b.id)
 	var ctrl_a: int = st_a.controller_id if st_a != null else 0
 	var ctrl_b: int = st_b.controller_id if st_b != null else 0
 
 	if ctrl_a == ctrl_b and ctrl_a > 0:
-		var p: PlayerState = _match.get_player(ctrl_a)
-		return p.color.lightened(0.2) if p != null else PROVINCE_NEUTRAL_COLOR
+		return colors[ctrl_a].lightened(0.2)
 	elif ctrl_a > 0 and ctrl_b == 0:
-		var p: PlayerState = _match.get_player(ctrl_a)
-		return p.color.lightened(0.15) if p != null else PROVINCE_NEUTRAL_COLOR
+		return colors[ctrl_a].lightened(0.15)
 	elif ctrl_b > 0 and ctrl_a == 0:
-		var p: PlayerState = _match.get_player(ctrl_b)
-		return p.color.lightened(0.15) if p != null else PROVINCE_NEUTRAL_COLOR
+		return colors[ctrl_b].lightened(0.15)
 	elif ctrl_a > 0 and ctrl_b > 0 and ctrl_a != ctrl_b:
 		return Color("#b8a892", 0.85)
 
@@ -619,11 +765,14 @@ func _get_province_boundary_color(prov_a: ProvinceDefinition, prov_b: ProvinceDe
 
 
 func get_province_boundary_segments() -> Array[Dictionary]:
-	var segments: Array[Dictionary] = []
 	if _match == null:
-		return segments
-	var pmap: ProvinceMap = _match.get_province_map()
-	if pmap == null:
+		return []
+	return _province_boundary_segments(_match.get_province_states(), _province_player_colors())
+
+
+func _province_boundary_segments(states: Dictionary, colors: Array[Color]) -> Array[Dictionary]:
+	var segments: Array[Dictionary] = []
+	if _province_map == null:
 		return segments
 	var size: Vector2i = _match.get_board_size()
 
@@ -632,13 +781,13 @@ func get_province_boundary_segments() -> Array[Dictionary]:
 		for x: int in range(size.x):
 			var cell_a := Vector2i(x, y)
 			var cell_b := Vector2i(x, y + 1)
-			var prov_a: ProvinceDefinition = pmap.get_province_at(cell_a)
-			var prov_b: ProvinceDefinition = pmap.get_province_at(cell_b)
+			var prov_a: ProvinceDefinition = _province_at(cell_a)
+			var prov_b: ProvinceDefinition = _province_at(cell_b)
 			if prov_a != null and prov_b != null and prov_a.id != prov_b.id:
 				var y_pos: float = float((y + 1) * CELL_SIZE)
 				var start_pt := Vector2(float(x * CELL_SIZE), y_pos)
 				var end_pt := Vector2(float((x + 1) * CELL_SIZE), y_pos)
-				var color: Color = _get_province_boundary_color(prov_a, prov_b)
+				var color: Color = _get_province_boundary_color(prov_a, prov_b, states, colors)
 				segments.append({
 					"orientation": "H",
 					"cell_a": cell_a,
@@ -655,13 +804,13 @@ func get_province_boundary_segments() -> Array[Dictionary]:
 		for y: int in range(size.y):
 			var cell_a := Vector2i(x, y)
 			var cell_b := Vector2i(x + 1, y)
-			var prov_a: ProvinceDefinition = pmap.get_province_at(cell_a)
-			var prov_b: ProvinceDefinition = pmap.get_province_at(cell_b)
+			var prov_a: ProvinceDefinition = _province_at(cell_a)
+			var prov_b: ProvinceDefinition = _province_at(cell_b)
 			if prov_a != null and prov_b != null and prov_a.id != prov_b.id:
 				var x_pos: float = float((x + 1) * CELL_SIZE)
 				var start_pt := Vector2(x_pos, float(y * CELL_SIZE))
 				var end_pt := Vector2(x_pos, float((y + 1) * CELL_SIZE))
-				var color: Color = _get_province_boundary_color(prov_a, prov_b)
+				var color: Color = _get_province_boundary_color(prov_a, prov_b, states, colors)
 				segments.append({
 					"orientation": "V",
 					"cell_a": cell_a,
@@ -688,11 +837,6 @@ func _draw_dashed_segment(from: Vector2, to: Vector2, color: Color, width: float
 		var p_end: Vector2 = p_start + dir * seg_len
 		draw_line(p_start, p_end, color, width)
 		traveled += PROVINCE_DASH_LEN + PROVINCE_GAP_LEN
-
-
-func _draw_province_boundaries() -> void:
-	for seg: Dictionary in get_province_boundary_segments():
-		_draw_dashed_segment(seg.start, seg.end, seg.color, PROVINCE_LINE_WIDTH)
 
 
 func get_ownership_boundary_segments(player_id: int) -> Array[Dictionary]:

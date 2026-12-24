@@ -1,6 +1,8 @@
 class_name MatchHud
 extends PanelContainer
 
+signal province_view_requested(enabled: bool)
+
 var _gold_target: int = 100
 var _forecast_player_id: int = 0
 var _forecast_gold: int = 0
@@ -23,6 +25,8 @@ var _p2_trackers: Dictionary = {}
 
 
 func _ready() -> void:
+	%CampaignView.pressed.connect(func() -> void: province_view_requested.emit(false))
+	%ProvinceView.pressed.connect(func() -> void: province_view_requested.emit(true))
 	_init_player_trackers(_player_one, 1, _p1_trackers)
 	_init_player_trackers(_player_two, 2, _p2_trackers)
 
@@ -34,6 +38,14 @@ func _ready() -> void:
 			var forecast_progress: ProgressBar = progress.get_node_or_null("ForecastProgress")
 			if forecast_progress != null:
 				forecast_progress.add_theme_stylebox_override(&"fill", forecast_progress.get_theme_stylebox(&"fill").duplicate())
+
+
+func update_view_selector(available: bool, strategic: bool, can_switch: bool) -> void:
+	%ViewSelector.visible = available
+	%CampaignView.disabled = not can_switch
+	%ProvinceView.disabled = not can_switch
+	%CampaignView.set_pressed_no_signal(not strategic)
+	%ProvinceView.set_pressed_no_signal(strategic)
 
 
 func _init_player_trackers(card: PanelContainer, _player_id: int, trackers_dict: Dictionary) -> void:

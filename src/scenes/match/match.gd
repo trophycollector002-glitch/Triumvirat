@@ -42,7 +42,9 @@ func _ready() -> void:
 	_board.construction_paid.connect(_on_construction_paid)
 	_board.board_reset.connect(_on_board_reset)
 	_board.tile_inspected.connect(_on_tile_inspected)
+	_board.province_inspected.connect(_on_province_inspected)
 	_board.inspection_cleared.connect(_on_inspection_cleared)
+	_hud.province_view_requested.connect(_on_view_requested)
 	_match.merchant_purchase_completed.connect(_on_merchant_purchase_completed)
 	_construction.slot_selected.connect(_on_slot_selected)
 	_construction.rotation_requested.connect(_on_rotation_requested)
@@ -93,9 +95,14 @@ func _input(event: InputEvent) -> void:
 		elif _construction.get_selected_slot() >= 0:
 			_construction.clear_selection()
 			get_viewport().set_input_as_handled()
-		elif _board.get_inspected_cell() != BoardView.NO_CELL:
+		elif _board.get_inspected_cell() != BoardView.NO_CELL or _board.get_inspected_province() != &"":
 			_board.clear_inspection()
 			_construction.clear_selection()
+			get_viewport().set_input_as_handled()
+	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_V \
+			and not (event.ctrl_pressed or event.alt_pressed or event.meta_pressed):
+		if _can_switch_view():
+			_on_view_requested(not _is_province_view())
 			get_viewport().set_input_as_handled()
 	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_R \
 			and not (event.ctrl_pressed or event.alt_pressed or event.meta_pressed):
@@ -110,7 +117,38 @@ func _on_slot_selected(slot_index: int) -> void:
 	if not _allows_actions():
 		return
 	_board.clear_inspection()
-	_update_slot_selection_and_restrictions(slot_index)
+	if not _is_province_view():
+		_update_slot_selection_and_restrictions(slot_index)
+
+
+func _is_province_view() -> bool:
+	return _board.get_visualization_mode() == BoardView.VisualizationMode.PROVINCE
+
+
+func _can_switch_view() -> bool:
+	return _board.has_provinces() and _allows_actions() and not _victory.visible
+
+
+func _on_view_requested(strategic: bool) -> void:
+	if _can_switch_view() and strategic != _is_province_view():
+		_board.set_visualization_mode(BoardView.VisualizationMode.PROVINCE if strategic
+			else BoardView.VisualizationMode.CAMPAIGN)
+		if _board.get_inspected_province() == &"":
+			_construction.clear_selection()
+			_construction.clear_feedback()
+		_construction.set_province_view(strategic)
+	_hud.update_view_selector(_board.has_provinces(), _is_province_view(), _can_switch_view())
+
+
+func _on_province_inspected(province_id: StringName) -> void:
+	if not _allows_board_inspection():
+		return
+	var map: ProvinceMap = _match.get_province_map()
+	var definition: ProvinceDefinition = map.get_province_by_id(province_id) if map != null else null
+	var state: ProvinceState = _match.get_province_state(province_id)
+	if definition != null and state != null:
+		_construction.show_inspected_province(definition, state,
+			_match.get_player(1).color, _match.get_player(2).color)
 
 
 func _update_slot_selection_and_restrictions(slot_index: int) -> void:
@@ -674,7 +712,8 @@ func _refresh() -> void:
 		_construction.clear_feedback()
 		_construction.clear_selection()
 		_board.cancel_construction()
-		_board.clear_inspection()
+		_board.reset_visualization()
+		_construction.set_province_view(false)
 
 	var player_one: PlayerState = _match.get_player(1)
 	var player_two: PlayerState = _match.get_player(2)
@@ -753,7 +792,7 @@ func _refresh() -> void:
 	)
 
 	var selected_slot: int = _construction.get_selected_slot()
-	if playing and can_act and selected_slot >= 0 and active_player != null and selected_slot < active_player.reserve.size():
+	if can_act and not _is_province_view() and selected_slot >= 0 and active_player != null and selected_slot < active_player.reserve.size():
 		var def: TileDefinition = _match.get_tile_definition(active_player.reserve[selected_slot])
 		if def != null:
 			var m_gold: int = maxi(0, def.placement_cost_gold - active_player.gold)
@@ -771,7 +810,9 @@ func _refresh() -> void:
 			else:
 				_construction.set_restriction(ConstructionPanel.PlacementRestriction.NONE)
 
-	if _construction.is_inspecting_board() and _board.get_inspected_cell() != BoardView.NO_CELL:
+	if _board.get_inspected_province() != &"":
+		_on_province_inspected(_board.get_inspected_province())
+	elif _construction.is_inspecting_board() and _board.get_inspected_cell() != BoardView.NO_CELL:
 		_on_tile_inspected(_board.get_inspected_cell())
 
 	if not playing and winner_id != 0:
@@ -783,3 +824,4 @@ func _refresh() -> void:
 		_victory.show_winner(_match.get_player(winner_id), _match.get_round_number(), _match.get_winner_victory_paths(), thresholds)
 	else:
 		_victory.hide()
+	_hud.update_view_selector(_board.has_provinces(), _is_province_view(), _can_switch_view())

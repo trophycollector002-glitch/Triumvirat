@@ -123,27 +123,28 @@ In `ProductionService.calculate_turn_production(..., province_map: ProvinceMap =
   - **Immutable Province Contract**: Validated province definitions are immutable during a match. Presentation code never mutates `ProvinceMap` or `ProvinceDefinition` resources, and reads purely from authoritative `MatchController` snapshots.
 
 ### 4.2 Dual Visualization Modes (D154)
-An enum `VisualizationMode { CAMPAIGN, PROVINCE }` managed by `MatchScreen`:
+An enum `VisualizationMode { CAMPAIGN, PROVINCE }` stored in `BoardView` and coordinated by `MatchScreen`. Both modes use the same `BoardViewport`, camera, picking transform, and authoritative controller.
 - **Campaign View**:
   - Tile illustration sprites remain fully opaque and visible.
   - Continuous ownership borders drawn in Player 1/2 colors.
   - Subtle province borders drawn in muted gold/slate tint (`#6b5b45`, width 2px).
   - Subtle background color tinting over province territory based on controller (`Color(0.2, 0.4, 0.8, 0.12)` for P1, `Color(0.8, 0.2, 0.2, 0.12)` for P2).
 - **Province View**:
-  - Tile illustrations hidden (modulate alpha set to 0.0 or hidden).
-  - Province territories filled with solid tinted banners (`Color(0.18, 0.35, 0.65, 0.45)` for P1, `Color(0.65, 0.18, 0.18, 0.45)` for P2, neutral gray for unaligned).
-  - Province boundary contours drawn with thick prominent borders (width 3px).
-  - Segmented occupation bars and reward icon badges displayed at province centroids.
-  - Construction mode and tile selection are disabled.
+  - A separate draw path within `BoardView` fills the exact province cells and draws their perimeter seams. It bypasses the Campaign building textures, ownership lines, merchant and bank indicators, and construction overlays.
+  - Neutral provinces use a slate fill. Controlled provinces blend blue or red into the slate, with stronger color for productive provinces.
+  - Each province has a compact `ProvinceInformation` group at its `representative_anchor`. The group stays within the board bounds, shares `ResourceAmountsBar` with the sidebar, and uses explicit active or potential status with attenuated inactive rewards.
+  - `BoardView` retains one detached, immutable-for-the-match map and reads detached province states in batches for rendering. The sidebar refreshes the selected province from the controller on state changes.
+  - The HUD selector and non-repeating `V` are synchronized. Switching is permitted in the actions phase with modals closed, cancels construction previews, and leaves the camera transform and match state intact. The wheel can zoom out to a full-board overview. Campaign inherits the framing and retains its standard controls and zoom range for new navigation.
+  - Board clicks pick a province on both empty and occupied cells. The reserve remains usable for consultation while construction is disabled. Switching back retains a selected province's inspection and contour; ordinary tile inspection or reserve selection replaces it.
 
 ### 4.3 Segmented Occupation Indicator (D156)
 A lightweight custom control (`src/scenes/match/segmented_occupation_bar.gd`):
 - Custom `_draw()` call rendering 3 horizontal segments:
   - Blue (`#4a82c2`) for P1 tiles.
   - Red (`#c24a4a`) for P2 tiles.
-  - Dark gray (`#2e2822`) for empty cells.
-- A vertical marker line at the majority position (`majority_threshold / cell_count`).
-- A floating label showing exact numbers.
+  - Neutral gray for empty cells, between the segments anchored to the players' opposite ends of the bar.
+- A fixed vertical marker at 50% is a visual reference. The inspector reports the authoritative required absolute-majority count separately.
+- The occupation labels show occupied cells over total cells. The sidebar also shows the split between each player and empty cells.
 
 ### 4.4 Visual Feedback Lifecycle (D157, D158)
 - **Activation Wave (D157)**:
@@ -156,7 +157,7 @@ A lightweight custom control (`src/scenes/match/segmented_occupation_bar.gd`):
 
 ## 5. Lifecycle & Match Integrity
 - **Activation Transition Signal**: `MatchController.province_activated(activation_data: Dictionary)` emitted only upon authoritative tile placements causing an inactive-to-`CONTROLLED_PRODUCTIVE` transition. Contains `province_id`, `controller_id`, `triggering_cell`, previous/resulting states, rewards, `turn_id`, `match_generation`.
-- **Turn-Start Auto-Reset (D159)**: `MatchScreen._on_turn_started` resets `visualization_mode = VisualizationMode.CAMPAIGN`.
+- **Turn-Start Auto-Reset (D159)**: `MatchScreen._refresh` compares the displayed turn ID and match generation with the controller. A new turn or generation resets Campaign and clears the province selection. Other notifications refresh presentation in place.
 - **Restart Purity**: Calling `restart_match()` clears recent activation records, resets province states, and terminates any active activation tweens.
 - **Detached API**: `MatchController.get_province_states()`, `get_province_state()`, and `get_province_map()` return cloned copies to prevent UI mutations from leaking into authoritative game state.
 

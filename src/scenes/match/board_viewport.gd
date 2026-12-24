@@ -54,8 +54,9 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 	elif event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		var step: int = 1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1
-		if _match.get_turn_phase() == MatchController.TurnPhase.RESOLUTION or event.ctrl_pressed:
-			_camera.zoom_at(event.position, step * maxf(1.0, event.factor))
+		var strategic: bool = _board.get_visualization_mode() == BoardView.VisualizationMode.PROVINCE
+		if strategic or _match.get_turn_phase() == MatchController.TurnPhase.RESOLUTION or event.ctrl_pressed:
+			_camera.zoom_at(event.position, step * maxf(1.0, event.factor), strategic)
 			accept_event()
 		elif _board.pick_cell(event.position) != BoardView.NO_CELL and _board.can_rotate_selection():
 			_board.update_preview(event.position)

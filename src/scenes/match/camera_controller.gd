@@ -30,9 +30,13 @@ func reset_to_player_one(house_center: Vector2) -> void:
 	_set_offset(Vector2(0.0, _home_y - _viewport_size.y * 0.5))
 
 
-func zoom_at(pointer: Vector2, steps: float) -> void:
+func zoom_at(pointer: Vector2, steps: float, allow_overview: bool = false) -> void:
 	var before: float = zoom.x
-	var after: float = clampf(before * pow(ZOOM_STEP, steps), 1.0, MAX_ZOOM)
+	# Campaign retains the current framing if the player returns from an overview.
+	var minimum: float = minf(1.0, before)
+	if allow_overview and _board_size.x > 0.0 and _board_size.y > 0.0:
+		minimum = minf(minimum, minf(_viewport_size.x / _board_size.x, _viewport_size.y / _board_size.y))
+	var after: float = clampf(before * pow(ZOOM_STEP, steps), minimum, MAX_ZOOM)
 	if is_equal_approx(before, after):
 		return
 	zoom = Vector2.ONE * after

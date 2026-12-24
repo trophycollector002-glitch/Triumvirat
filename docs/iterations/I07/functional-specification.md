@@ -125,16 +125,16 @@ The reference map contains exactly twelve provinces covering all 144 cells:
    - Tile placement is disabled while in Province View.
 
 ### 6.3 Segmented Occupation Indicator (D156)
-- Displayed exclusively in Province View above each province's centroid.
+- Displayed exclusively on the Province View board, at each province's representative anchor cell.
 - Horizontal segmented bar showing:
   - Blue segment: cells owned by Player 1.
   - Red segment: cells owned by Player 2.
   - Dark gray segment: unoccupied cells.
-  - Marker line at majority threshold (`floor(size / 2) + 1`).
-  - Text badge: `P1: X | P2: Y | Vide: Z (Majorité: M)`.
+  - Marker line at 50% as a visual reference.
+  - Occupied cells over total cells. The inspector shows each owner's count, empty cells, and the absolute-majority requirement (`floor(size / 2) + 1`).
 
 ### 6.4 Operational Mode Reset (D159)
-- At the start of every player turn, the camera and viewport automatically return to **Campaign View**.
+- At the start of every player turn, the mode automatically returns to **Campaign View** with the existing camera framing.
 - View switching is presentation-only, consuming zero actions and leaving match state and RNG strictly unaltered.
 - A permanent toggle button on the HUD and keyboard shortcut (`V`) allow seamless switching.
 

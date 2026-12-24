@@ -29,6 +29,8 @@ var _player_faith: int = 0
 var _is_active_turn: bool = false
 var _is_acquiring: bool = false
 var _is_resolving: bool = false
+var _province_view: bool = false
+var _province_info: ProvinceInformation
 var _slot_buttons: Array[Button] = []
 
 # D108 Placement restriction state
@@ -95,6 +97,11 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	_province_info = ProvinceInformation.new()
+	_province_info.name = "ProvinceInspection"
+	_province_info.setup(false)
+	_province_info.hide()
+	_selected_tile_info.get_parent().add_child(_province_info)
 	_selected_tile_info.rotation_requested.connect(func(step: int) -> void: rotation_requested.emit(step))
 	_selected_tile_info.consult_offers_requested.connect(func(coords: Vector2i) -> void: consult_offers_requested.emit(coords))
 	_end_turn.pressed.connect(func() -> void: end_turn_requested.emit())
@@ -132,6 +139,7 @@ func select_slot(index: int) -> bool:
 		return false
 	_inspected_tile = null
 	_inspected_def = null
+	_province_info.hide()
 	if index != _selected_slot:
 		_orientation = 0
 		_can_rotate = false
@@ -151,6 +159,7 @@ func show_inspected_tile(
 	is_owned: bool = false,
 	can_act: bool = false
 ) -> void:
+	_province_info.hide()
 	_inspected_tile = tile
 	_inspected_def = def
 	_inspected_condition_met = condition_met
@@ -170,6 +179,21 @@ func show_inspected_tile(
 func clear_inspection() -> void:
 	_inspected_tile = null
 	_inspected_def = null
+	_province_info.hide()
+	_update_display()
+
+
+func set_province_view(enabled: bool) -> void:
+	_province_view = enabled
+	_update_display()
+
+
+func show_inspected_province(definition: ProvinceDefinition, state: ProvinceState,
+		p1_color: Color, p2_color: Color) -> void:
+	clear_selection()
+	_feedback.text = ""
+	_province_info.show_province(definition, state, p1_color, p2_color)
+	_province_info.show()
 	_update_display()
 
 
@@ -195,6 +219,7 @@ func clear_selection() -> void:
 	_missing_faith = 0
 	_inspected_tile = null
 	_inspected_def = null
+	_province_info.hide()
 	_update_display()
 
 
@@ -325,7 +350,11 @@ func _update_display() -> void:
 			button.set_pressed_no_signal(false)
 			_apply_slot_style(button, false, false)
 
-	if _inspected_tile != null and _inspected_def != null:
+	if _province_info.visible:
+		_empty_selection.hide()
+		_selected_tile_info.hide()
+		_help.text = ""
+	elif _inspected_tile != null and _inspected_def != null:
 		# Board tile inspection mode (D091, D092)
 		_empty_selection.hide()
 		_selected_tile_info.show()
@@ -343,44 +372,22 @@ func _update_display() -> void:
 		_selected_tile_info.show_tile(def, _orientation, _can_rotate and _is_active_turn, _player_gold, _player_military, _player_faith)
 
 		# Prioritized placement restriction feedback (D108, D140)
-		match _restriction:
-			PlacementRestriction.INSUFFICIENT_GOLD:
-				_feedback.text = tr(&"RESTRICTION_INSUFFICIENT_GOLD").format({"missing": _missing_gold})
-				_feedback.modulate = Color("#ffb59c")
-				_help.text = ""
-			PlacementRestriction.INSUFFICIENT_RESOURCES:
-				var details: Array[String] = []
-				if _missing_gold > 0:
-					details.append(tr(&"RESTRICTION_MISSING_GOLD").format({"missing": _missing_gold}))
-				if _missing_military > 0:
-					details.append(tr(&"RESTRICTION_MISSING_MILITARY").format({"missing": _missing_military}))
-				if _missing_faith > 0:
-					details.append(tr(&"RESTRICTION_MISSING_FAITH").format({"missing": _missing_faith}))
-				_feedback.text = tr(&"RESTRICTION_INSUFFICIENT_RESOURCES").format({"details": ", ".join(details)})
-				_feedback.modulate = Color("#ffb59c")
-				_help.text = ""
-			PlacementRestriction.ALLOWANCE_EXHAUSTED:
-				_feedback.text = tr(&"RESTRICTION_ALLOWANCE_EXHAUSTED")
-				_feedback.modulate = Color("#ffb59c")
-				_help.text = tr(&"PLACEMENT_CONSULTATION_HELP")
-			PlacementRestriction.NO_COMPATIBLE_CELL:
-				_feedback.text = tr(&"RESTRICTION_NO_COMPATIBLE_CELL_FIXED" if def.orientation_textures.is_empty()
-					else &"RESTRICTION_NO_COMPATIBLE_CELL")
-				_feedback.modulate = Color("#ffb59c")
-				_help.text = ""
-			_:
-				_feedback.text = ""
-				if _allowance > 0 and _is_active_turn:
-					_help.text = tr(&"PLACEMENT_HELP")
-				else:
-					_help.text = tr(&"PLACEMENT_CONSULTATION_HELP")
+		if _province_view:
+			_feedback.text = ""
+			_help.text = tr(&"PROVINCE_VIEW_HINT")
+		else:
+			_update_placement_help(def)
 	else:
 		# Empty selection mode
 		_selected_tile_info.hide()
 		_empty_selection.show()
 		_empty_title.text = tr(&"RESERVE_NO_SELECTION")
 		_empty_hint.text = tr(&"RESERVE_NO_SELECTION_HINT")
-		if _is_resolving:
+		if _province_view:
+			_empty_title.text = tr(&"VIEW_PROVINCES")
+			_empty_hint.text = tr(&"PROVINCE_VIEW_HINT")
+			_help.text = ""
+		elif _is_resolving:
 			_empty_hint.text = tr(&"RESOLUTION_INSPECTION_HINT")
 			_help.text = ""
 		elif _allowance > 0:
@@ -392,6 +399,40 @@ func _update_display() -> void:
 	_end_turn.text = tr(&"BTN_END_TURN")
 	_quit_button.disabled = not _is_active_turn
 	_quit_button.text = tr(&"BTN_QUIT_GAME")
+
+
+func _update_placement_help(def: TileDefinition) -> void:
+	match _restriction:
+		PlacementRestriction.INSUFFICIENT_GOLD:
+			_feedback.text = tr(&"RESTRICTION_INSUFFICIENT_GOLD").format({"missing": _missing_gold})
+			_feedback.modulate = Color("#ffb59c")
+			_help.text = ""
+		PlacementRestriction.INSUFFICIENT_RESOURCES:
+			var details: Array[String] = []
+			if _missing_gold > 0:
+				details.append(tr(&"RESTRICTION_MISSING_GOLD").format({"missing": _missing_gold}))
+			if _missing_military > 0:
+				details.append(tr(&"RESTRICTION_MISSING_MILITARY").format({"missing": _missing_military}))
+			if _missing_faith > 0:
+				details.append(tr(&"RESTRICTION_MISSING_FAITH").format({"missing": _missing_faith}))
+			_feedback.text = tr(&"RESTRICTION_INSUFFICIENT_RESOURCES").format({"details": ", ".join(details)})
+			_feedback.modulate = Color("#ffb59c")
+			_help.text = ""
+		PlacementRestriction.ALLOWANCE_EXHAUSTED:
+			_feedback.text = tr(&"RESTRICTION_ALLOWANCE_EXHAUSTED")
+			_feedback.modulate = Color("#ffb59c")
+			_help.text = tr(&"PLACEMENT_CONSULTATION_HELP")
+		PlacementRestriction.NO_COMPATIBLE_CELL:
+			_feedback.text = tr(&"RESTRICTION_NO_COMPATIBLE_CELL_FIXED" if def.orientation_textures.is_empty()
+				else &"RESTRICTION_NO_COMPATIBLE_CELL")
+			_feedback.modulate = Color("#ffb59c")
+			_help.text = ""
+		_:
+			_feedback.text = ""
+			if _allowance > 0 and _is_active_turn:
+				_help.text = tr(&"PLACEMENT_HELP")
+			else:
+				_help.text = tr(&"PLACEMENT_CONSULTATION_HELP")
 
 
 func _apply_slot_style(button: Button, is_occupied: bool, is_selected: bool) -> void:

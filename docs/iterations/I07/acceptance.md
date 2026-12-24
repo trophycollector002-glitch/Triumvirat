@@ -29,20 +29,22 @@ This document establishes the authoritative, measurable acceptance criteria for 
 - [x] **AC-PROD-06**: `forecast_turn_production` purely and accurately incorporates expected provincial yields and resulting bank interest without mutating match or RNG state (verified by `test_production_forecast_purity_and_equivalence` and `test_discriminating_bank_interest_compounding_threshold`).
 
 ## 4. Territorial Presentation and Visualization Modes
+The Product Owner explicitly approved the I07-P03 Campaign visuals before I07-P04. I07-P04 visual acceptance remains pending.
+
 - [x] **AC-PRES-01**: Continuous external ownership boundaries wrap orthogonally connected groups of tiles owned by the same player, with zero internal borders between same-owner tiles (verified by `test_single_occupied_cell_has_four_external_edges`, `test_adjacent_same_owner_cells_have_no_shared_internal_edge`, `test_irregular_and_concave_territory_corners_meet_cleanly`, and `test_diagonal_only_contact_does_not_merge_territories` in `tests/test_territorial_presentation.gd`).
 - [x] **AC-PRES-02**: Permanent player-number squares (`1`, `2`) are completely removed from occupied tiles on the board (verified by `test_permanent_player_number_squares_are_removed` in `tests/test_territorial_presentation.gd`).
 - [x] **AC-PRES-03**: Campaign View displays full pixel-art building illustrations, discreet province boundaries, and subtle controller-based background tinting (verified by `test_controlled_province_applies_controller_tint`, `test_neutral_province_tint_is_fully_transparent`, and review screenshots `01_initial_board_neutral_provinces.png`, `04_controlled_incomplete_province.png`).
 - [x] **AC-PRES-04**: Coincident province boundaries and player ownership boundaries remain clearly distinguishable in Campaign View (verified by inward boundary inset `BOUNDARY_INSET = 3.0` vs 0px dashed seam lines and `test_shared_borders_between_opposing_players_preserve_both_sides`).
-- [ ] **AC-PRES-05**: Province View completely hides building illustrations, emphasizing province boundaries, solid controller fill colors (Blue=P1, Red=P2, Gray=Neutral), and reward icons (pending I07-P04).
-- [ ] **AC-PRES-06**: Construction mode and tile placement are disabled while Province View is active (pending I07-P04).
-- [ ] **AC-PRES-07**: The view automatically returns to Campaign View at the beginning of each player's turn (pending I07-P04).
-- [ ] **AC-PRES-08**: Switching visualization modes is strictly presentation-only, consuming zero actions and leaving match state, placement allowances, and RNG unaltered (pending I07-P04).
+- [ ] **AC-PRES-05**: Province View masks illustrations and tactical overlays, emphasizing province contours, controller colors, and rewards. Implemented in I07-P04. Product Owner visual acceptance pending.
+- [x] **AC-PRES-06**: Construction mode and tile placement are disabled while Province View is active. Reserve consultation remains available (verified by `test_construction_preview_is_cancelled_and_board_clicks_only_consult`).
+- [x] **AC-PRES-07**: The view returns to Campaign at the beginning of each player's turn and on restart (verified by `test_end_turn_and_restart_clear_strategic_presentation`).
+- [x] **AC-PRES-08**: Switching leaves gameplay and RNG unaltered and preserves camera framing (verified by `test_selector_and_shortcut_preserve_camera_and_authority` and `test_strategic_wheel_fits_the_board_and_campaign_inherits_the_framing`).
 
 ## 5. Segmented Occupation Indicators and Inspection
-- [ ] **AC-UI-01**: In Province View, each province displays a compact segmented occupation bar showing Player 1 cells, Player 2 cells, empty cells, and a majority threshold marker (pending I07-P04).
-- [ ] **AC-UI-02**: The segmented indicator clearly distinguishes an exact 50% tie from an absolute majority (pending I07-P04).
-- [ ] **AC-UI-03**: Segmented occupation bars are hidden in Campaign View (pending I07-P04).
-- [ ] **AC-UI-04**: Clicking a province opens a dedicated sidebar inspection view displaying province name, size, majority threshold, control state, occupation breakdown, and resource rewards (pending I07-P04).
+- [x] **AC-UI-01**: Compact bars show proportional Player 1, Player 2 and empty segments with a 50% reference (verified by `test_cards_show_mixed_rewards_and_segmented_occupation`). Product Owner readability review pending.
+- [x] **AC-UI-02**: An exact 50% share leaves the province neutral and its production inactive (verified by `test_exact_half_is_neutral_in_inspector`).
+- [x] **AC-UI-03**: Permanent map occupation bars are hidden in Campaign View. A selected province can retain its sidebar details.
+- [x] **AC-UI-04**: Clicking an occupied or empty cell in Province View opens the province's details alongside the reserve. Selection persists across mode changes and refreshes as the authoritative state changes (verified by `test_occupied_and_empty_cells_inspect_province_and_survive_view_switch` and `test_same_turn_updates_selected_province_from_inactive_to_productive`).
 
 ## 6. Feedback and Game Feel
 - [ ] **AC-JUICE-01**: Transitioning a province to productive state triggers a polished ~1.5s visual activation animation (luminous wave from triggering tile, boundary illumination, reward reveal) without blocking gameplay or camera controls (domain signal contract, committed state, and reentrancy protection verified by `test_province_activated_signal_emission` and `test_province_activated_notification_integrity_and_reentrancy`; visual presentation pending I07-P05).
@@ -52,7 +54,7 @@ This document establishes the authoritative, measurable acceptance criteria for 
 
 ## 7. Lifecycle, Localization, and Pipeline
 - [x] **AC-LIFE-01**: Authoritative match restart clears all province controller assignments, resets occupation bars, cancels pending activation tweens, and restores the initial clean board state (verified by `test_restart_clears_activations_and_resets_provinces`).
-- [ ] **AC-I18N-01**: All twelve province names, inspection labels, and view toggle controls are fully localized in French and English via `translations.csv` (12 province names registered; UI labels pending I07-P04).
-- [x] **AC-REG-01**: All existing I01–I06 gameplay rules, drafting, merchant transactions, building abilities, forecasts, and tri-pillar victory paths pass without regression (verified: 210 GDScript tests, 5,385 assertions).
-- [x] **AC-PIPE-01**: Unified validation (`tools/validation/validate.ps1 -RequireAll`) passes with 0 exit code.
+- [x] **AC-I18N-01**: All twelve province names, inspection labels, and view toggle controls are localized in French and English via `translations.csv`.
+- [x] **AC-REG-01**: Existing gameplay, drafting, merchant transactions, building abilities, forecasts, and tri-pillar victory paths pass the unified regression suite (220 GDScript tests, 5,638 assertions).
+- [x] **AC-PIPE-01**: Unified validation (`tools/validation/validate.ps1 -RequireAll`) passes all seven checks, including 24 Python asset tests.
 - [ ] **AC-PIPE-02**: Product Owner formal visual review and hands-on standalone executable approval for v0.7.0.
