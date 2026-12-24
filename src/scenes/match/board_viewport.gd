@@ -12,7 +12,13 @@ var input_blocked: bool = false
 func _ready() -> void:
 	_board.board_reset.connect(_on_board_reset)
 	_viewport.size_changed.connect(_update_camera_bounds)
+	mouse_exited.connect(_on_mouse_exited)
 	_update_camera_bounds()
+
+
+func _on_mouse_exited() -> void:
+	if _board != null and is_instance_valid(_board) and _board.is_inside_tree():
+		_board.update_preview(Vector2(BoardView.NO_CELL))
 
 
 func bind_match(match_engine: MatchController) -> void:
@@ -26,15 +32,21 @@ func get_board_view() -> BoardView:
 
 
 func _process(delta: float) -> void:
-	var pointer := Vector2(BoardView.NO_CELL)
-	if _allows_board_input() and get_window().has_focus() and get_viewport().gui_get_hovered_control() == self:
-		pointer = get_local_mouse_position()
+	if not _allows_board_input():
+		return
+	if get_window().has_focus() and get_viewport().gui_get_hovered_control() == self:
+		var pointer := get_local_mouse_position()
+		var before: Vector2 = _camera.position
 		_camera.scroll_at(pointer, delta)
-	_board.update_preview(pointer)
+		if _camera.position != before:
+			_board.update_preview(pointer)
 
 
 func _gui_input(event: InputEvent) -> void:
 	if not _allows_board_input() or not get_window().has_focus():
+		return
+	if event is InputEventMouseMotion:
+		_board.update_preview(event.position)
 		return
 	if not event is InputEventMouseButton or not event.pressed:
 		return

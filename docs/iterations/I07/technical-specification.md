@@ -127,24 +127,27 @@ An enum `VisualizationMode { CAMPAIGN, PROVINCE }` stored in `BoardView` and coo
 - **Campaign View**:
   - Tile illustration sprites remain fully opaque and visible.
   - Continuous ownership borders drawn in Player 1/2 colors.
-  - Subtle province borders drawn in muted gold/slate tint (`#6b5b45`, width 2px).
-  - Subtle background color tinting over province territory based on controller (`Color(0.2, 0.4, 0.8, 0.12)` for P1, `Color(0.8, 0.2, 0.2, 0.12)` for P2).
-- **Province View**:
-  - A separate draw path within `BoardView` fills the exact province cells and draws their perimeter seams. It bypasses the Campaign building textures, ownership lines, merchant and bank indicators, and construction overlays.
-  - Neutral provinces use a slate fill. Controlled provinces blend blue or red into the slate, with stronger color for productive provinces.
-  - Each province has a compact `ProvinceInformation` group at its `representative_anchor`. The group stays within the board bounds, shares `ResourceAmountsBar` with the sidebar, and uses explicit active or potential status with attenuated inactive rewards.
-  - `BoardView` retains one detached, immutable-for-the-match map and reads detached province states in batches for rendering. The sidebar refreshes the selected province from the controller on state changes.
+  - High-contrast dual-stroke province borders: dark continuous 4.5px backing stroke (`_INK = #151921`) plus light warm-neutral 2.5px dashed foreground stroke (`#dfcca9`), providing sharp readability on grass, buildings, and tints (D153 amendment).
+  - Subtle background color tinting over province territory based on controller (`Color(p_color, 0.14)` inactive, `Color(p_color, 0.20)` productive).
+- **Province View (Geographic Continuity, D154 amendment)**:
+  - Rather than replacing the underlying board with opaque fills, `BoardView` renders terrain at reduced visual intensity (~25%) and placed building illustrations at reduced opacity (~22%) as recognizable geographic landmarks beneath visually dominant province controller fills.
+  - Neutral provinces use a dark warm-slate wash. Controlled provinces use dominant blue or red fills (`alpha = 0.58` inactive, `0.72` productive).
+  - Tactical overlays (individual ownership outlines, merchant/bank indicators, construction previews) remain hidden.
+  - A smooth 220ms view transition tween (`_view_transition_progress`) interpolates presentation layers between Campaign and Province modes, preserving exact camera position, zoom, and framing. Rapid repeated view toggles settle cleanly without tween accumulation.
   - The HUD selector and non-repeating `V` are synchronized. Switching is permitted in the actions phase with modals closed, cancels construction previews, and leaves the camera transform and match state intact. The wheel can zoom out to a full-board overview. Campaign inherits the framing and retains its standard controls and zoom range for new navigation.
   - Board clicks pick a province on both empty and occupied cells. The reserve remains usable for consultation while construction is disabled. Switching back retains a selected province's inspection and contour; ordinary tile inspection or reserve selection replaces it.
 
-### 4.3 Segmented Occupation Indicator (D156)
-A lightweight custom control (`src/scenes/match/segmented_occupation_bar.gd`):
-- Custom `_draw()` call rendering 3 horizontal segments:
-  - Blue (`#4a82c2`) for P1 tiles.
-  - Red (`#c24a4a`) for P2 tiles.
-  - Neutral gray for empty cells, between the segments anchored to the players' opposite ends of the bar.
-- A fixed vertical marker at 50% is a visual reference. The inspector reports the authoritative required absolute-majority count separately.
-- The occupation labels show occupied cells over total cells. The sidebar also shows the split between each player and empty cells.
+### 4.3 Contextual Province Hover Card & Segmented Occupation Indicator (D156)
+- **Contextual Hover Highlighting (D156 amendment)**: Hovering over any cell of a province highlights all cells in that province with a subtle warm-neutral glow (`Color(1.0, 0.95, 0.85, 0.22)`), emphasizes its external perimeter contour (`#f5e6c8`, width 3.5px), and slightly attenuates non-hovered provinces.
+- **Single Reusable Hover Card**: Rather than displaying permanent floating cards over all 12 provinces, a single reusable `ProvinceInformation` floating card appears at the hovered province's `representative_anchor`. When no province is hovered, no floating cards are shown, keeping the strategic board uncluttered.
+- **Persistent Sidebar Inspection**: Clicking an occupied or empty cell inspects the province in the sidebar independently from the transient hover state.
+- **Segmented Occupation Bar** (`src/scenes/match/segmented_occupation_bar.gd`):
+  - Custom `_draw()` call rendering 3 horizontal segments:
+    - Blue (`#4a82c2`) for P1 tiles.
+    - Red (`#c24a4a`) for P2 tiles.
+    - Neutral gray for empty cells, between the segments anchored to the players' opposite ends of the bar.
+  - A fixed vertical marker at 50% is a visual reference. The inspector reports the authoritative required absolute-majority count separately.
+  - The occupation labels show occupied cells over total cells. The sidebar also shows the split between each player and empty cells.
 
 ### 4.4 Visual Feedback Lifecycle (D157, D158)
 - **Activation Wave (D157)**:

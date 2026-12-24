@@ -23,7 +23,12 @@
 ### I07-P04: Strategic Province View
 - **Scope**: Implement dual visualization modes (`Campaign` vs `Province`) with HUD toggle and approved `V` shortcut (preserving camera position and zoom). In Province View: hide building illustrations, highlight province shapes and controller colors, display reward badges and segmented occupation bars with majority markers. Implement province inspection sidebar on click without triggering tile placement or ordinary tile inspection. Visually distinguish potential rewards from active recurring production. Ensure automatic reset to Campaign View at turn start.
 - **Deliverables**: Shared-board strategic rendering, bilingual HUD selector and inspection in the reserve sidebar, segmented bars, focused presentation regressions, and standalone Windows review candidate.
-- **Status**: **Implemented**. Product Owner visual acceptance pending.
+- **Status**: **Reviewed** (Follow-up visual corrections assigned in I07-P04-F01).
+
+### I07-P04-F01: Province View Readability and Visual Continuity
+- **Scope**: Address three Product Owner playtest findings: (1) Replace 2px Campaign province dashed lines with high-contrast dual-stroke boundaries (4.5px dark continuous backing + 2.5px light warm-neutral dashed line); (2) Replace permanent province cards with a single reusable contextual hover card and cell/contour highlight, leaving the board uncluttered when unhovered; (3) Preserve geographic continuity across views by rendering terrain (~25%) and building illustrations (~22%) as landmarks under dominant province fills, blended via a smooth 220ms view transition tween.
+- **Deliverables**: Updated `BoardView` and `BoardViewport`, revised `tests/test_strategic_province_view.gd` (12 tests, 218 assertions; total suite 222 tests, 5,584 assertions), 3 Full HD review screenshots under `build/previews/i07-p04-f01/`, capture script `tools/validation/capture_i07_p04_f01.gd`, refreshed Windows playtest executable at `build/windows/Triumvirat.exe`.
+- **Status**: **Implemented** (in review).
 
 ### I07-P05: Provincial Feedback and Gameplay Integration
 - **Scope**: Implement polished non-blocking province activation animation (~1.5s luminous particle wave and boundary glow) upon reaching productive state, highlighting all constituent tiles within the province (including opponent tiles). Implement restrained recurring provincial production feedback at the representative anchor cell during the end-turn cascade, preserving the <= 2.5s budget. Deliver updated standalone Windows playable candidate.

@@ -139,8 +139,21 @@ func test_cards_show_mixed_rewards_and_segmented_occupation() -> void:
 	await _skip_draw()
 	_press_v()
 	await _settle()
-	assert_eq(_board._province_cards.size(), 12)
-	var card: ProvinceInformation = _board._province_cards[&"central_crossing"]
+
+	# Finding 2 (Section 3): No floating cards when no province is hovered
+	assert_false(_board.is_hover_card_visible(), "No floating card must be visible without hover")
+	assert_eq(_board.get_hovered_province(), &"")
+	assert_true(_board._province_cards.is_empty())
+
+	# Hover over central_crossing representative anchor (5, 7)
+	_board.update_hover_province(Vector2i(5, 7))
+	await _settle()
+	assert_true(_board.is_hover_card_visible(), "Floating card must be visible when province is hovered")
+	assert_eq(_board.get_hovered_province(), &"central_crossing")
+	assert_eq(_board._province_cards.size(), 1, "Exactly one hover card must be present")
+
+	var card: ProvinceInformation = _board.get_hover_card_info()
+	assert_true(card != null)
 	var rewards: ResourceAmountsBar = card.get_node("Rewards")
 	assert_eq(rewards.get_displayed_resource_types(), ResourceType.ALL)
 	for id: ResourceType.Type in ResourceType.ALL:
@@ -150,25 +163,78 @@ func test_cards_show_mixed_rewards_and_segmented_occupation() -> void:
 	assert_true(rewards.modulate.a < 1.0)
 	assert_eq(card.get_node("Production").text, card.tr(&"PROVINCE_INACTIVE_SHORT"))
 
-	var west: ProvinceInformation = _board._province_cards[&"west_haven"]
+	# Moving between cells of the SAME province must not recreate the card (Section 4)
+	_board.update_hover_province(Vector2i(5, 6))
+	assert_eq(_board.get_hover_card_info(), card, "Card must not be recreated when moving within same province")
+
+	# Hover over west_haven at (0, 5)
+	_board.update_hover_province(Vector2i(0, 5))
+	await _settle()
+	assert_eq(_board.get_hovered_province(), &"west_haven")
+	var west: ProvinceInformation = _board.get_hover_card_info()
 	var bar: SegmentedOccupationBar = west.get_node("OccupationRow/OccupationBar")
 	var segments: Array[Rect2] = bar.get_segment_rects()
 	assert_true(is_equal_approx(segments[0].size.x, bar.size.x / 5.0))
 	assert_eq(segments[1].size.x, 0.0)
 	assert_true(is_equal_approx(segments[2].size.x, bar.size.x * 0.8))
 	assert_eq(west.get_node("OccupationRow/Occupation").text, "1/5")
-	var bounds := Rect2(Vector2.ZERO, Vector2(_board.get_board_pixel_size()))
-	for first: ProvinceInformation in _board._province_cards.values():
-		var first_card: Control = first.get_parent()
-		assert_true(bounds.encloses(first_card.get_rect()), first.name)
-		for second: ProvinceInformation in _board._province_cards.values():
-			if first_card.get_index() < second.get_parent().get_index():
-				assert_false(first_card.get_rect().intersects(second.get_parent().get_rect()),
-					"%s and %s overlap" % [first_card.name, second.get_parent().name])
+
+	# Clearing hover hides the card and leaves board uncluttered
+	_board.clear_hover_province()
+	assert_false(_board.is_hover_card_visible())
+	assert_true(_board._province_cards.is_empty())
+
 	_press_v()
 	await _settle()
-	assert_true(_board._province_cards.is_empty())
+	assert_false(_board.is_hover_card_visible())
 	assert_eq(_board.get_ownership_boundary_segments(1).size(), 4)
+
+
+func test_hover_independent_from_click_inspection_and_modal_cleanup() -> void:
+	await _open()
+	await _skip_draw()
+	_press_v()
+	await _settle()
+
+	# 1. Click west_haven to inspect it in the sidebar
+	_click_cell(Vector2i(0, 5))
+	assert_eq(_board.get_inspected_province(), &"west_haven")
+	assert_true(_inspection().visible)
+
+	# 2. Hover over central_crossing -> hover card and hover state refer to central_crossing
+	_board.update_hover_province(Vector2i(5, 7))
+	assert_eq(_board.get_hovered_province(), &"central_crossing")
+	assert_true(_board.is_hover_card_visible())
+	# Sidebar inspection remains west_haven! (Independent lifecycle, Section 5)
+	assert_eq(_board.get_inspected_province(), &"west_haven")
+
+	# 3. Clear hover -> sidebar inspection still remains west_haven!
+	_board.clear_hover_province()
+	assert_false(_board.is_hover_card_visible())
+	assert_eq(_board.get_inspected_province(), &"west_haven")
+
+
+func test_view_transition_and_rapid_toggle_settles_correctly() -> void:
+	await _open()
+	await _skip_draw()
+
+	# Start in Campaign: progress is 0.0
+	assert_eq(_board.get_view_transition_progress(), 0.0)
+	assert_eq(_board.get_visualization_mode(), BoardView.VisualizationMode.CAMPAIGN)
+
+	# Switch to Province View: logical mode changes immediately
+	_board.set_visualization_mode(BoardView.VisualizationMode.PROVINCE)
+	assert_eq(_board.get_visualization_mode(), BoardView.VisualizationMode.PROVINCE)
+	assert_false(_board.is_constructing(), "Construction must be disabled immediately during transition")
+
+	# Rapid toggles (Section 7)
+	_board.set_visualization_mode(BoardView.VisualizationMode.CAMPAIGN)
+	_board.set_visualization_mode(BoardView.VisualizationMode.PROVINCE)
+	_board.set_visualization_mode(BoardView.VisualizationMode.CAMPAIGN)
+	await _settle()
+
+	# Must settle in the latest requested mode
+	assert_eq(_board.get_visualization_mode(), BoardView.VisualizationMode.CAMPAIGN)
 
 
 func test_strategic_wheel_fits_the_board_and_campaign_inherits_the_framing() -> void:
@@ -272,7 +338,8 @@ func test_same_turn_updates_selected_province_from_inactive_to_productive() -> v
 		assert_true(_match.try_place_from_reserve(1, _match.get_turn_id(), cells[i], 0, _match.get_reserve_revision(1)))
 		await _settle()
 		assert_eq(_board.get_visualization_mode(), BoardView.VisualizationMode.PROVINCE)
-		var card: ProvinceInformation = _board._province_cards[&"west_haven"]
+		_board.update_hover_province(Vector2i(0, 5))
+		var card: ProvinceInformation = _board.get_hover_card_info()
 		assert_eq(card.get_node("OccupationRow/Occupation").text, "%d/5" % (i + 2))
 		if i == 1:
 			assert_eq(_inspection().get_node("Controller").text,

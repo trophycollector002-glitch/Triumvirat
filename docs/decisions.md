@@ -1138,15 +1138,15 @@ In I04, the indicator checks all authorized orientations independently of constr
 
 ### D153: Territorial Presentation
 - **Topic**: Visual Identity & Board Readability
-- **Decision**: Province boundaries remain identifiable on the board. Replace individual ownership borders with continuous external boundaries around orthogonally connected same-owner tiles. Remove permanent player-number squares from occupied tiles while preserving owner identification in tile inspection. In campaign view: keep building illustrations fully visible, display ownership boundaries in player colors, display discreet province boundaries, and apply subtle controller-based province tinting. Coincident province and ownership boundaries must remain visually distinguishable.
+- **Decision**: Province boundaries remain identifiable on the board. Replace individual ownership borders with continuous external boundaries around orthogonally connected same-owner tiles. Remove permanent player-number squares from occupied tiles while preserving owner identification in tile inspection. In campaign view: keep building illustrations fully visible, display ownership boundaries in player colors, display discreet province boundaries, and apply subtle controller-based province tinting. Coincident province and ownership boundaries must remain visually distinguishable. **Amendment (I07-P04-F01)**: Campaign province boundaries use a dual-stroke treatment (dark continuous 4.5px backing stroke + light warm-neutral 2.5px dashed foreground stroke) ensuring high-contrast visibility against grass, buildings, and tints.
 - **Status**: Approved
 - **Rationale**: Drastically reduces visual clutter on developed boards, unifies contiguous territories, and emphasizes large-scale territorial shapes over repetitive per-cell badges.
 
 ### D154: Two Board Visualization Modes
 - **Topic**: User Interface & Board Views
-- **Decision**: Provide two complementary visualization modes sharing the same board, match state, and camera: (1) Campaign view: default operational view with full pixel-art building illustrations, construction, and discreet provincial borders; (2) Province view: strategic consultation view completely hiding building illustrations, emphasizing province shapes, control, rewards, and occupation progress. View switching is presentation-only and does not mutate match state or consume actions.
+- **Decision**: Provide two complementary visualization modes sharing the same board, match state, and camera: (1) Campaign view: default operational view with full pixel-art building illustrations, construction, and discreet provincial borders; (2) Province view: strategic consultation view highlighting province shapes, control, rewards, and occupation progress. View switching is presentation-only and does not mutate match state or consume actions. **Amendment (I07-P04-F01)**: In Province view, instead of completely replacing the board with opaque fills, terrain contribution is preserved at reduced intensity (~25%) and buildings at reduced opacity (~22%) as geographic landmarks beneath visually dominant province controller fills. Switching between views features a smooth 220ms blend transition that preserves camera position, zoom, and framing.
 - **Status**: Approved
-- **Rationale**: Grants the player an uncluttered strategic overview of the political map without sacrificing operational tactical detail during active construction.
+- **Rationale**: Grants the player an uncluttered strategic overview of the political map without sacrificing operational tactical detail during active construction, while preserving visual continuity across views.
 
 ### D155: Province Color Semantics
 - **Topic**: Color Standards & Thematic Separation
@@ -1156,9 +1156,9 @@ In I04, the indicator checks all authorized orientations independently of constr
 
 ### D156: Segmented Occupation Indicator
 - **Topic**: Regional Status Display
-- **Decision**: Display a compact segmented occupation bar for each province in province view only. The bar displays Player 1 owned cells, Player 2 owned cells, and empty cells, with a majority threshold indicator and readable ownership information. It must clearly distinguish exactly 50% ownership from an absolute majority.
+- **Decision**: Display a compact segmented occupation bar for provinces in province view. The bar displays Player 1 owned cells, Player 2 owned cells, and empty cells, with a majority threshold indicator and readable ownership information. It must clearly distinguish exactly 50% ownership from an absolute majority. **Amendment (I07-P04-F01)**: Replaces permanent floating cards for all provinces with a single reusable contextual hover card and cell/contour highlight over the hovered province. Persistent inspection upon click remains authoritative in the sidebar.
 - **Status**: Approved
-- **Rationale**: Provides instant mathematical clarity on contestation status, majority margins, and remaining empty cells needed for activation.
+- **Rationale**: Provides instant mathematical clarity on contestation status, majority margins, and remaining empty cells needed for activation while avoiding board clutter.
 
 ### D157: Polished Production Activation Feedback
 - **Topic**: Presentation & Juice

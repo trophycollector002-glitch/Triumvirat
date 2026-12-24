@@ -550,6 +550,7 @@ func _on_offer_requested(player_id: int, turn_id: int, index: int) -> void:
 		for id: StringName in _match.get_player_reserve(player_id):
 			reserve.append(_match.get_tile_definition(id))
 		_acquisition.hide()
+		_board.clear_hover_province()
 		_replacement.open(player_id, turn_id, index, _match.get_tile_definition(offers[index]),
 			reserve, _match.get_reserve_capacity())
 	elif not _match.resolve_acquisition_pick(player_id, turn_id, index):
@@ -616,6 +617,7 @@ func _on_consult_offers_requested(coords: Vector2i) -> void:
 		reserve,
 		_match.get_reserve_capacity()
 	)
+	_board.clear_hover_province()
 	_merchant_modal.open()
 	_queue_refresh()
 
@@ -653,6 +655,7 @@ func _show_acquisition(turn_id: int) -> void:
 	for id: StringName in _match.get_acquisition_proposals():
 		definitions.append(_match.get_tile_definition(id))
 		compatible.append(_match.is_definition_placeable_on_board(player_id, id))
+	_board.clear_hover_province()
 	_acquisition.present(_match.get_player(player_id), turn_id, _match.get_reserve_capacity(),
 		definitions, compatible)
 	_acquisition.open()
@@ -821,6 +824,7 @@ func _refresh() -> void:
 			ResourceType.Type.MILITARY: _match.get_victory_threshold_military(),
 			ResourceType.Type.FAITH: _match.get_victory_threshold_faith(),
 		}
+		_board.clear_hover_province()
 		_victory.show_winner(_match.get_player(winner_id), _match.get_round_number(), _match.get_winner_victory_paths(), thresholds)
 	else:
 		_victory.hide()
