@@ -501,18 +501,13 @@ func play_province_activation(act_record: Dictionary) -> Node2D:
 	if prov == null:
 		return null
 
-	var ctrl_id: int = act_record.get("controller_id", 0)
-	var p_color: Color = Color("#f3c363")
-	if _match != null:
-		var p: PlayerState = _match.get_player(ctrl_id)
-		if p != null:
-			p_color = p.color
-
-	var effect: Node2D = _PROVINCE_ACTIVATION_EFFECT.new()
+	var effect: ProvinceActivationEffect = _PROVINCE_ACTIVATION_EFFECT.new()
 	add_child(effect)
 	_active_province_activations.append(effect)
 	effect.completed.connect(_on_province_activation_completed.bind(effect))
-	effect.play(prov, act_record, p_color, _MATCH_THEME)
+	effect.terrain_frame_changed.connect(queue_redraw)
+	effect.play(prov, act_record, _MATCH_THEME)
+	queue_redraw()
 	return effect
 
 
@@ -760,6 +755,24 @@ func _get_desaturated_texture(definition_id: StringName, orientation: int = 0) -
 	return desat_tex
 
 
+func _get_tile_illustration(cell: Vector2i, tile: TileInstance) -> Texture2D:
+	if _match.is_tile_condition_met(cell):
+		return _get_texture(tile.definition_id, tile.orientation)
+	return _get_desaturated_texture(tile.definition_id, tile.orientation)
+
+
+func _get_activation_lifts() -> Dictionary[Vector2i, float]:
+	var lifts: Dictionary[Vector2i, float] = {}
+	for effect: ProvinceActivationEffect in _active_province_activations:
+		if not is_instance_valid(effect) or not effect.is_active():
+			continue
+		for cell: Vector2i in effect.definition.cells:
+			var lift := effect.get_tile_lift(cell)
+			if lift > 0.0:
+				lifts[cell] = maxf(lifts.get(cell, 0.0), lift)
+	return lifts
+
+
 func _draw() -> void:
 	if _match == null:
 		return
@@ -772,6 +785,9 @@ func _draw_board(states: Dictionary, colors: Array[Color], p: float) -> void:
 	var size: Vector2i = _match.get_board_size()
 	var ground_modulate: Color = Color.WHITE.lerp(Color(0.26, 0.25, 0.24, 1.0), p)
 	var building_alpha: float = lerpf(1.0, 0.22, p)
+	var lifts := _get_activation_lifts()
+	# Insertion order follows the ground pass, from the back row to the front.
+	var lifted_tints: Dictionary[Vector2i, Color] = {}
 
 	for y: int in range(size.y):
 		for x: int in range(size.x):
@@ -781,14 +797,10 @@ func _draw_board(states: Dictionary, colors: Array[Color], p: float) -> void:
 
 			var tile: TileInstance = _match.get_tile(cell)
 			if tile != null:
-				var is_active: bool = _match.is_tile_condition_met(cell)
-				var texture: Texture2D = null
-				if is_active:
-					texture = _get_texture(tile.definition_id, tile.orientation)
-				else:
-					texture = _get_desaturated_texture(tile.definition_id, tile.orientation)
-				if texture != null:
-					draw_texture(texture, rect.position, Color(1.0, 1.0, 1.0, building_alpha))
+				if not lifts.has(cell):
+					var texture := _get_tile_illustration(cell, tile)
+					if texture != null:
+						draw_texture(texture, rect.position, Color(1.0, 1.0, 1.0, building_alpha))
 
 				if p < 0.05:
 					var def: TileDefinition = _match.get_tile_definition(tile.definition_id)
@@ -800,6 +812,7 @@ func _draw_board(states: Dictionary, colors: Array[Color], p: float) -> void:
 
 			# Province fills and controller tint (blended across transition)
 			var prov: ProvinceDefinition = _province_at(cell)
+			var blended_tint := Color.TRANSPARENT
 			if prov != null:
 				var state: ProvinceState = states.get(prov.id)
 				var campaign_tint: Color = _province_tint(prov, states, colors, tile != null)
@@ -820,11 +833,15 @@ func _draw_board(states: Dictionary, colors: Array[Color], p: float) -> void:
 					else:
 						strategic_fill.a *= 0.82
 
-				var blended_tint: Color = campaign_tint.lerp(strategic_fill, p)
+				blended_tint = campaign_tint.lerp(strategic_fill, p)
 				if blended_tint.a > 0.0:
 					draw_rect(rect, blended_tint)
 
 			draw_rect(rect, Color(0.07, 0.09, 0.08, 0.27 * (1.0 - 0.4 * p)), false, 1.0)
+
+			if tile != null and lifts.has(cell):
+				lifted_tints[cell] = blended_tint
+				_draw_activation_shadow(rect, lifts[cell])
 
 	# Provincial boundaries (dual-stroke Campaign and prominent Strategic contours)
 	_draw_province_boundaries(states, colors, p)
@@ -872,6 +889,51 @@ func _draw_board(states: Dictionary, colors: Array[Color], p: float) -> void:
 	if p < 0.05:
 		for segment: Rect2 in _get_mismatch_segments():
 			draw_rect(segment, _MISMATCH)
+
+
+	for cell: Vector2i in lifted_tints:
+		_draw_lifted_tile(cell, lifts[cell], ground_modulate, building_alpha, lifted_tints[cell])
+
+	for effect: ProvinceActivationEffect in _active_province_activations:
+		if not is_instance_valid(effect) or not effect.is_active():
+			continue
+		var strength := effect.get_contour_intensity()
+		if strength > 0.0:
+			_draw_province_contour(effect.definition, Color(ProvinceActivationEffect.GOLD, strength),
+				ProvinceActivationEffect.CONTOUR_WIDTH)
+		var impulse := effect.get_impulse()
+		if impulse > 0.0:
+			draw_rect(_cell_rect(effect.get_triggering_cell()).grow(-ProvinceActivationEffect.IMPULSE_INSET),
+				Color(ProvinceActivationEffect.IVORY, impulse), false, ProvinceActivationEffect.IMPULSE_WIDTH)
+
+
+func _draw_activation_shadow(rect: Rect2, lift: float) -> void:
+	var strength := lift / ProvinceActivationEffect.MAX_LIFT
+	for layer: int in range(ProvinceActivationEffect.SHADOW_LAYERS):
+		var inset := ProvinceActivationEffect.SHADOW_INSET + layer * ProvinceActivationEffect.SHADOW_FALLOFF
+		var shadow := rect.grow(-inset)
+		shadow.position.y += ProvinceActivationEffect.SHADOW_OFFSET
+		var color := ProvinceActivationEffect.SHADOW_COLOR
+		color.a *= strength / ProvinceActivationEffect.SHADOW_LAYERS
+		draw_rect(shadow, color)
+
+
+func _draw_lifted_tile(cell: Vector2i, lift: float, ground: Color, alpha: float, tint: Color) -> void:
+	var rect := _cell_rect(cell)
+	rect.position.y -= lift
+	var depth := minf(lift, ProvinceActivationEffect.EDGE_DEPTH)
+	draw_rect(Rect2(rect.position.x, rect.end.y, rect.size.x, depth),
+		ground * ProvinceActivationEffect.EDGE_COLOR)
+	var elevation := lift / ProvinceActivationEffect.MAX_LIFT
+	var light := Color.WHITE.lerp(ProvinceActivationEffect.LIFT_LIGHT, elevation)
+	draw_texture(_GROUND, rect.position, ground * light)
+	var texture := _get_tile_illustration(cell, _match.get_tile(cell))
+	if texture != null:
+		var face_alpha := lerpf(alpha, 1.0, elevation * ProvinceActivationEffect.LANDMARK_EMPHASIS)
+		draw_texture(texture, rect.position, Color(light, face_alpha))
+	if tint.a > 0.0:
+		tint.a *= 1.0 - (1.0 - alpha) * elevation * ProvinceActivationEffect.TINT_REDUCTION
+		draw_rect(rect, tint)
 
 
 func _draw_campaign(states: Dictionary, colors: Array[Color]) -> void:

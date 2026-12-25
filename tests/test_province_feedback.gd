@@ -133,6 +133,70 @@ func test_opponent_triggered_activation_identifies_correct_controller() -> void:
 	assert_eq(effect.get_controller_id(), 1, "Must identify actual province controller (P1), not placing player")
 
 
+func test_tile_lift_uses_board_illustrations_and_restores_after_measured_lifetime() -> void:
+	await _open()
+	await _skip_draw()
+	var road_cell := Vector2i(1, 5)
+	var post_cell := Vector2i(2, 4)
+	var trigger := Vector2i(3, 4)
+	_engine._board.place_tile(TileInstance.new(&"straight_road", 2, road_cell, 1))
+	_engine._board.place_tile(TileInstance.new(&"trading_post", 1, post_cell))
+	_engine._board.place_tile(TileInstance.new(TileCatalog.HOUSE_ID, 1, Vector2i(1, 4)))
+	_engine._province_states = ProvinceService.evaluate_province_states(_engine._board, _engine.get_province_map())
+	var player: PlayerState = _engine._players[1]
+	player.add_to_reserve(TileCatalog.HOUSE_ID, 6)
+	var gold := player.gold
+	var tid := _engine.get_turn_id()
+
+	var start := Time.get_ticks_usec()
+	assert_true(_engine.try_place_from_reserve(1, tid, trigger, 0, _engine.get_reserve_revision(1)))
+	var effects := _board.get_active_province_activations()
+	assert_eq(effects.size(), 1)
+	if effects.is_empty():
+		return
+	var effect := effects[0] as ProvinceActivationEffect
+	var road := _engine.get_tile(road_cell)
+	var post := _engine.get_tile(post_cell)
+	var road_texture := _board._get_tile_illustration(road_cell, road)
+	var post_texture := _board._get_tile_illustration(post_cell, post)
+	assert_true(road_texture.resource_path.ends_with("straight_road_90.png"))
+	assert_false(_engine.is_tile_condition_met(post_cell))
+	assert_eq(post_texture, _board._get_desaturated_texture(&"trading_post"))
+
+	await _tree.create_timer(0.28).timeout
+	assert_true(effect.get_tile_lift(trigger) > effect.get_tile_lift(road_cell))
+	assert_true(effect.get_tile_lift(trigger) > 0.0)
+	assert_eq(effect.get_tile_lift(Vector2i(11, 5)), 0.0)
+	await _tree.create_timer(0.24).timeout
+
+	var suppressed := _board._get_activation_lifts()
+	assert_eq(suppressed.size(), effect.definition.cells.size())
+	for cell: Vector2i in effect.definition.cells:
+		assert_true(suppressed.has(cell), "Each province cell must replace its stationary illustration")
+	assert_true(suppressed.has(road_cell), "Opponent tile must use the same lift pass")
+	assert_false(suppressed.has(Vector2i(11, 5)))
+	assert_eq(_board._get_tile_illustration(road_cell, _engine.get_tile(road_cell)), road_texture)
+	assert_eq(_board._get_tile_illustration(post_cell, _engine.get_tile(post_cell)), post_texture)
+
+	var deadline := start + 2100000
+	while is_instance_valid(effect) and Time.get_ticks_usec() < deadline:
+		await _tree.process_frame
+	var duration := (Time.get_ticks_usec() - start) / 1000000.0
+	print("  Province activation lifecycle: %.3f s (placement to cleanup)" % duration)
+	assert_true(absf(duration - 1.60) < 0.12, "Unexpected activation lifetime: %.3f s" % duration)
+	assert_false(is_instance_valid(effect))
+	assert_true(_board._get_activation_lifts().is_empty())
+	assert_true(_board.get_active_province_activations().is_empty())
+	assert_eq(_engine.get_tile(road_cell).owner_id, 2)
+	assert_eq(_engine.get_tile(road_cell).orientation, 1)
+	assert_eq(_engine.get_tile(road_cell).grid_coords, road_cell)
+	assert_eq(_engine.get_tile(post_cell).grid_coords, post_cell)
+	assert_eq(_board._get_tile_illustration(road_cell, _engine.get_tile(road_cell)), road_texture)
+	assert_eq(_board._get_tile_illustration(post_cell, _engine.get_tile(post_cell)), post_texture)
+	assert_eq(_engine.get_turn_id(), tid)
+	assert_eq(player.gold, gold)
+
+
 func test_ordinary_state_refresh_does_not_replay_activation() -> void:
 	await _open()
 	await _skip_draw()
@@ -226,13 +290,22 @@ func test_end_turn_during_activation_cancels_remaining_presentation() -> void:
 		"reward_faith": 0,
 		"match_generation": _engine.get_match_generation(),
 	}
-	var effect: Node2D = _board.play_province_activation(record)
+	var effect := _board.play_province_activation(record) as ProvinceActivationEffect
 	assert_true(effect != null)
 	assert_eq(_board.get_active_province_activations().size(), 1)
+	await _tree.create_timer(0.48).timeout
+	var home := Vector2i(0, 5)
+	assert_true(_board._get_activation_lifts().has(home))
 
-	# Ending turn safely finishes or cancels active province animations without delay
-	_board.finish_or_cancel_province_activations()
+	var turn := _engine.get_turn_id()
+	_screen._on_end_turn_requested()
+	assert_true(_engine.get_turn_id() > turn, "End turn must advance immediately with zero-duration economy")
+	assert_false(effect.visible)
+	assert_true(_board._get_activation_lifts().is_empty())
 	assert_eq(_board.get_active_province_activations().size(), 0)
+	assert_eq(_engine.get_tile(home).definition_id, TileCatalog.HOUSE_ID)
+	await _settle()
+	assert_false(is_instance_valid(effect))
 
 
 func test_restart_clears_all_transient_province_effects() -> void:
@@ -251,12 +324,17 @@ func test_restart_clears_all_transient_province_effects() -> void:
 	assert_eq(_board.get_active_province_activations().size(), 1)
 	assert_true(_board._province_pulses.has(&"west_haven"))
 
+	await _tree.create_timer(0.48).timeout
+	assert_true(_board._get_activation_lifts().has(Vector2i(0, 5)))
+
 	# Restart match
 	assert_true(_engine.restart_match())
 	await _settle()
 
 	assert_eq(_board.get_active_province_activations().size(), 0, "Restart must clear active province activations")
 	assert_true(_board._province_pulses.is_empty(), "Restart must clear province pulses")
+	assert_true(_board._get_activation_lifts().is_empty(), "Restart must restore stationary rendering")
+	assert_eq(_engine.get_tile(Vector2i(0, 5)).definition_id, TileCatalog.HOUSE_ID)
 
 
 func test_province_disabled_configuration_does_not_fail() -> void:

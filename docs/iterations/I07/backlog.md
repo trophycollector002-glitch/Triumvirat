@@ -38,7 +38,12 @@
 ### I07-P05: Provincial Feedback and Gameplay Integration
 - **Scope**: Implement polished non-blocking province activation animation (~1.5s 3-stage sequence: wave propagation, territorial illumination, and floating reward revelation near representative anchor) upon reaching productive state. Implement restrained recurring provincial production feedback (380ms territorial pulse and stacked resource pops at representative anchor) integrated into the 3-category adaptive end-turn cascade (`ordinary` -> `province` -> `interest`), preserving the <= 2.5s budget. Ensure non-blocking camera navigation, clean lifecycle cleanup on turn transition or restart, and full bilingual French/English support.
 - **Deliverables**: Dedicated visual feedback component (`src/scenes/match/province_activation_effect.gd`), updated `BoardView` and `MatchScreen`, targeted regression suite (`tests/test_province_feedback.gd`, 8 tests, 66 assertions; total suite 230 tests, 5,663 assertions), 3 Full HD review screenshots under `build/previews/i07-p05/`, capture script `tools/validation/capture_i07_p05.gd`, refreshed Windows playtest executable at `build/windows/Triumvirat.exe`.
-- **Status**: **Implemented** (in review).
+- **Status**: Validated by the Product Owner, with the exceptional animation refined in I07-P05-F01.
+
+### I07-P05-F01: Province Activation Tile Lift Animation
+- **Scope**: Replace the exceptional activation treatment with an approximately 1.6s distance-based lift of the actual province tiles, coordinated settlement and the localized recurring reward banner. Preserve end-turn availability and recurring feedback.
+- **Deliverables**: BoardView integration, targeted lifecycle and rendering regressions, Campaign and Province overview captures, and a refreshed D022 Windows candidate.
+- **Status**: Implemented, awaiting Product Owner visual approval before I07-VAL01.
 
 ### I07-VAL01: Iteration Validation and Balancing
 - **Scope**: Execute full unified regression testing, verify all acceptance criteria, perform Product Owner visual and gameplay manual playtest reviews, and analyze provincial reward balancing across Economic, Military, and Religious playlines.

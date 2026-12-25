@@ -7,12 +7,12 @@ This document provides a concise operational status of the **Triumvirat** projec
 ## 1. Project Snapshot
 
 - **Current Iteration**: `I07 — Provinces & Regional Rewards`
-- **Project State**: Active development of I07 (`I07-P05` implemented, awaiting Product Owner visual review).
+- **Project State**: Active development of I07 (`I07-P05-F01` implemented, awaiting Product Owner visual approval).
 - **Current Version**: `0.6.0` (Development candidate for `v0.7.0`; archived stable references in `build/windows/v0.3.0-stable/`, `build/windows/v0.4.0-stable/`, `build/windows/v0.5.0-stable/`, and `build/windows/v0.6.0-stable/`)
 - **Playable Build**: D022 candidate at `build/windows/Triumvirat.exe`. The adjacent `build-info.json` records the exported task, source revision, hash, and build smoke result. Stable v0.6.0 remains archived in `build/windows/v0.6.0-stable/` with SHA-256 `CACA01E6A6C9512418EC97DB36E92F64BC563A9D06F04FDC688F70EC580D1BB5`.
-- **Last Implemented Task**: `[I07-P05] Provincial Feedback and Gameplay Integration`
-- **Current Review Status**: Product Owner approved I07-P01, I07-P02, I07-P02-F01, I07-P03, I07-P04, I07-P04-F01, and I07-P04-F02. Implemented I07-P05: non-blocking 3-stage province activation animation (~1.5s: BFS wave propagation from triggering cell, territorial illumination & warm-gold boundary accent `#f3c363`, floating reward revelation badge "+X / tour" at representative anchor); 380ms recurring provincial production pulse; integrated 3-category adaptive cascade (`ordinary` -> `province` -> `interest`) within <= 2.5s budget; captured 3 Full HD review screenshots under `build/previews/i07-p05/`. Unified validation gate passed 100% (230 GDScript tests, 5,663 assertions, 24 Python asset tests). Rebuilt standalone Windows playtest executable under D022.
-- **Next Planned Task**: `I07-VAL01 — Iteration Validation and Balancing`, after I07-P05 visual review.
+- **Last Implemented Task**: `[I07-P05-F01] Province Activation Tile Lift Animation`
+- **Current Review Status**: The Product Owner validated I07-P05 gameplay and presentation outside the exceptional activation animation. I07-P05-F01 implements the D157 refinement with actual tile illustrations, a distance-based lift, coordinated landing and a recurring reward banner on a 1.60s timeline. Visual evidence is in `build/previews/i07-p05-f01/`. Product Owner visual approval is pending.
+- **Next Planned Task**: `I07-VAL01 — Iteration Validation and Balancing`, after I07-P05-F01 visual approval.
 - **Trading Post Connectivity**: Verified in the eleven-definition production catalog. The regression earns the construction cost, draws and places the Trading Post, then draws and places a 90° Straight Road to its south. Owner resolution adds a +3 ordinary record after an earlier disconnected resolution with zero from the post.
 
 ---
@@ -285,7 +285,7 @@ This document provides a concise operational status of the **Triumvirat** projec
   - Captured 2 Full HD review screenshots under `build/previews/i07-p04-f02/` via `tools/validation/capture_i07_p04_f02.gd`.
   - Rebuilt and smoke-tested canonical Windows playtest executable at `build/windows/Triumvirat.exe` under D022.
 
-- **Provincial Feedback and Gameplay Integration (I07-P05, Implemented — In Review)**:
+- **Provincial Feedback and Gameplay Integration (I07-P05, Reviewed — Activation refined in I07-P05-F01)**:
   - Implemented exceptional province activation animation (`src/scenes/match/province_activation_effect.gd`) driven by authoritative `MatchController.province_activated` signal.
   - Delivered non-blocking 3-stage presentation (~1.5s):
     1. Stage A (0.0–0.40s): Luminous wave propagating across cells starting from triggering placement cell via BFS orthogonal distance.
@@ -298,6 +298,11 @@ This document provides a concise operational status of the **Triumvirat** projec
   - Captured 3 Full HD review screenshots under `build/previews/i07-p05/` via `tools/validation/capture_i07_p05.gd`.
   - Rebuilt and smoke-tested canonical Windows playtest executable at `build/windows/Triumvirat.exe` under D022.
 
+- **Province Activation Tile Lift (I07-P05-F01, Implemented)**:
+  - Lifted actual tile illustrations by 18 logical pixels in orthogonal distance order with a 220ms propagation window, soft shadows and a 5px lower edge. Restored stationary drawing on landing or cancellation.
+  - The existing localized per-turn reward banner follows the coordinated descent and contour accent. The lifecycle regression measured 1.606s from placement to cleanup.
+  - Strict unified validation passed all seven checks (231 GDScript tests, 5,703 assertions, 24 Python asset tests). Normal-zoom Campaign and 11-cell Province overview captures are in `build/previews/i07-p05-f01/`.
+
 | Task ID | Description | Status |
 | :--- | :--- | :--- |
 | `I07-P01` | Specifications and formal setup | **Reviewed and approved** |
@@ -307,7 +312,8 @@ This document provides a concise operational status of the **Triumvirat** projec
 | `I07-P04` | Strategic province view | **Reviewed and approved** |
 | `I07-P04-F01` | Province view readability and visual continuity | **Reviewed and approved** |
 | `I07-P04-F02` | Province information card polish | **Reviewed and approved** |
-| `I07-P05` | Provincial feedback and gameplay integration | **Implemented** (in review) |
+| `I07-P05` | Provincial feedback and gameplay integration | Reviewed, with activation correction requested |
+| `I07-P05-F01` | Province activation tile lift | **Implemented**, visual approval pending |
 | `I07-VAL01` | Iteration validation and balancing | Planned |
 | `I07-REL01` | Release closure and v0.7.0 release versioning | Planned |
 

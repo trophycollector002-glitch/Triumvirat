@@ -1,78 +1,86 @@
 class_name ProvinceActivationEffect
 extends Node2D
 
-## Visual feedback component for exceptional province activation (D151, D157).
-## Renders a 3-stage non-blocking presentation:
-## - Stage A (0.0–0.40s): Luminous wave propagating across cells from triggering cell.
-## - Stage B (0.40–0.90s): Complete territorial illumination, boundary accent & sparkles.
-## - Stage C (0.90–1.50s): Floating recurring reward revelation near representative anchor.
+## Timeline and recurring reward banner for exceptional province activation (D157).
 
 signal completed(province_id: StringName)
+signal terrain_frame_changed
 
-const TOTAL_DURATION: float = 1.50
-const STAGE_A_DURATION: float = 0.40
-const STAGE_B_DURATION: float = 0.50
-const STAGE_C_DURATION: float = 0.60
-const CELL_SIZE: float = 128.0
+const TOTAL_DURATION := 1.60
+const LIFT_START := 0.15
+const LIFT_DURATION := 0.28
+const PROPAGATION := 0.22
+const DESCENT_START := 0.65
+const LANDING_STAGGER := 0.12
+const DESCENT_DURATION := 0.19
+const SETTLE_DURATION := 0.09
+const LANDING_ACCENT_START := 0.79
+const LANDING_ACCENT_PEAK := 0.94
+const LANDING_ACCENT_END := 1.17
+const SETTLE_LIFT := 2.0
+const REWARD_START := 0.94
+const REWARD_FADE_IN := 0.13
+const REWARD_FADE_OUT := 0.12
+const REWARD_RISE := 24.0
+
+const MAX_LIFT := 18.0
+const EDGE_DEPTH := 5.0
+const SHADOW_COLOR := Color(0.10, 0.075, 0.03, 0.42)
+const SHADOW_LAYERS := 4
+const SHADOW_INSET := 3.0
+const SHADOW_FALLOFF := 2.0
+const SHADOW_OFFSET := 2.0
+const IMPULSE_INSET := 3.0
+const EDGE_COLOR := Color("#49432b")
+const LANDMARK_EMPHASIS := 0.55
+const TINT_REDUCTION := 0.25
+const LIFT_LIGHT := Color(1.13, 1.085, 1.025)
+const IVORY := Color("#fff1cc")
+const GOLD := Color("#f3c363")
+const CONTOUR_WIDTH := 4.5
+const IMPULSE_WIDTH := 3.0
+const CELL_SIZE := 128.0
 
 var definition: ProvinceDefinition
 var act_record: Dictionary
-var controller_color: Color
 var game_theme: Theme
 
-var cell_distances: Dictionary = {} # Vector2i -> int
+var cell_distances: Dictionary[Vector2i, int] = {}
 var max_distance: int = 1
-var _wave_progress: float = 0.0
-var _territorial_intensity: float = 0.0
-var _sparkles: Array[Vector2] = []
+var _elapsed := 0.0
 var _tween: Tween
 var _reward_banner: PanelContainer
-var _banner_tween: Tween
-var _is_cancelled: bool = false
+var _banner_origin := Vector2.ZERO
+var _active := false
 
 
-func _ready() -> void:
-	z_index = 3
-
-
-func play(def: ProvinceDefinition, record: Dictionary, p_color: Color, theme: Theme) -> void:
+func play(def: ProvinceDefinition, record: Dictionary, theme: Theme) -> void:
 	definition = def
 	act_record = record
-	controller_color = p_color
 	game_theme = theme
+	_active = true
+	z_index = 3
 
 	_compute_cell_distances()
-	_generate_sparkles()
 	_create_reward_banner()
-
 	_tween = create_tween()
-	# Stage A: Wave propagation (0.0 to 0.40s)
-	_tween.tween_method(_set_wave_progress, 0.0, 1.0, STAGE_A_DURATION)
-
-	# Stage B: Territorial illumination & boundary glow (0.40 to 0.90s)
-	_tween.parallel().tween_method(_set_territorial_intensity, 0.0, 1.0, STAGE_B_DURATION * 0.4).set_delay(STAGE_A_DURATION)
-	_tween.parallel().tween_method(_set_territorial_intensity, 1.0, 0.0, STAGE_B_DURATION * 0.6).set_delay(STAGE_A_DURATION + STAGE_B_DURATION * 0.4)
-
-	# Stage C: Reward revelation popup (0.90 to 1.50s)
-	_tween.parallel().tween_callback(_reveal_reward_banner).set_delay(STAGE_A_DURATION + STAGE_B_DURATION)
-
-	# Finish
-	_tween.tween_callback(_on_finished).set_delay(TOTAL_DURATION)
+	_tween.tween_method(_advance, 0.0, TOTAL_DURATION, TOTAL_DURATION)
+	_tween.finished.connect(_on_finished)
 
 
 func cancel() -> void:
-	if _is_cancelled:
+	_close()
+
+
+func _close() -> void:
+	if not _active:
 		return
-	_is_cancelled = true
+	_active = false
+	hide()
 	if _tween != null and _tween.is_valid():
 		_tween.kill()
-		_tween = null
-	if _banner_tween != null and _banner_tween.is_valid():
-		_banner_tween.kill()
-		_banner_tween = null
-	if _reward_banner != null and is_instance_valid(_reward_banner):
-		_reward_banner.queue_free()
-		_reward_banner = null
+	_tween = null
+	terrain_frame_changed.emit()
 	queue_free()
 
 
@@ -89,25 +97,40 @@ func get_triggering_cell() -> Vector2i:
 
 
 func is_active() -> bool:
-	return not _is_cancelled and is_inside_tree()
+	return _active and is_inside_tree()
 
 
-func get_wave_progress() -> float:
-	return _wave_progress
+func get_tile_lift(cell: Vector2i) -> float:
+	if not _active or not cell_distances.has(cell):
+		return 0.0
+	var distance := float(cell_distances[cell]) / float(max_distance)
+	var descent_time := _elapsed - DESCENT_START - LANDING_STAGGER * distance
+	if descent_time < 0.0:
+		var rise := clampf((_elapsed - LIFT_START - PROPAGATION * distance) / LIFT_DURATION, 0.0, 1.0)
+		return MAX_LIFT * smoothstep(0.0, 1.0, rise)
+	if descent_time < DESCENT_DURATION:
+		return MAX_LIFT * (1.0 - pow(descent_time / DESCENT_DURATION, 2.4))
+	var settle := clampf((descent_time - DESCENT_DURATION) / SETTLE_DURATION, 0.0, 1.0)
+	return SETTLE_LIFT * sin(PI * settle) * (1.0 - settle) if settle < 1.0 else 0.0
 
 
-func get_territorial_intensity() -> float:
-	return _territorial_intensity
+func get_impulse() -> float:
+	return sin(PI * _elapsed / LIFT_START) if _elapsed < LIFT_START else 0.0
 
 
-func _set_wave_progress(val: float) -> void:
-	_wave_progress = val
-	queue_redraw()
+func get_contour_intensity() -> float:
+	var landing := smoothstep(LANDING_ACCENT_START, LANDING_ACCENT_PEAK, _elapsed) \
+		* (1.0 - smoothstep(LANDING_ACCENT_PEAK, LANDING_ACCENT_END, _elapsed))
+	return maxf(0.75 * get_impulse(), landing)
 
 
-func _set_territorial_intensity(val: float) -> void:
-	_territorial_intensity = val
-	queue_redraw()
+func _advance(elapsed: float) -> void:
+	var redraw_terrain := _elapsed < LANDING_ACCENT_END
+	_elapsed = elapsed
+	if redraw_terrain:
+		terrain_frame_changed.emit()
+	if _elapsed >= REWARD_START:
+		_update_reward_banner()
 
 
 func _compute_cell_distances() -> void:
@@ -121,6 +144,8 @@ func _compute_cell_distances() -> void:
 		cells_set[c] = true
 
 	# Breadth-first traversal over constituent province cells
+	if not cells_set.has(trigger):
+		trigger = definition.representative_anchor
 	var queue: Array[Vector2i] = [trigger]
 	cell_distances[trigger] = 0
 	var max_dist: int = 0
@@ -140,17 +165,6 @@ func _compute_cell_distances() -> void:
 			cell_distances[c] = max_dist
 
 	max_distance = maxi(1, max_dist)
-
-
-func _generate_sparkles() -> void:
-	_sparkles.clear()
-	if definition == null:
-		return
-	# Place sparkles at corner vertices along the province contour
-	for cell: Vector2i in definition.cells:
-		var p := Vector2(cell * CELL_SIZE)
-		_sparkles.append(p + Vector2(12.0, 12.0))
-		_sparkles.append(p + Vector2(CELL_SIZE - 12.0, CELL_SIZE - 12.0))
 
 
 func _create_reward_banner() -> void:
@@ -247,80 +261,21 @@ func _add_reward_entry(parent: HBoxContainer, res_type: ResourceType.Type, amoun
 	parent.add_child(entry)
 
 
-func _reveal_reward_banner() -> void:
-	if _reward_banner == null or not is_instance_valid(_reward_banner) or _is_cancelled:
-		return
+func _update_reward_banner() -> void:
+	if not _reward_banner.visible:
+		var anchor_pixel := Vector2(definition.representative_anchor * CELL_SIZE) + Vector2(CELL_SIZE * 0.5, CELL_SIZE * 0.35)
+		_reward_banner.size = _reward_banner.get_minimum_size()
+		_banner_origin = (anchor_pixel - _reward_banner.size * 0.5).round()
+		_reward_banner.show()
 
-	var anchor: Vector2i = definition.representative_anchor
-	var anchor_pixel := Vector2(anchor * CELL_SIZE) + Vector2(CELL_SIZE * 0.5, CELL_SIZE * 0.35)
-	_reward_banner.size = _reward_banner.get_minimum_size()
-	_reward_banner.position = (anchor_pixel - _reward_banner.size * 0.5).round()
-	_reward_banner.modulate.a = 0.0
-	_reward_banner.show()
-
-	_banner_tween = create_tween().set_parallel()
-	# Smoothly rise by 24px and fade out over Stage C
-	_banner_tween.tween_property(_reward_banner, "position:y", _reward_banner.position.y - 24.0, STAGE_C_DURATION) \
-		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	_banner_tween.tween_property(_reward_banner, "modulate:a", 1.0, 0.18) \
-		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	_banner_tween.tween_property(_reward_banner, "modulate:a", 0.0, STAGE_C_DURATION * 0.45) \
-		.set_delay(STAGE_C_DURATION * 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-
-
-func _draw() -> void:
-	if definition == null or _is_cancelled:
-		return
-
-	# Stage A: Wave propagation across cells
-	if _wave_progress > 0.0 and _territorial_intensity <= 0.01:
-		for cell: Vector2i in definition.cells:
-			var dist: int = cell_distances.get(cell, 0)
-			var norm: float = float(dist) / float(max_distance)
-			if _wave_progress >= norm:
-				var rect := Rect2(Vector2(cell * CELL_SIZE), Vector2(CELL_SIZE, CELL_SIZE))
-				var wave_factor: float = clampf((_wave_progress - norm) * 2.5, 0.0, 1.0)
-				draw_rect(rect, Color(1.0, 0.96, 0.88, 0.36 * wave_factor))
-
-	# Stage B: Territorial illumination & boundary glow
-	if _territorial_intensity > 0.01:
-		for cell: Vector2i in definition.cells:
-			var rect := Rect2(Vector2(cell * CELL_SIZE), Vector2(CELL_SIZE, CELL_SIZE))
-			draw_rect(rect, Color(controller_color.r, controller_color.g, controller_color.b, 0.22 * _territorial_intensity))
-
-		_draw_external_contour(Color("#f3c363", 0.90 * _territorial_intensity), 4.5)
-
-		# Sparkles
-		for pos: Vector2 in _sparkles:
-			_draw_star_sparkle(pos, 6.0, Color("#fff4d6", 0.85 * _territorial_intensity))
-
-
-func _draw_external_contour(color: Color, width: float) -> void:
-	var cells_set: Dictionary = {}
-	for c: Vector2i in definition.cells:
-		cells_set[c] = true
-
-	const NEIGHBORS := [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
-	for cell: Vector2i in definition.cells:
-		var rect := Rect2(Vector2(cell * CELL_SIZE), Vector2(CELL_SIZE, CELL_SIZE))
-		var corners: Array[Vector2] = [
-			rect.position,
-			Vector2(rect.end.x, rect.position.y),
-			rect.end,
-			Vector2(rect.position.x, rect.end.y)
-		]
-		for side: int in range(4):
-			var neighbor: Vector2i = cell + NEIGHBORS[side]
-			if not cells_set.has(neighbor):
-				draw_line(corners[side], corners[(side + 1) % 4], color, width)
-
-
-func _draw_star_sparkle(center: Vector2, radius: float, color: Color) -> void:
-	draw_line(center - Vector2(radius, 0), center + Vector2(radius, 0), color, 1.5)
-	draw_line(center - Vector2(0, radius), center + Vector2(0, radius), color, 1.5)
+	var age := _elapsed - REWARD_START
+	var progress := clampf(age / (TOTAL_DURATION - REWARD_START), 0.0, 1.0)
+	_reward_banner.position = _banner_origin - Vector2(0, REWARD_RISE * (1.0 - pow(1.0 - progress, 2.0)))
+	_reward_banner.modulate.a = smoothstep(0.0, REWARD_FADE_IN, age) \
+		* (1.0 - smoothstep(TOTAL_DURATION - REWARD_FADE_OUT, TOTAL_DURATION, _elapsed))
 
 
 func _on_finished() -> void:
-	if not _is_cancelled:
-		completed.emit(get_province_id())
-		queue_free()
+	_tween = null
+	_close()
+	completed.emit(get_province_id())

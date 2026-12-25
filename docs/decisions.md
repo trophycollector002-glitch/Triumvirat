@@ -164,7 +164,7 @@ This document is the canonical register of approved decisions for **Triumvirat**
 | `D154` | Two Board Visualization Modes | Campaign view (operational, full illustrations, construction) vs Province view (strategic, hidden illustrations, segmented occupation bars) | Approved |
 | `D155` | Province Color Semantics | Province background color indicates controller (Blue=P1, Red=P2, Neutral); resource types represented via icons/accent colors | Approved |
 | `D156` | Segmented Occupation Indicator | Compact segmented bar in province view showing P1, P2, empty counts, majority threshold, and ownership information | Approved |
-| `D157` | Polished Production Activation Feedback | Expressive luminous wave, boundary highlight, and reward reveal (~1.5s) when a province becomes fully occupied and productive | Approved |
+| `D157` | Polished Production Activation Feedback | Cascading lift of actual tiles, coordinated contour accent, and recurring reward reveal (~1.6s) when a province becomes fully occupied and productive | Approved |
 | `D158` | Recurring Provincial Production Feedback | Brief territorial illumination and centered floating gain pops during end-turn cascade; integrated into <= 2.5s budget | Approved |
 | `D159` | Turn-Start Visualization Mode | Automatic return to campaign view at start of every player turn; view switching is presentation-only with zero gameplay mutation | Approved |
 | `D160` | Reference Province Map | 12x12 board partitioned into exactly 12 provinces (4 small ~20 cells, 5 medium ~55 cells, 3 large ~69 cells); fair starting access from (0,5) and (11,5) | Approved |
@@ -1163,7 +1163,8 @@ In I04, the indicator checks all authorized orientations independently of constr
 ### D157: Polished Production Activation Feedback
 - **Topic**: Presentation & Juice
 - **Decision**: When a province transitions to productive state (100% cells occupied under majority control), trigger an expressive graphical animation highlighting all constituent tiles (including opponent tiles), featuring a luminous wave originating from the triggering tile, boundary emphasis, and reward reveal (~1.5s duration). The effect is non-blocking, does not force camera movement, and credits no resources immediately.
-- **Status**: Approved
+- **Product Owner refinement (I07-P05-F01)**: Replace the luminous wave treatment with a warm impulse, a cascading lift of all actual province tile illustrations (including opposing tiles), and a coordinated settle with exact external boundary emphasis. Reveal the existing localized per-turn rewards before cleanup at approximately 1.6 seconds.
+- **Status**: Approved design refinement. Visual approval of the implementation is pending.
 - **Rationale**: Celebrates a major milestone of regional activation with high game-feel juice while preserving gameplay decoupling and player agency.
 
 ### D158: Recurring Provincial Production Feedback

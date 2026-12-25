@@ -141,9 +141,8 @@ The reference map contains exactly twelve provinces covering all 144 cells:
 ## 7. Visual Feedback & Game Feel (D157, D158)
 ### 7.1 Polished Production Activation Feedback (D157)
 - Triggered exactly once when a province transitions from inactive to `CONTROLLED_PRODUCTIVE`.
-- A luminous particle wave originates from the placed tile that completed 100% occupancy.
-- Progressively illuminates all province cells (including opponent tiles in the province).
-- Flashes the external province boundary and reveals floating reward icons for ~1.5 seconds.
+- A warm impulse starts at the tile that completes occupation. All constituent tile illustrations, including opponent tiles, lift in orthogonal distance order and settle onto their original cells.
+- A shared landing accent traces the external boundary. The localized reward banner reveals recurring production near the representative anchor within the approximately 1.6-second sequence.
 - Non-blocking: camera does not lock or force-pan.
 
 ### 7.2 Recurring Provincial Production Feedback (D158)
