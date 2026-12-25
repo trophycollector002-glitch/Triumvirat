@@ -7,12 +7,12 @@ This document provides a concise operational status of the **Triumvirat** projec
 ## 1. Project Snapshot
 
 - **Current Iteration**: `I07 — Provinces & Regional Rewards`
-- **Project State**: Active development of I07 (`I07-P05-F01` implemented, awaiting Product Owner visual approval).
+- **Project State**: Iteration I07 completed and validated (`I07-VAL01`), Product Owner visual approvals formally recorded (5/5 checks passed on I07-P05-F01), ready for release closure `I07-REL01`.
 - **Current Version**: `0.6.0` (Development candidate for `v0.7.0`; archived stable references in `build/windows/v0.3.0-stable/`, `build/windows/v0.4.0-stable/`, `build/windows/v0.5.0-stable/`, and `build/windows/v0.6.0-stable/`)
 - **Playable Build**: D022 candidate at `build/windows/Triumvirat.exe`. The adjacent `build-info.json` records the exported task, source revision, hash, and build smoke result. Stable v0.6.0 remains archived in `build/windows/v0.6.0-stable/` with SHA-256 `CACA01E6A6C9512418EC97DB36E92F64BC563A9D06F04FDC688F70EC580D1BB5`.
-- **Last Implemented Task**: `[I07-P05-F01] Province Activation Tile Lift Animation`
-- **Current Review Status**: The Product Owner validated I07-P05 gameplay and presentation outside the exceptional activation animation. I07-P05-F01 implements the D157 refinement with actual tile illustrations, a distance-based lift, coordinated landing and a recurring reward banner on a 1.60s timeline. Visual evidence is in `build/previews/i07-p05-f01/`. Product Owner visual approval is pending.
-- **Next Planned Task**: `I07-VAL01 — Iteration Validation and Balancing`, after I07-P05-F01 visual approval.
+- **Last Implemented Task**: `[I07-VAL01] Iteration Validation and Province Balancing`
+- **Current Review Status**: The Product Owner has formally approved all visual and functional components of I07 (provincial gameplay engine, continuous territorial borders, Strategic Province View, contextual hover card, recurring provincial feedback, and cascading tile-lift activation animation: 5/5 visual checks passed). Authoritative validation report authored at `docs/iterations/I07/validation-report.md`. All 39 acceptance criteria audited and verified (100% PASS). Unified validation passes all 7 checks (231 GDScript tests, 5,703 assertions, 24 Python asset tests). Ready for milestone release closure in `I07-REL01`.
+- **Next Planned Task**: `I07-REL01 — Release Closure and v0.7.0 Versioning`.
 - **Trading Post Connectivity**: Verified in the eleven-definition production catalog. The regression earns the construction cost, draws and places the Trading Post, then draws and places a 90° Straight Road to its south. Owner resolution adds a +3 ordinary record after an earlier disconnected resolution with zero from the post.
 
 ---
@@ -298,10 +298,22 @@ This document provides a concise operational status of the **Triumvirat** projec
   - Captured 3 Full HD review screenshots under `build/previews/i07-p05/` via `tools/validation/capture_i07_p05.gd`.
   - Rebuilt and smoke-tested canonical Windows playtest executable at `build/windows/Triumvirat.exe` under D022.
 
-- **Province Activation Tile Lift (I07-P05-F01, Implemented)**:
+- **Province Activation Tile Lift (I07-P05-F01, Reviewed & Approved by Product Owner)**:
   - Lifted actual tile illustrations by 18 logical pixels in orthogonal distance order with a 220ms propagation window, soft shadows and a 5px lower edge. Restored stationary drawing on landing or cancellation.
   - The existing localized per-turn reward banner follows the coordinated descent and contour accent. The lifecycle regression measured 1.606s from placement to cleanup.
   - Strict unified validation passed all seven checks (231 GDScript tests, 5,703 assertions, 24 Python asset tests). Normal-zoom Campaign and 11-cell Province overview captures are in `build/previews/i07-p05-f01/`.
+  - Product Owner visual review completed with 5/5 visual checks formally approved.
+
+- **Iteration Validation and Province Balancing (I07-VAL01, Completed & Validated)**:
+  - Audited all 39 canonical acceptance criteria against empirical evidence: 100% PASS (AC-MAP 5/5, AC-CTRL 7/7, AC-PROD 6/6, AC-PRES 8/8, AC-UI 4/4, AC-JUICE 4/4, AC-LIFE 1/1, AC-I18N 1/1, AC-REG 1/1, AC-PIPE 2/2).
+  - Verified 12 × 12 reference map integrity (144 cells, 12 provinces, complete and unique partition, strict 4-way orthogonal connectivity, exact shapes and resource rewards, deterministic anchors, starting fiefs).
+  - Completed quantitative province catalog assessment across all 12 provinces (cell counts, majority thresholds, reward density, accessibility, earliest activation, and operational constraints).
+  - Evaluated starting position fairness between Player 1 at `(0, 5)` and Player 2 at `(11, 5)`, confirming strategic parity, symmetric flanking expansion paths, and balanced distant enclave access.
+  - Simulated representative gameplay playlines using public `MatchController` commands (`tools/validation/simulate_i07_balancing.gd`): Economic (West Haven gold engine + Bank interest), Military (West Haven funding Barracks + Northwest Ridge), Religious (West Haven funding Churches + Southwest Valley), and province-focused vs building-focused development.
+  - Verified presentation bounded within <= 2.50s budget, non-blocking activation lifecycle, clean cancellation/restart, zero tween/node leaks, and camera preservation across view toggles.
+  - Authored authoritative validation report at `docs/iterations/I07/validation-report.md`.
+  - Full unified validation gate passing 100% (`validate.ps1 -RequireAll`, 231 tests, 5,703 assertions, 24 Python asset tests, 30 frames binary smoke test).
+  - Milestone candidate ready for release closure (`I07-REL01`).
 
 | Task ID | Description | Status |
 | :--- | :--- | :--- |
@@ -312,9 +324,9 @@ This document provides a concise operational status of the **Triumvirat** projec
 | `I07-P04` | Strategic province view | **Reviewed and approved** |
 | `I07-P04-F01` | Province view readability and visual continuity | **Reviewed and approved** |
 | `I07-P04-F02` | Province information card polish | **Reviewed and approved** |
-| `I07-P05` | Provincial feedback and gameplay integration | Reviewed, with activation correction requested |
-| `I07-P05-F01` | Province activation tile lift | **Implemented**, visual approval pending |
-| `I07-VAL01` | Iteration validation and balancing | Planned |
+| `I07-P05` | Provincial feedback and gameplay integration | **Reviewed and approved** |
+| `I07-P05-F01` | Province activation tile lift | **Reviewed and approved by Product Owner** |
+| `I07-VAL01` | Iteration validation and balancing | **Completed and validated** |
 | `I07-REL01` | Release closure and v0.7.0 release versioning | Planned |
 
 ---

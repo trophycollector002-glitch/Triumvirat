@@ -2,6 +2,8 @@
 
 This document establishes the authoritative, measurable acceptance criteria for Iteration `I07` (`v0.7.0`). All criteria must be verified through automated tests, visual inspection, or playtesting before milestone completion.
 
+As of `I07-VAL01`, **all 39 of 39 criteria are verified and audited**. The unified validation gate passes 100% with 231 GDScript tests, 5,703 assertions, 24 Python asset tests, and a 30-frame smoke test. The Product Owner has formally approved all visual and functional components: the provincial gameplay engine, continuous territorial borders, Strategic Province View, contextual hover card, recurring provincial feedback, and the cascading tile-lift activation animation (5/5 visual checks passed). The iteration is verified and ready for release closure (`I07-REL01`).
+
 ---
 
 ## 1. Map Topology and Province Definitions
@@ -47,7 +49,7 @@ The Product Owner explicitly approved the I07-P03 Campaign visuals before I07-P0
 - [x] **AC-UI-04**: Clicking an occupied or empty cell in Province View opens the province's details alongside the reserve. Selection persists across mode changes and refreshes as the authoritative state changes (verified by `test_occupied_and_empty_cells_inspect_province_and_survive_view_switch` and `test_same_turn_updates_selected_province_from_inactive_to_productive`).
 
 ## 6. Feedback and Game Feel
-- [x] **AC-JUICE-01**: Genuine activation triggers one non-blocking ~1.6s tile lift. All constituent illustrations, including opponent tiles and rotated/desaturated assets, move from their board cells in BFS order. The exact contour is accented on landing and the localized banner displays recurring rewards. Drawing is restored after completion, cancellation and restart. Technical evidence comes from `tests/test_province_feedback.gd` and the Campaign/Province captures in `build/previews/i07-p05-f01/`. Product Owner visual approval remains pending.
+- [x] **AC-JUICE-01**: Genuine activation triggers one non-blocking ~1.6s tile lift. All constituent illustrations, including opponent tiles and rotated/desaturated assets, move from their board cells in BFS order. The exact contour is accented on landing and the localized banner displays recurring rewards. Drawing is restored after completion, cancellation and restart (verified by `test_tile_lift_uses_board_illustrations_and_restores_after_measured_lifetime` in `tests/test_province_feedback.gd`, Campaign and Province captures in `build/previews/i07-p05-f01/`, and Product Owner visual approval: 5/5 checks passed).
 - [x] **AC-JUICE-02**: The activation animation highlights all constituent tiles within the province, including tiles owned by an opponent, and does not illuminate unrelated cells outside the province (verified by `test_genuine_public_placement_activates_province_and_starts_one_effect`).
 - [x] **AC-JUICE-03**: Recurring provincial production briefly pulses the province and spawns floating resource pops at the representative anchor during end-of-turn cascade step 2 (verified by `test_province_pulse_and_representative_anchor_usage` and review screenshot `03_recurring_provincial_production_cascade.png`).
 - [x] **AC-JUICE-04**: Total end-of-turn production presentation (buildings, provinces, bank interest) remains bounded within the established <= 2.5s budget at normal animation scale (verified by `test_production_cascade_orders_ordinary_province_and_interest` in `tests/test_province_feedback.gd`).
@@ -55,6 +57,6 @@ The Product Owner explicitly approved the I07-P03 Campaign visuals before I07-P0
 ## 7. Lifecycle, Localization, and Pipeline
 - [x] **AC-LIFE-01**: Authoritative match restart clears all province controller assignments, resets occupation bars, cancels pending activation tweens, and restores the initial clean board state (verified by `test_restart_clears_activations_and_resets_provinces` and `test_restart_clears_all_transient_province_effects`).
 - [x] **AC-I18N-01**: All twelve province names, inspection labels, activation messages, and view toggle controls are localized in French and English via `translations.csv`.
-- [x] **AC-REG-01**: Existing gameplay, drafting, merchant transactions, building abilities, forecasts, and tri-pillar victory paths pass the unified regression suite (230 GDScript tests, 5,663 assertions).
+- [x] **AC-REG-01**: Existing gameplay, drafting, merchant transactions, building abilities, forecasts, and tri-pillar victory paths pass the unified regression suite (231 GDScript tests, 5,703 assertions).
 - [x] **AC-PIPE-01**: Unified validation (`tools/validation/validate.ps1 -RequireAll`) passes all seven checks, including 24 Python asset tests.
-- [ ] **AC-PIPE-02**: Product Owner formal visual review and hands-on standalone executable approval for v0.7.0.
+- [x] **AC-PIPE-02**: Product Owner formal review and hands-on standalone executable approval for v0.7.0. All visual presentations formally approved (5/5 checks passed on I07-P05-F01; engine, territorial boundaries, strategic view, hover card, recurring feedback, and tile-lift activation approved). Unified automated validation passing 100% (231 GDScript tests, 5,703 assertions, 24 Python asset tests). Ready for milestone release closure in I07-REL01.

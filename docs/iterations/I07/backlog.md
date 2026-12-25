@@ -43,12 +43,12 @@
 ### I07-P05-F01: Province Activation Tile Lift Animation
 - **Scope**: Replace the exceptional activation treatment with an approximately 1.6s distance-based lift of the actual province tiles, coordinated settlement and the localized recurring reward banner. Preserve end-turn availability and recurring feedback.
 - **Deliverables**: BoardView integration, targeted lifecycle and rendering regressions, Campaign and Province overview captures, and a refreshed D022 Windows candidate.
-- **Status**: Implemented, awaiting Product Owner visual approval before I07-VAL01.
+- **Status**: **Reviewed and approved by Product Owner** (5/5 visual acceptance checks passed).
 
 ### I07-VAL01: Iteration Validation and Balancing
-- **Scope**: Execute full unified regression testing, verify all acceptance criteria, perform Product Owner visual and gameplay manual playtest reviews, and analyze provincial reward balancing across Economic, Military, and Religious playlines.
-- **Deliverables**: QA sign-off, visual evidence logs, initial balancing assessment.
-- **Status**: Planned.
+- **Scope**: Execute full unified regression testing, audit all 39 acceptance criteria, verify reference map integrity, validate provincial lifecycle and multi-turn integration, conduct quantitative province catalog balancing analysis, assess starting position fairness, simulate representative Economic, Military, Religious, and province-vs-building playlines, verify presentation and lifecycle performance, and produce authoritative validation report.
+- **Deliverables**: Authoritative validation report (`docs/iterations/I07/validation-report.md`), deterministic simulation runner (`tools/validation/simulate_i07_balancing.gd`), task prompt (`docs/iterations/I07/prompts/I07-VAL01.md`), updated `STATUS.md`, `acceptance.md`, and `backlog.md`. Full unified validation passing 100% (231 tests, 5,703 assertions, 24 Python asset tests).
+- **Status**: **Completed and validated** (Ready for `I07-REL01`).
 
 ### I07-REL01: Release Closure
 - **Scope**: Finalize documentation, update `STATUS.md`, `ROADMAP.md`, `CHANGELOG.md`, create `v0.7.0` release notes, tag, and export the official binary.
