@@ -39,7 +39,7 @@ Every canonical acceptance criterion defined in `docs/iterations/I07/acceptance.
 | **AC-PROD-02** | Provincial production credited exclusively to controller | **PASS** | `test_recurring_provincial_production_to_controller_only`, `test_genuine_public_commands_multi_turn_integration` |
 | **AC-PROD-03** | Authoritative order: (1) Buildings, (2) Provinces, (3) Bank interest, (4) Victory, (5) Transition | **PASS** | `test_provincial_gold_compounds_into_bank_interest`, `test_discriminating_bank_interest_compounding_threshold` |
 | **AC-PROD-04** | Provincial Gold added before Bank interest and compounds correctly | **PASS** | `test_provincial_gold_compounds_into_bank_interest`, `test_discriminating_bank_interest_compounding_threshold` |
-| **AC-PROD-05** | Exactly 1 gain record per productive province per eligible turn | **PASS** | `test_mixed_resource_provincial_production_and_gain_records`, `test_discriminating_bank_interest_compounding_threshold` |
+| **AC-PROD-05** | One recurring production contribution per eligible province, one gain record per nonzero credited resource component, one visual pulse per producing province | **PASS** | `test_mixed_resource_provincial_production_and_gain_records`, `test_discriminating_bank_interest_compounding_threshold` |
 | **AC-PROD-06** | `forecast_turn_production` purely and accurately includes provincial yields and interest | **PASS** | `test_production_forecast_purity_and_equivalence`, `test_discriminating_bank_interest_compounding_threshold` |
 | **AC-PRES-01** | Continuous external ownership boundaries, zero internal edges between same-owner tiles | **PASS** | `tests/test_territorial_presentation.gd` (12 tests, 167 assertions) |
 | **AC-PRES-02** | Permanent player-number badges removed from occupied tiles | **PASS** | `test_permanent_player_number_squares_are_removed` |
@@ -132,52 +132,57 @@ A structural comparison of Player 1 $(0, 5)$ and Player 2 $(11, 5)$ on the appro
 
 ## 6. Strategic Playline Assessment
 
-Deterministic gameplay runs were conducted using public `MatchController` commands (`tools/validation/simulate_i07_balancing.gd`):
+Deterministic gameplay runs were conducted using public `MatchController` commands (`tools/validation/simulate_i07_balancing.gd`).
 
-### Scenario 1: Economic Development Playline
-- **Assumptions**: Focus on early House construction, activate West Haven (+2 Gold/turn), construct Bank at Round 6, expand into Northwest Ridge.
-- **Results**:
+### Simulation Assumptions and Operational Boundary
+The strategic playline simulation script operates under specific scripted assumptions that must be explicitly acknowledged:
+- **Full Draft Availability**: Configured with `proposal_count = 11` rather than the normal match draft size of `proposal_count = 3`, ensuring guaranteed access to any catalog definition upon demand without standard drafting randomness.
+- **Passive Opponent**: Player 2 acts as a passive opponent who skips acquisition and placement on every turn, allowing Player 1 uninhibited, uncontested expansion.
+- **Favorable Scripted Scenarios**: These runs represent favorable single-player expansion scripts rather than competitive two-player matches, and do not constitute representative statistical evidence of normal match duration or competitive balance.
+- **Command Checking**: The simulation script executes public commands sequentially to measure resource progression; not all return values are checked assertions.
+
+### Scenario 1: Scripted Economic Development
+- **Execution**: Rushes `west_haven` with 4 Houses (Rounds 1–4), activates the province (+2 Gold/turn), places a Bank at Round 6, and continues placing Houses in `northwest_ridge` across 7 additional placements (total 11 placement rounds, Turn 23).
+- **Observed Results**:
   - First Province Control: **Round 2** (Turn 3: 3/5 cells in West Haven).
   - First Productive Province: **Round 4** (Turn 7: 5/5 cells in West Haven).
-  - By Round 12 (Turn 23): Cumulative Building Gold = 71, Provincial Gold = 16 (8 active turns), Bank Interest = 6, Treasury = 85 Gold.
-  - Economic victory threshold (100 Gold) reached at **Round 14**.
-- **Bottlenecks**: Road connectivity requirement for Trading Posts; Bank requires 3-turn periodic maturation cycles.
+  - At Script Termination (Turn 23, Round 11/12): Cumulative Ordinary Building Gold = 71, Cumulative Provincial Gold = 16 (8 active turns), Cumulative Bank Interest = 6, Treasury = 85 Gold.
+  - Outcome: **Incomplete** within the scripted 11-placement horizon (the 100 Gold victory target was not reached by Round 11; no extrapolation to Round 14 is asserted).
+- **Operational Bottlenecks**: Trading Posts require orthogonal road connectivity; Banks require 3-turn periodic maturation cycles before yielding interest.
 
-### Scenario 2: Military Development Playline
-- **Assumptions**: Rush West Haven with Houses to establish gold engine, then acquire Barracks (cost 3 Gold, yield +2 Military) and expand into Northwest Ridge.
-- **Results**:
+### Scenario 2: Scripted Military Development
+- **Execution**: Favorable single-player expansion script: secures `west_haven` with Houses (Rounds 1–4) for initial income, then places 10 Barracks (cost 3 Gold each, +2 Military/turn) across `northwest_ridge` against a passive opponent.
+- **Observed Results**:
   - First Province Control: **Round 2** (West Haven).
   - First Productive Province: **Round 4** (West Haven).
-  - Military Expansion: Placed 10 Barracks from Round 5 to Round 14 funded by West Haven and house income.
-  - Victory: **Player 1 achieves Military Victory at Round 14 (Turn 27)** with 110 Military Power and 56 Gold.
-  - Cumulative Building Military: 110. Northwest Ridge reached 10/11 cells at victory time.
-- **Bottlenecks**: Gold is required to construct Barracks (3 Gold each); cannot rush military without an early gold base.
+  - Outcome: Player 1 reaches the Military victory threshold at **Round 14 (Turn 27)** with 110 Military Power and 56 Gold under uninhibited drafting.
+  - Resource Attribution: Cumulative Building Military = 110; `northwest_ridge` reached 10/11 cells at completion (provincial military yield was not yet active).
+- **Operational Bottlenecks**: Gold is required to construct Barracks (3 Gold each); military development depends strictly on prior economic income.
 
-### Scenario 3: Religious Development Playline
-- **Assumptions**: Rush West Haven with Houses to establish gold engine, then acquire Churches (cost 3 Gold, yield +2 Faith) and expand into Southwest Valley.
-- **Results**:
+### Scenario 3: Scripted Religious Development
+- **Execution**: Favorable single-player expansion script: secures `west_haven` with Houses (Rounds 1–4) for initial income, then places 10 Churches (cost 3 Gold each, +2 Faith/turn) across `southwest_valley` against a passive opponent.
+- **Observed Results**:
   - First Province Control: **Round 2** (West Haven).
   - First Productive Province: **Round 4** (West Haven).
-  - Religious Expansion: Placed 10 Churches from Round 5 to Round 14 funded by West Haven and house income.
-  - Victory: **Player 1 achieves Religious Victory at Round 14 (Turn 27)** with 110 Faith and 56 Gold.
-  - Cumulative Building Faith: 110. Southwest Valley reached 10/11 cells at victory time.
-- **Bottlenecks**: Gold requirement for Church construction; identical pacing to Military development.
+  - Outcome: Player 1 reaches the Religious victory threshold at **Round 14 (Turn 27)** with 110 Faith and 56 Gold under uninhibited drafting.
+  - Resource Attribution: Cumulative Building Faith = 110; `southwest_valley` reached 10/11 cells at completion (provincial faith yield was not yet active).
+- **Operational Bottlenecks**: Gold is required to construct Churches (3 Gold each); pacing mirrors military development under identical costs and yields.
 
-### Scenario 4: Province-Focused vs Building-Focused Comparison
-- **Province-Focused Strategy**:
-  - Rushing full occupation of West Haven unlocks +2 Gold/turn by Round 4.
-  - Completing Northwest Ridge by Round 15 adds an additional +2 Gold and +3 Military/turn.
-  - Unlocks a compounding regional yield baseline (+4 Gold, +3 Military every turn) that persists regardless of subsequent placement choices.
-- **Building-Focused Strategy**:
-  - Placing buildings purely for immediate yield across border cells without completing provinces yields 0 provincial bonuses.
-  - Misses out on +2 to +4 Gold/turn of regional revenue, resulting in lower total resource velocity over matches exceeding 12 rounds.
-- **Strategic Finding**: Provincial completion complements building construction by providing sustainable baseline revenue that funds expensive specialized buildings (Barracks, Churches, Guilds).
+### Scenario 4: Theoretical Province versus Building Comparison
+- **Nature of Comparison**: This is a theoretical mathematical comparison based on configured static definitions and rules, not an executed comparative gameplay simulation between competing playlines.
+- **Province-Focused Assessment**: Completing `west_haven` (5 cells) yields +2 Gold/turn recurring from Round 4 onward. Completing a medium province like `northwest_ridge` (11 cells) yields an additional +2 Gold and +3 Military/turn recurring. Across extended matches, activated provinces provide a compounding, non-depleting resource baseline independent of future placements.
+- **Building-Focused Assessment**: Placing specialized buildings (Barracks, Churches) across border cells without completing provinces yields immediate per-tile output (+2/turn per tile) but zero provincial revenue.
+- **Strategic Finding**: Provincial completion and specialized building placement are complementary: provincial revenue funds expensive building construction, while building output accelerates progress toward specific victory thresholds.
 
 ---
 
 ## 7. Performance and Lifecycle Validation
 
-- **Presentation Duration**: Bounded within $\le 2.50\text{ s}$ across all test scenarios. End-of-turn presentation duration with multi-province mixed rewards and bank interest measures $\sim 1.45\text{ s}$ at normal scale (`test_presentation_scheduler_compatibility_with_province_records`).
+- **Presentation Timing Distinction**:
+  - **Configured Constants**: Territorial pulse is configured at 380 ms; cascading tile lift is configured on a ~1.60 s timeline; total end-of-turn presentation budget is strictly capped at 2.50 s.
+  - **Headless Scheduler Measurements**: In headless automated execution, end-of-turn cascade duration with multi-province mixed yields and bank interest measures $\sim 1.45\text{ s}$ (`test_presentation_scheduler_compatibility_with_province_records`). The cascading tile lift measures $1.608\text{ s}$ from placement trigger to full cleanup and canvas restoration (`test_tile_lift_uses_board_illustrations_and_restores_after_measured_lifetime`).
+  - **Product Owner Visual Approval**: The visual quality, animation pacing, and fluidity were reviewed and approved by the Product Owner (5/5 checks passed on `I07-P05-F01`).
+  - **Standalone Rendering**: Executable smoke tests confirm stable rendering without visual corruption. Dedicated hardware FPS benchmarking and memory profiling were not introduced, as no dedicated profiling framework is configured for the project.
 - **Non-blocking Activation**: The cascading tile-lift animation ($\sim 1.60\text{ s}$) runs on the active board canvas without blocking input. If the player clicks "End Turn" or restarts while the lift is active, `finish_or_cancel_province_activations()` cleanly terminates tweens, cleans up transient nodes, and restores original tile rendering immediately.
 - **Visual Hygiene & Memory**: Zero persistent tween leaks, zero stale visual effects surviving turn transition or match restart (`test_restart_clears_all_transient_province_effects`).
 - **View Switching**: Instantaneous and smooth 220ms blend between Campaign View and Strategic Province View (`V`), preserving camera position and zoom without gameplay mutation.
@@ -201,8 +206,9 @@ The following items are intentionally deferred to future iterations and do not b
 ## 9. Balancing Recommendations
 
 1. **Preserve Current Catalog for v0.7.0**:
-   - The current values provide balanced, engaging gameplay for the current MVP without disruptive snowballing.
-   - Matches naturally resolve between Round 12 and Round 16 across all three pillars.
+   - The current balancing parameters provide an engaging and coherent provincial baseline for the current MVP without disruptive snowballing.
+   - Scripted single-player runs demonstrate that 100-resource thresholds can be approached within 12–15 rounds under favorable drafting, but actual competitive match length will vary significantly once two active players contest territory.
+   - Definitive competitive balancing across all three pillars is explicitly deferred until territorial confrontation mechanics (attacks, conversions, tile replacement) are introduced in I08.
 2. **Re-evaluate Cross-Pillar Balance in I08**:
    - When military confrontation (attacks) and religious expansion (conversions) are introduced in I08, revisit the activation difficulty of large provinces (`grand_bastion`, `northern_highlands`, `southern_plains`) to ensure contested full-occupancy remains achievable under active combat conditions.
 

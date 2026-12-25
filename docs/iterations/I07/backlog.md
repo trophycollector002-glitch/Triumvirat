@@ -51,6 +51,6 @@
 - **Status**: **Completed and validated** (Ready for `I07-REL01`).
 
 ### I07-REL01: Release Closure
-- **Scope**: Finalize documentation, update `STATUS.md`, `ROADMAP.md`, `CHANGELOG.md`, create `v0.7.0` release notes, tag, and export the official binary.
-- **Deliverables**: v0.7.0 archived release executable (`build/windows/v0.7.0-stable/`).
-- **Status**: Planned.
+- **Scope**: Finalize documentation, update `STATUS.md`, `ROADMAP.md`, `CHANGELOG.md`, reconcile validation evidence, create `v0.7.0` release notes, update canonical version to 0.7.0, promote milestone to master, tag `v0.7.0`, and export the official standalone Windows binary.
+- **Deliverables**: Release notes (`docs/releases/v0.7.0.md`), task prompt (`docs/iterations/I07/prompts/I07-REL01.md`), updated `project.godot`, `STATUS.md`, `ROADMAP.md`, `CHANGELOG.md`, `acceptance.md`, `backlog.md`, `validation-report.md`, official standalone Windows build (`build/windows/Triumvirat.exe`), and archived release executable with manifest (`build/windows/v0.7.0-stable/`).
+- **Status**: **Completed and released** (`v0.7.0`).

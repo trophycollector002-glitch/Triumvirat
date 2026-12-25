@@ -6,13 +6,13 @@ This document provides a concise operational status of the **Triumvirat** projec
 
 ## 1. Project Snapshot
 
-- **Current Iteration**: `I07 — Provinces & Regional Rewards`
-- **Project State**: Iteration I07 completed and validated (`I07-VAL01`), Product Owner visual approvals formally recorded (5/5 checks passed on I07-P05-F01), ready for release closure `I07-REL01`.
-- **Current Version**: `0.6.0` (Development candidate for `v0.7.0`; archived stable references in `build/windows/v0.3.0-stable/`, `build/windows/v0.4.0-stable/`, `build/windows/v0.5.0-stable/`, and `build/windows/v0.6.0-stable/`)
-- **Playable Build**: D022 candidate at `build/windows/Triumvirat.exe`. The adjacent `build-info.json` records the exported task, source revision, hash, and build smoke result. Stable v0.6.0 remains archived in `build/windows/v0.6.0-stable/` with SHA-256 `CACA01E6A6C9512418EC97DB36E92F64BC563A9D06F04FDC688F70EC580D1BB5`.
-- **Last Implemented Task**: `[I07-VAL01] Iteration Validation and Province Balancing`
-- **Current Review Status**: The Product Owner has formally approved all visual and functional components of I07 (provincial gameplay engine, continuous territorial borders, Strategic Province View, contextual hover card, recurring provincial feedback, and cascading tile-lift activation animation: 5/5 visual checks passed). Authoritative validation report authored at `docs/iterations/I07/validation-report.md`. All 39 acceptance criteria audited and verified (100% PASS). Unified validation passes all 7 checks (231 GDScript tests, 5,703 assertions, 24 Python asset tests). Ready for milestone release closure in `I07-REL01`.
-- **Next Planned Task**: `I07-REL01 — Release Closure and v0.7.0 Versioning`.
+- **Current Iteration**: `I07 — Provinces & Regional Rewards (Completed & Closed)`
+- **Project State**: Release v0.7.0 closed, tagged, and archived; iteration I07 complete. Ready for `I08 — Territorial Confrontation`.
+- **Current Version**: `0.7.0` (v0.7.0 released; stable references in `build/windows/v0.3.0-stable/`, `build/windows/v0.4.0-stable/`, `build/windows/v0.5.0-stable/`, `build/windows/v0.6.0-stable/`, and `build/windows/v0.7.0-stable/`)
+- **Playable Build**: **Available** at `build/windows/Triumvirat.exe` and archived at `build/windows/v0.7.0-stable/Triumvirat.exe` (v0.7.0 release build with verified `build-info.json` and passing standalone smoke test; stable v0.6.0 archived in `build/windows/v0.6.0-stable/` with SHA-256 `CACA01E6A6C9512418EC97DB36E92F64BC563A9D06F04FDC688F70EC580D1BB5`).
+- **Last Implemented Task**: `[I07-REL01] Release Closure and v0.7.0 Release Versioning`
+- **Current Review Status**: The Product Owner has formally approved all visual and functional components of I07 (provincial gameplay engine, continuous territorial borders, Strategic Province View, contextual hover card, recurring provincial feedback, and cascading tile-lift activation animation: 5/5 visual checks passed). All 39 acceptance criteria audited and verified (100% PASS). Reconciled validation evidence: simulation script represents favorable scripted scenarios with full drafting and passive opponent rather than competitive matches; AC-PROD-05 contract accurately reflects one recurring contribution per eligible province, one gain record per nonzero resource component, and one visual pulse per producing province; performance measurements distinguish configured durations, headless measurements, and visual approval. Unified validation passes all 7 checks (231 GDScript tests, 5,703 assertions, 24 Python asset tests).
+- **Next Planned Task**: `I08-P01 — Specifications and Formal Setup for Territorial Confrontation`.
 - **Trading Post Connectivity**: Verified in the eleven-definition production catalog. The regression earns the construction cost, draws and places the Trading Post, then draws and places a 90° Straight Road to its south. Owner resolution adds a +3 ordinary record after an earlier disconnected resolution with zero from the post.
 
 ---
@@ -315,6 +315,15 @@ This document provides a concise operational status of the **Triumvirat** projec
   - Full unified validation gate passing 100% (`validate.ps1 -RequireAll`, 231 tests, 5,703 assertions, 24 Python asset tests, 30 frames binary smoke test).
   - Milestone candidate ready for release closure (`I07-REL01`).
 
+- **Release Closure and v0.7.0 Release Versioning (I07-REL01, Completed & Released)**:
+  - Reconciled validation evidence: explicitly documented simulation assumptions (11 proposals, passive opponent, favorable expansion script), removed unexecuted extrapolations, reconciled AC-PROD-05 with ProductionService multi-resource component gain record contract, and distinguished configured vs measured vs visual performance.
+  - Updated canonical project version to `0.7.0` in `project.godot`.
+  - Authored release notes for `v0.7.0` in `docs/releases/v0.7.0.md`.
+  - Updated `ROADMAP.md`, `CHANGELOG.md`, `acceptance.md`, `backlog.md`, and `STATUS.md`.
+  - Exported official standalone Windows executable at `build/windows/Triumvirat.exe` under D022 from clean master release revision.
+  - Created persistent stable release archive at `build/windows/v0.7.0-stable/` with verified executable and provenance manifest.
+  - Tagged official milestone commit as `v0.7.0`.
+
 | Task ID | Description | Status |
 | :--- | :--- | :--- |
 | `I07-P01` | Specifications and formal setup | **Reviewed and approved** |
@@ -327,7 +336,7 @@ This document provides a concise operational status of the **Triumvirat** projec
 | `I07-P05` | Provincial feedback and gameplay integration | **Reviewed and approved** |
 | `I07-P05-F01` | Province activation tile lift | **Reviewed and approved by Product Owner** |
 | `I07-VAL01` | Iteration validation and balancing | **Completed and validated** |
-| `I07-REL01` | Release closure and v0.7.0 release versioning | Planned |
+| `I07-REL01` | Release closure and v0.7.0 release versioning | **Completed and released** (v0.7.0) |
 
 ---
 

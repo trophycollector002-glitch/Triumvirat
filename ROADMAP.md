@@ -16,9 +16,9 @@ This document outlines the delivery roadmap for **Triumvirat**. In accordance wi
 | **I03** | `v0.3.0` | Acquisition & Reserve | Turn-by-turn acquisition from 3 offers, personal reserve (6 tiles), discard replacement, direct placement | **Completed** |
 | **I04** | `v0.4.0` | Economy & Turn Lifecycle | Target 3-phase turn lifecycle (Draw -> Actions -> End-of-turn production & victory), paid construction, Trading Post & Bank, selective road rotation | **Completed** |
 | **I05** | `v0.5.0` | Abilities & Merchants | Activatable tile abilities, merchant structures, and specialized drafting catalogs | **Completed** |
-| **I06** | `v0.6.0` | Tri-Pillar Victory Paths | Three distinct strategic victory routes: Economic, Military, and Religious | *Provisional* |
-| **I07** | `v0.7.0` | Provinces & Rewards | Board provinces, majority control, and regional resource rewards | *Provisional* |
-| **I08** | `v0.8.0` | Territorial Confrontation | Opponent tile replacement, territorial contestation, and defense mechanics | *Provisional* |
+| **I06** | `v0.6.0` | Tri-Pillar Victory Paths | Three distinct strategic victory routes: Economic, Military, and Religious | **Completed** |
+| **I07** | `v0.7.0` | Provinces & Rewards | Twelve board provinces, majority control, regional resource rewards, and Strategic Province View | **Completed** |
+| **I08** | `v0.8.0` | Territorial Confrontation | Opponent tile replacement, territorial contestation, and defense mechanics | *Planned / Next Milestone* |
 | **I09** | `v0.9.0` | Synergies & Rarity | Five-tier tile rarity (Common to Legendary), weighted drafting probabilities, building synergies | *Provisional* |
 | **I10** | `v0.10.0` | AI Opponents | Autonomous computer-controlled competitor for single-player matches | *Provisional* |
 | **I11** | `v0.11.0` | Passive Artifacts | Camp-level passive artifacts modifying characteristics or rules (reserve capacity, starting gold, etc.) | *Provisional* |
@@ -76,15 +76,15 @@ This document outlines the delivery roadmap for **Triumvirat**. In accordance wi
 
 ### I07 — Provinces & Regional Rewards
 - **Target Version**: `v0.7.0`
-- **Objective**: Partition board into provinces with territorial control rewards ([D038](docs/decisions.md#d038-provinces), [D042](docs/decisions.md#d042-province-rewards)).
-- **Expected Playable Result**: Regional province boundaries, majority control evaluation, and province rewards across gold, military, and faith.
-- **Status**: *Provisional / Planned*
+- **Objective**: Partition board into twelve provinces with territorial majority control, regional rewards, strategic view mode, and animated activation ([D038](docs/decisions.md#d038-provinces), [D042](docs/decisions.md#d042-province-rewards), [D144](docs/decisions.md#d144-irregular-grid-partitioning)–[D161](docs/decisions.md#d161-historical-decision-reconciliation-for-i07)).
+- **Expected Playable Result**: Canonical 12-province reference map across the 12 × 12 board, absolute-majority control ($\lfloor \text{size} / 2 \rfloor + 1$), full-occupation activation, recurring Gold, Military, and Faith rewards, mixed-resource territories, bank interest compounding, Strategic Province View (`V`) with landmark preservation, fixed screen-space hover card with segmented occupation bar, non-blocking cascading tile-lift activation animation, and recurring territorial production pulses.
+- **Status**: **Completed** (Formally approved by Product Owner; Windows executable `v0.7.0` delivered; 39/39 acceptance criteria verified; standalone playtest approved; provincial baseline established).
 
 ### I08 — Territorial Confrontation
 - **Target Version**: `v0.8.0`
-- **Objective**: Enable direct territorial contestation and tile replacement ([D038](docs/decisions.md#d038-provinces)).
+- **Objective**: Enable direct territorial contestation, military attacks, religious conversions, and tile replacement ([D038](docs/decisions.md#d038-provinces)).
 - **Expected Playable Result**: Tactical replacement of opponent tiles, disruption of opponent production lines, and defensive counter-mechanics.
-- **Status**: *Provisional / Planned*
+- **Status**: *Planned / Next Milestone*
 
 ### I09 — Synergies & Rarity
 - **Target Version**: `v0.9.0`

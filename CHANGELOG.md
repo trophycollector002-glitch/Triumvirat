@@ -7,6 +7,44 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-25
+
+### Added
+- **Provinces and Regional Rewards Milestone Closure (I07-REL01, I07-VAL01)**:
+  - Audited and verified all 39 canonical acceptance criteria against empirical evidence with 100% pass rate.
+  - Reconciled simulation assumptions, factual execution boundaries, and gain record contracts (AC-PROD-05: one recurring contribution per eligible province, one gain record per nonzero resource component, one visual pulse per producing province).
+  - Promoted approved v0.7.0 milestone candidate with full regression validation (231 GDScript tests, 5,703 assertions, 24 Python asset tests).
+- **Province Activation Tile Lift Animation (I07-P05-F01)**:
+  - Replaced activation glow with a cascading tile-lift animation (~1.60s) where actual tile illustrations rise 18 logical pixels in BFS orthogonal distance order with soft shadows and lower-edge extrusion.
+  - Added coordinated landing, warm-gold boundary contour accent (`#f3c363`), and a localized recurring reward banner.
+  - Formally approved by Product Owner with 5/5 visual checks passed.
+- **Provincial Feedback and Gameplay Integration (I07-P05)**:
+  - Implemented 380ms recurring provincial production pulse with controller cell illumination and gold contour glow.
+  - Integrated 3-category adaptive end-turn cascade (`ordinary` -> `province` -> `interest`) with stacked resource pops at representative anchors, strictly bounded within the <= 2.50s budget.
+  - Integrated non-blocking lifecycle cleanup restoring tile rendering on end-turn, skip, or match restart without node or tween leaks.
+- **Province Information Card and Screen-Space Positioning (I07-P04-F02)**:
+  - Centered contextual hover information card horizontally within the visible board viewport, fixed 20px below the HUD, independent of zoom or panning.
+  - Structured card layout with uppercase controller badge, 26px localized province name, horizontal signed resource rewards with icons, and an 11px segmented occupation bar with 50% majority marker and activation requirements.
+- **Strategic Province View and Visual Continuity (I07-P04, I07-P04-F01)**:
+  - Introduced dual visualization modes (Campaign and Province) toggled via `V` shortcut or HUD button with smooth 220ms blend.
+  - Preserved geographic terrain (~25%) and building landmarks (~22%) beneath dominant controller fills, hiding tactical tile outlines.
+  - Disabled tile placement in Province View while keeping reserve consultation available.
+  - Maintained persistent sidebar inspection across mode switches and automated return to Campaign View on turn transition or restart.
+- **Continuous Territorial Presentation (I07-P03)**:
+  - Rendered continuous external ownership boundaries around orthogonally connected same-owner tiles, eliminating internal seams.
+  - Completely removed permanent player-number squares (`1`, `2`) from occupied board tiles.
+  - Added dual-stroke Campaign province boundaries (4.5px dark backing + 2.5px light warm-neutral dashed line) with an inward boundary inset preventing border collisions.
+- **Provincial Gameplay Engine and Hardening (I07-P02, I07-P02-F01)**:
+  - Introduced `ProvinceDefinition`, `ProvinceMap`, `ProvinceState`, and `ProvinceService`.
+  - Partitioned the 12 × 12 grid into twelve predefined irregular provinces across three size categories (4 small of 5 cells, 5 medium of 11 cells, 3 large of 23 cells).
+  - Implemented absolute-majority control ($\lfloor \text{size} / 2 \rfloor + 1$) and full-occupancy production activation.
+  - Integrated recurring Gold, Military Power, and Faith provincial yields into `ProductionService`, compounding provincial gold into Bank interest.
+  - Exposed `province_activated` signal contract emitting detached snapshot records after state commitment.
+  - Implemented pure `forecast_turn_production` for multi-resource provincial yields.
+- **Provinces Specifications and Formal Setup (I07-P01)**:
+  - Consolidated Product Owner decisions D144 through D161 in `docs/decisions.md`.
+  - Authored iteration specifications, acceptance criteria, and implementation backlog.
+
 ## [0.6.0] - 2026-12-22
 
 ### Added
