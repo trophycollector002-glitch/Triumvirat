@@ -59,6 +59,7 @@ func _ready() -> void:
 	_merchant_modal.closed.connect(_on_merchant_modal_closed)
 	_victory.restart_requested.connect(_match.restart_match)
 	_victory.quit_requested.connect(_on_quit_requested)
+	_match.province_activated.connect(_on_province_activated)
 	_match.initialize_match(match_config)
 
 
@@ -138,6 +139,14 @@ func _on_view_requested(strategic: bool) -> void:
 			_construction.clear_feedback()
 		_construction.set_province_view(strategic)
 	_hud.update_view_selector(_board.has_provinces(), _is_province_view(), _can_switch_view())
+
+
+func _on_province_activated(act_record: Dictionary) -> void:
+	if _board == null or not _board.has_provinces():
+		return
+	if act_record.get("match_generation", -1) != _match.get_match_generation():
+		return
+	_board.play_province_activation(act_record)
 
 
 func _on_province_inspected(province_id: StringName) -> void:
@@ -229,6 +238,8 @@ func _allows_board_inspection() -> bool:
 func _on_end_turn_requested() -> void:
 	if not _allows_actions():
 		return
+	if is_instance_valid(_board):
+		_board.finish_or_cancel_province_activations()
 	var turn_id: int = _displayed_turn_id
 	var generation: int = _match.get_match_generation()
 	var result: ProductionService.ProductionResult = _match.begin_turn_resolution(turn_id)
@@ -255,40 +266,54 @@ func _schedule_production_presentation(generation: int, turn_id: int, result: Pr
 		return 0.0
 
 	var ordinary_records: Array[Dictionary] = []
+	var province_records: Array[Dictionary] = []
 	var bank_records: Array[Dictionary] = []
 	for rec: Dictionary in result.gain_records:
-		if rec.get("is_interest", false):
+		var cat: String = rec.get("category", "")
+		if cat == "interest" or rec.get("is_interest", false):
 			bank_records.append(rec)
+		elif cat == "province":
+			province_records.append(rec)
 		else:
 			ordinary_records.append(rec)
 
 	var n_ord: int = ordinary_records.size()
+	var n_prov: int = province_records.size()
 	var n_bank: int = bank_records.size()
 	var pop_dur: float = POP_DURATION * economy_animation_scale
 
-	# Adaptive cascade scheduling (D143):
-	# Ordinary wave pops cascade with adaptive overlapping intervals; Bank interest presents as a second wave.
+	# Adaptive cascade scheduling (D143, D152, Section 11):
+	# Ordinary wave -> Provincial wave -> Bank interest wave.
 	var max_wave_duration: float = 1.45 if count > 15 else (0.60 + float(count - 1) * 0.24)
 	max_wave_duration = minf(max_wave_duration, MAX_RESOLUTION_DURATION)
 	var interval: float = minf(PRODUCTION_INTERVAL, (max_wave_duration - POP_DURATION) / maxi(1, count - 1)) * economy_animation_scale
 
 	var ord_span: float = float(maxi(0, n_ord - 1)) * interval
-	var bank_wave_start: float = float(n_ord) * interval if n_ord > 0 else 0.0
+	var prov_wave_start: float = float(n_ord) * interval if n_ord > 0 else 0.0
+	var prov_span: float = float(maxi(0, n_prov - 1)) * interval
+	var bank_wave_start: float = prov_wave_start + (float(n_prov) * interval if n_prov > 0 else 0.0)
 	var total_duration: float = (float(count - 1) * interval) + pop_dur
 
-	# Partition credited amounts
+	# Partition credited amounts by wave
 	var ord_gold: int = 0
 	var ord_mil: int = 0
 	var ord_faith: int = 0
 	for rec: Dictionary in ordinary_records:
 		var amt: int = rec.get("amount", rec.get("gain", 0))
 		match rec.get("resource_type", ResourceType.Type.GOLD):
-			ResourceType.Type.GOLD:
-				ord_gold += amt
-			ResourceType.Type.MILITARY:
-				ord_mil += amt
-			ResourceType.Type.FAITH:
-				ord_faith += amt
+			ResourceType.Type.GOLD: ord_gold += amt
+			ResourceType.Type.MILITARY: ord_mil += amt
+			ResourceType.Type.FAITH: ord_faith += amt
+
+	var prov_gold: int = 0
+	var prov_mil: int = 0
+	var prov_faith: int = 0
+	for rec: Dictionary in province_records:
+		var amt: int = rec.get("amount", rec.get("gain", 0))
+		match rec.get("resource_type", ResourceType.Type.GOLD):
+			ResourceType.Type.GOLD: prov_gold += amt
+			ResourceType.Type.MILITARY: prov_mil += amt
+			ResourceType.Type.FAITH: prov_faith += amt
 
 	var bank_gold: int = 0
 	for rec: Dictionary in bank_records:
@@ -297,7 +322,7 @@ func _schedule_production_presentation(generation: int, turn_id: int, result: Pr
 	_economy_tween = create_tween().set_parallel()
 	var cell_pop_counts: Dictionary = {}
 
-	# Schedule ordinary pops
+	# 1. Schedule ordinary building pops & counter
 	for i: int in range(n_ord):
 		var rec: Dictionary = ordinary_records[i]
 		var gain: int = rec.get("amount", rec.get("gain", 0))
@@ -313,8 +338,7 @@ func _schedule_production_presentation(generation: int, turn_id: int, result: Pr
 		else:
 			_economy_tween.tween_callback(_board.show_resource_pop.bind(cell, gain, pop_dur, theme, res_type, pop_offset)).set_delay(t_start)
 
-	# Schedule ordinary counter animations (single-writer per resource type, monotonic)
-	var ord_counter_dur: float = (ord_span + interval) if n_bank > 0 else maxf(0.01, ord_span + pop_dur * 0.5)
+	var ord_counter_dur: float = (ord_span + interval) if (n_prov > 0 or n_bank > 0) else maxf(0.01, ord_span + pop_dur * 0.5)
 	if ord_gold > 0:
 		_economy_tween.tween_method(
 			_set_displayed_resource.bind(ResourceType.Type.GOLD),
@@ -337,10 +361,57 @@ func _schedule_production_presentation(generation: int, turn_id: int, result: Pr
 			ord_counter_dur
 		)
 
-	# Schedule bank pops and bank gold counter
+	# 2. Schedule provincial pulses, pops & counter (D158, Section 9, 10)
+	if n_prov > 0:
+		var pulsed_provinces: Dictionary = {}
+		for rec: Dictionary in province_records:
+			var pid: StringName = rec.get("province_id", &"")
+			if not pid.is_empty() and not pulsed_provinces.has(pid):
+				pulsed_provinces[pid] = true
+				if prov_wave_start <= 0.001:
+					_board.trigger_province_pulse(pid, 0.38 * economy_animation_scale)
+				else:
+					_economy_tween.tween_callback(_board.trigger_province_pulse.bind(pid, 0.38 * economy_animation_scale)).set_delay(prov_wave_start)
+
+		for j: int in range(n_prov):
+			var rec: Dictionary = province_records[j]
+			var gain: int = rec.get("amount", rec.get("gain", 0))
+			var cell: Vector2i = rec.coords
+			var res_type: ResourceType.Type = rec.get("resource_type", ResourceType.Type.GOLD)
+			var pop_idx: int = cell_pop_counts.get(cell, 0)
+			cell_pop_counts[cell] = pop_idx + 1
+			var pop_offset := Vector2(0, -pop_idx * 20.0)
+
+			var t_start: float = prov_wave_start + float(j) * interval
+			_economy_tween.tween_callback(_board.show_resource_pop.bind(cell, gain, pop_dur, theme, res_type, pop_offset)).set_delay(t_start)
+
+		var prov_counter_dur: float = (prov_span + interval) if n_bank > 0 else maxf(0.01, prov_span + pop_dur * 0.5)
+		if prov_gold > 0:
+			_economy_tween.tween_method(
+				_set_displayed_resource.bind(ResourceType.Type.GOLD),
+				result.starting_gold + ord_gold,
+				result.starting_gold + ord_gold + prov_gold,
+				prov_counter_dur
+			).set_delay(prov_wave_start)
+		if prov_mil > 0:
+			_economy_tween.tween_method(
+				_set_displayed_resource.bind(ResourceType.Type.MILITARY),
+				result.starting_military + ord_mil,
+				result.resulting_military,
+				prov_counter_dur
+			).set_delay(prov_wave_start)
+		if prov_faith > 0:
+			_economy_tween.tween_method(
+				_set_displayed_resource.bind(ResourceType.Type.FAITH),
+				result.starting_faith + ord_faith,
+				result.resulting_faith,
+				prov_counter_dur
+			).set_delay(prov_wave_start)
+
+	# 3. Schedule bank interest pops & bank gold counter
 	if n_bank > 0:
-		for j: int in range(n_bank):
-			var rec: Dictionary = bank_records[j]
+		for k: int in range(n_bank):
+			var rec: Dictionary = bank_records[k]
 			var gain: int = rec.get("amount", rec.get("gain", 0))
 			var cell: Vector2i = rec.coords
 			var res_type: ResourceType.Type = rec.get("resource_type", ResourceType.Type.GOLD)
@@ -348,7 +419,7 @@ func _schedule_production_presentation(generation: int, turn_id: int, result: Pr
 			cell_pop_counts[cell] = pop_idx + 1
 			var pop_offset := Vector2(0, -pop_idx * 16.0)
 
-			var t_start: float = bank_wave_start + float(j) * interval
+			var t_start: float = bank_wave_start + float(k) * interval
 			_economy_tween.tween_callback(_board.show_resource_pop.bind(cell, gain, pop_dur, theme, res_type, pop_offset)).set_delay(t_start)
 
 		if bank_gold > 0:
@@ -356,7 +427,7 @@ func _schedule_production_presentation(generation: int, turn_id: int, result: Pr
 			var bank_counter_dur: float = maxf(0.01, bank_span + minf(0.30 * economy_animation_scale, pop_dur * 0.5))
 			_economy_tween.tween_method(
 				_set_displayed_resource.bind(ResourceType.Type.GOLD),
-				result.starting_gold + ord_gold,
+				result.starting_gold + ord_gold + prov_gold,
 				result.resulting_gold,
 				bank_counter_dur
 			).set_delay(bank_wave_start)
@@ -670,6 +741,7 @@ func _on_board_reset(_house_center: Vector2) -> void:
 	_construction.clear_selection()
 	_construction.clear_feedback()
 	_board.clear_inspection()
+	_board.clear_all_province_feedback()
 	_queue_refresh()
 
 
@@ -677,6 +749,7 @@ func _on_match_state_changed() -> void:
 	if _match_generation != _match.get_match_generation():
 		_match_generation = _match.get_match_generation()
 		_cancel_economy_animation()
+		_board.clear_all_province_feedback()
 		_board.clear_resource_pops()
 	_queue_refresh()
 

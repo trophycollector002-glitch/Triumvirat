@@ -156,18 +156,25 @@ An enum `VisualizationMode { CAMPAIGN, PROVINCE }` stored in `BoardView` and coo
   - The occupation labels show occupied cells over total cells. The sidebar also shows the split between each player and empty cells.
 
 ### 4.4 Visual Feedback Lifecycle (D157, D158)
-- **Activation Wave (D157)**:
-  - Triggered in `MatchScreen._on_board_placement_result` when `ProvinceService.detect_activation_transitions` flags a newly productive province.
-  - Creates a non-blocking particle and canvas illumination tween over constituent cells (~1.5s).
-- **Recurring Production (D158)**:
-  - Dispatched during step 2 of the adaptive production cascade.
-  - Spawns multi-resource floating pops (`+Gold`, `+Mil`, `+Faith`) at the province centroid.
-  - Integrated into the existing `_schedule_production_presentation` timeline (D143 <= 2.5s budget).
+- **Exceptional Province Activation Animation (D157, Section 5, 7, 8)**:
+  - Driven by the authoritative `MatchController.province_activated` signal emitted upon genuine inactive-to-`CONTROLLED_PRODUCTIVE` transitions.
+  - Handled by `ProvinceActivationEffect` (`src/scenes/match/province_activation_effect.gd`) instantiated within `BoardView` in board canvas space.
+  - Total duration: exactly 1.50 seconds (`TOTAL_DURATION = 1.50`). Non-blocking: mouse transparent (`mouse_filter = MOUSE_FILTER_IGNORE`), leaving camera scrolling, zoom, and clicks completely unrestricted.
+  - **Stage A (0.0–0.40s) — Activation Wave**: Breadth-first traversal calculates orthogonal distance from `triggering_cell` across all constituent cells in `definition.cells` (including opponent-owned cells). Progressively illuminates cells in wave order (`Color(1.0, 0.96, 0.88, 0.36 * factor)`).
+  - **Stage B (0.40–0.90s) — Territorial Illumination**: Bathes the full province in controller-tinted glow (`Color(p_col, 0.22)`), illuminates external boundary with a luminous warm-gold contour (`Color("#f3c363", 0.90)`, width 4.5px), and twinkles restrained corner star sparkles.
+  - **Stage C (0.90–1.50s) — Reward Revelation**: Displays a floating banner at `representative_anchor` with localized activation title (or controller-specific title if triggered by opponent), resource icons (22px), signed amounts, and "/ tour" text (`PROVINCE_PER_TURN`), rising 24px and gently fading out.
+  - **Semantics**: Activation represents newly unlocked recurring capacity, not an immediate payout; HUD resource balances do not increment during activation. If the player ends the turn while activation is in flight, `finish_or_cancel_province_activations()` cancels it immediately without delaying turn resolution.
+- **Recurring Provincial Production Feedback (D158, Section 9, 10, 11)**:
+  - Integrated into the existing adaptive production cascade (`_schedule_production_presentation`) distinguishing three distinct waves: `ordinary` -> `province` -> `interest`.
+  - For each contributing province in `province_records`, triggers one 380ms territorial pulse (`_board.trigger_province_pulse`) with soft controller illumination (`Color(p_col, 0.28)`) and gold boundary accent (`Color("#f3c363")`, width 4.5px).
+  - Multi-resource provincial gains stack vertically with 20px spacing at `representative_anchor` via `ResourcePop` without visual overlap.
+  - Monotonic HUD counter updates: Gold advances through ordinary -> provincial -> bank interest stages; Military and Faith advance through ordinary -> provincial stages.
+  - Adaptive spacing guarantees total end-turn presentation duration remains strictly bounded within the <= 2.50s budget (`MAX_RESOLUTION_DURATION = 2.45`s).
 
 ## 5. Lifecycle & Match Integrity
-- **Activation Transition Signal**: `MatchController.province_activated(activation_data: Dictionary)` emitted only upon authoritative tile placements causing an inactive-to-`CONTROLLED_PRODUCTIVE` transition. Contains `province_id`, `controller_id`, `triggering_cell`, previous/resulting states, rewards, `turn_id`, `match_generation`.
+- **Activation Transition Signal**: `MatchController.province_activated(activation_data: Dictionary)` emitted only upon authoritative tile placements causing an inactive-to-`CONTROLLED_PRODUCTIVE` transition. Contains `province_id`, `controller_id`, `triggering_cell`, previous/resulting states, rewards, `turn_id`, `match_generation`. Committed authoritative state precedes notification; subscribers run under reentrancy lock (`_notifying = true`).
 - **Turn-Start Auto-Reset (D159)**: `MatchScreen._refresh` compares the displayed turn ID and match generation with the controller. A new turn or generation resets Campaign and clears the province selection. Other notifications refresh presentation in place.
-- **Restart Purity**: Calling `restart_match()` clears recent activation records, resets province states, and terminates any active activation tweens.
+- **Restart Purity**: Calling `restart_match()` clears recent activation records, resets province states, terminates any active activation tweens, and calls `_board.clear_all_province_feedback()`.
 - **Detached API**: `MatchController.get_province_states()`, `get_province_state()`, and `get_province_map()` return cloned copies to prevent UI mutations from leaking into authoritative game state.
 
 ## 6. Deferred Presentation Requirements (Section 4.5)

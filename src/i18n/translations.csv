@@ -144,3 +144,6 @@ PROVINCE_NEEDS_ONE_CELL,Il reste une case à occuper pour activer la production.
 PROVINCE_NEEDS_CELLS,Il reste {empty} cases à occuper pour activer la production.,{empty} cells remain empty before production can begin.
 PROVINCE_PRODUCTION_HEADER,Revenu régional par tour,Regional revenue per turn
 PROVINCE_OCCUPATION_HEADER,Occupation du territoire,Territorial occupation
+PROVINCE_ACTIVATED_TITLE,Province activée !,Province activated!
+PROVINCE_ACTIVATED_CONTROLLER,Province activée · Joueur {player},Province activated · Player {player}
+PROVINCE_PER_TURN,/ tour,/ turn

@@ -44,6 +44,7 @@ const _PROVINCE_CARD_WIDTH: float = 460.0
 const _HOVER_FADE_DURATION: float = 0.12
 const _VIEW_TRANSITION_DURATION: float = 0.22
 const _MATCH_THEME := preload("res://src/scenes/match/match_theme.tres")
+const _PROVINCE_ACTIVATION_EFFECT := preload("res://src/scenes/match/province_activation_effect.gd")
 
 enum MerchantIndicatorState {
 	NONE = 0,
@@ -75,6 +76,9 @@ var _hover_card_info: ProvinceInformation
 var _view_transition_progress: float = 0.0
 var _view_transition_tween: Tween
 var _hover_fade_tween: Tween
+var _active_province_activations: Array[Node2D] = []
+var _province_pulses: Dictionary = {} # StringName -> float (1.0 -> 0.0)
+var _pulse_tweens: Dictionary = {} # StringName -> Tween
 
 # Board tile inspection state (D091, D092)
 var _inspected_cell: Vector2i = NO_CELL
@@ -265,7 +269,7 @@ func reset_visualization() -> void:
 		_view_transition_tween.kill()
 		_view_transition_tween = null
 	_view_transition_progress = 0.0
-	clear_hover_province()
+	clear_all_province_feedback()
 	clear_inspection()
 	_visualization_mode = VisualizationMode.CAMPAIGN
 	_refresh_province_cards()
@@ -487,6 +491,98 @@ func is_hover_card_visible() -> bool:
 
 func get_hover_card_info() -> ProvinceInformation:
 	return _hover_card_info if is_hover_card_visible() else null
+
+
+func play_province_activation(act_record: Dictionary) -> Node2D:
+	if _province_map == null:
+		return null
+	var pid: StringName = act_record.get("province_id", &"")
+	var prov: ProvinceDefinition = _province_map.get_province_by_id(pid)
+	if prov == null:
+		return null
+
+	var ctrl_id: int = act_record.get("controller_id", 0)
+	var p_color: Color = Color("#f3c363")
+	if _match != null:
+		var p: PlayerState = _match.get_player(ctrl_id)
+		if p != null:
+			p_color = p.color
+
+	var effect: Node2D = _PROVINCE_ACTIVATION_EFFECT.new()
+	add_child(effect)
+	_active_province_activations.append(effect)
+	effect.completed.connect(_on_province_activation_completed.bind(effect))
+	effect.play(prov, act_record, p_color, _MATCH_THEME)
+	return effect
+
+
+func _on_province_activation_completed(_pid: StringName, effect: Node2D) -> void:
+	_active_province_activations.erase(effect)
+
+
+func finish_or_cancel_province_activations() -> void:
+	var list := _active_province_activations.duplicate()
+	_active_province_activations.clear()
+	for effect: Node2D in list:
+		if is_instance_valid(effect) and effect.has_method("cancel"):
+			effect.cancel()
+
+
+func get_active_province_activations() -> Array[Node2D]:
+	var active: Array[Node2D] = []
+	for effect: Node2D in _active_province_activations:
+		if is_instance_valid(effect) and effect.has_method("is_active") and effect.is_active():
+			active.append(effect)
+	return active
+
+
+func trigger_province_pulse(province_id: StringName, duration: float = 0.38) -> void:
+	if _province_map == null:
+		return
+	var prov: ProvinceDefinition = _province_map.get_province_by_id(province_id)
+	if prov == null:
+		return
+
+	if _pulse_tweens.has(province_id):
+		var old_tween: Tween = _pulse_tweens[province_id]
+		if is_instance_valid(old_tween):
+			old_tween.kill()
+		_pulse_tweens.erase(province_id)
+
+	_province_pulses[province_id] = 1.0
+	queue_redraw()
+
+	if duration <= 0.001:
+		_province_pulses.erase(province_id)
+		queue_redraw()
+		return
+
+	var pulse_tween := create_tween()
+	_pulse_tweens[province_id] = pulse_tween
+	pulse_tween.tween_method(_set_province_pulse_intensity.bind(province_id), 1.0, 0.0, duration)
+	pulse_tween.tween_callback(_on_province_pulse_finished.bind(province_id))
+
+
+func _set_province_pulse_intensity(val: float, pid: StringName) -> void:
+	_province_pulses[pid] = val
+	queue_redraw()
+
+
+func _on_province_pulse_finished(pid: StringName) -> void:
+	_province_pulses.erase(pid)
+	_pulse_tweens.erase(pid)
+	queue_redraw()
+
+
+func clear_all_province_feedback() -> void:
+	finish_or_cancel_province_activations()
+	for t: Tween in _pulse_tweens.values():
+		if is_instance_valid(t):
+			t.kill()
+	_pulse_tweens.clear()
+	_province_pulses.clear()
+	clear_hover_province(true)
+	queue_redraw()
 
 
 func confirm_placement(viewport_position: Vector2) -> bool:
@@ -732,6 +828,20 @@ func _draw_board(states: Dictionary, colors: Array[Color], p: float) -> void:
 
 	# Provincial boundaries (dual-stroke Campaign and prominent Strategic contours)
 	_draw_province_boundaries(states, colors, p)
+
+	# Province recurring production pulses (D158, Section 9)
+	if _province_map != null and not _province_pulses.is_empty():
+		for pid: StringName in _province_pulses.keys():
+			var pulse_val: float = _province_pulses.get(pid, 0.0)
+			if pulse_val > 0.01:
+				var p_def: ProvinceDefinition = _province_map.get_province_by_id(pid)
+				if p_def != null:
+					var st: ProvinceState = states.get(pid)
+					var ctrl: int = st.controller_id if st != null else 0
+					var p_col: Color = colors[ctrl] if ctrl > 0 else Color("#f3c363")
+					for c: Vector2i in p_def.cells:
+						draw_rect(_cell_rect(c), Color(p_col.r, p_col.g, p_col.b, 0.28 * pulse_val))
+					_draw_province_contour(p_def, Color("#f3c363", 0.90 * pulse_val), 4.5 * pulse_val)
 
 	# Highlight for hovered province contour
 	if _province_map != null and p > 0.05 and _hovered_province != &"":
