@@ -303,14 +303,14 @@ func _rebuild_grid_if_needed() -> void:
 	var group := ButtonGroup.new()
 	for index: int in range(needed):
 		var button := Button.new()
-		button.custom_minimum_size = Vector2(100, 76)
+		button.custom_minimum_size = Vector2(96, 68)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.toggle_mode = true
 		button.button_group = group
 		button.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		button.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
-		button.add_theme_constant_override(&"icon_max_width", 50)
+		button.add_theme_constant_override(&"icon_max_width", 48)
 		button.add_theme_font_size_override(&"font_size", 14)
 		button.pressed.connect(_on_slot_button_pressed.bind(index))
 		_grid.add_child(button)

@@ -165,3 +165,31 @@ PREVIEW_INTEGRITY,Intégrité : {current}/{max} -> {post}/{max} (Dégâts : {dam
 PREVIEW_COST,Coût : {cost} Militaire,Cost: {cost} Military
 OUTCOME_DESTRUCTION,Résultat : DESTRUCTION,Result: DESTRUCTION
 OUTCOME_DAMAGE,Résultat : Dégâts infligés (-{loss}),Result: Damage Inflicted (-{loss})
+TAB_CONSTRUCTION,Construction,Construction
+TAB_DEFENSE,Défense,Defense
+TAB_ATTACK,Attaque,Attack
+TAB_SPECIAL,Spécial,Special
+COST_TITLE,Coût de pose :,Placement cost:
+PROD_TITLE,Production :,Production:
+REQ_TERRITORIAL_ADJACENCY,Adjacence territoriale requise,Territorial adjacency required
+REQ_ROAD_CONNECTED,Connexion routière requise,Road connection required
+DEFENSE_MIL_RESISTANCE,Résistance militaire : {res},Military resistance: {res}
+DEFENSE_INTEGRITY,Intégrité physique : {current} / {max},Physical integrity: {current} / {max}
+DEFENSE_INITIAL_INTEGRITY,Intégrité initiale : {max},Initial integrity: {max}
+DEFENSE_DESTRUCTION_NOTE,Détruit si l'intégrité atteint 0.,Destroyed if integrity reaches 0.
+ATTACK_POWER_STAT,Puis. : {power},Pwr: {power}
+ATTACK_RANGE_STAT,Portée : {range},Rng: {range}
+ATTACK_COOLDOWN_STAT,Recharge : {turns} t.,CD: {turns} t.
+STATUS_INSUFFICIENT_MILITARY,Puissance militaire insuffisante,Insufficient Military Power
+BTN_ATTACK_WITH_COST,Attaquer ({cost} Militaire),Attack ({cost} Military)
+CATEGORY_MILITARY,Bâtiment militaire,Military Building
+CATEGORY_ECONOMIC,Bâtiment économique,Economic Building
+CATEGORY_RELIGIOUS,Bâtiment religieux,Religious Building
+CATEGORY_ROAD,Infrastructure routière,Road Infrastructure
+CATEGORY_RESIDENTIAL,Bâtiment résidentiel,Residential Building
+CATEGORY_MERCHANT,Bâtiment marchand,Merchant Building
+SPECIAL_MERCHANT_DESC,Accès au marché si relié par route,Market access when connected by road
+SPECIAL_BANK_DESC,Intérêts de {rate}% tous les {turns} tours,Interest of {rate}% every {turns} turns
+SPECIAL_BANK_CYCLE_INFO,Cycle de production de {turns} tours,Production cycle of {turns} turns
+SPECIAL_ROAD_REQ_DESC,Nécessite une route pour produire,Requires a road to produce
+SPECIAL_ROAD_UNCONNECTED,Doit être relié à une route,Must be connected to a road

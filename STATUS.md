@@ -7,11 +7,11 @@ This document provides a concise operational status of the **Triumvirat** projec
 ## 1. Project Snapshot
 
 - **Current Iteration**: `I08 — Territorial Confrontation`
-- **Project State**: Active development of I08 (`I08-P01`, `I08-P02`, and `I08-P02-F01` completed and validated). Target release: `v0.8.0`.
+- **Project State**: Active development of I08 (`I08-P01`, `I08-P02`, `I08-P02-F01`, and `I08-P02-F02` completed and validated). Target release: `v0.8.0`.
 - **Current Version**: `0.7.0` (Development baseline for `v0.8.0`; archived stable references in `build/windows/v0.3.0-stable/`, `build/windows/v0.4.0-stable/`, `build/windows/v0.5.0-stable/`, `build/windows/v0.6.0-stable/`, and `build/windows/v0.7.0-stable/`)
-- **Playable Build**: **Available** at `build/windows/Triumvirat.exe` (I08-P02-F01 build with verified `build-info.json` and passing standalone smoke test).
-- **Last Implemented Task**: `[I08-P02-F01] Military Confrontation Corrective Validation`
-- **Current Review Status**: Corrected functional, architectural, and validation deficiencies identified during the review of I08-P02: enforced initial offensive delay (cooldown initialized to 1 on placement turn, available on T2, decrements strictly on owner turns); removed temporary mapping of territorial victory to GOLD, representing it explicitly in match state and VictoryModal; stabilized `_match_generation` and introduced `_board_revision` for stale-command protection; guaranteed atomic state commitment before notifying presentation subscribers with detached event data; unified preview and execution into a single deterministic domain service calculation (`ConfrontationService.calculate_offensive_resolution`); implemented deterministic hover preview card and confrontation feedback (resource pops, damage pops, localized impact flashes, empty cell reveal); enforced strict scope control; integrated 14 new automated confrontation tests in `tests/test_confrontation_engine.gd` (bringing baseline to 246 tests, 6,045 assertions, all passing) and verified mandatory 13-step public-command integration scenario.
+- **Playable Build**: **Available** at `build/windows/Triumvirat.exe` (I08-P02-F02 build with verified `build-info.json` and passing standalone smoke test).
+- **Last Implemented Task**: `[I08-P02-F02] Compact Tile Inspection and Fixed HUD Layout`
+- **Current Review Status**: Resolved HUD vertical overflow regression reported by Product Owner when selecting Barracks; redesigned shared `TileInformation` component into four compact, structured areas: horizontal identity header (64px illustration, name, owner, rotation controls), permanent gameplay summary (cost, production, and physical integrity badges), mutually exclusive detail panels (Construction, Defense, Attack, Special) inside a bounded 110px container, and persistent contextual primary action (Attack / Consult Offers buttons accessible across tabs). Tightened `ConstructionPanel` padding, slot sizes, and spacing to guarantee zero scrolling and zero layout expansion. Added dedicated layout regression suite in `tests/test_compact_layout_and_inspection.gd` covering all 14 representative states in French and English (253 GDScript tests, 6,496 assertions, all passing).
 - **Next Planned Task**: `I08-P03 — Playable Religious Confrontation`.
 - **Trading Post Connectivity**: Verified in the eleven-definition production catalog. The regression earns the construction cost, draws and places the Trading Post, then draws and places a 90° Straight Road to its south. Owner resolution adds a +3 ordinary record after an earlier disconnected resolution with zero from the post.
 
@@ -357,13 +357,18 @@ This document provides a concise operational status of the **Triumvirat** projec
   - Hover preview card and basic visual feedback (spending pop, damage pop, localized impact flash, empty cell reveal).
   - Strict scope control removing premature religious ability from `church.tres`.
   - Dedicated automated test suite in `tests/test_confrontation_engine.gd` (14 tests) and verified 13-step public-command integration scenario in `simulate_i08_military.gd`.
-  - Regression suite: 246 GDScript tests, 6,045 assertions (100% passing).
+- **Compact Tile Inspection and Fixed HUD Layout (I08-P02-F02, Completed & Validated)**:
+  - Redesigned `TileInformation` into 4 compact areas: horizontal identity header (64px illustration), permanent gameplay summary (badges), mutually exclusive detail panels in bounded 110px container, and persistent contextual action (Attack / Consult Offers).
+  - Tightened `ConstructionPanel` padding (14px), slot size (96x68), and button heights (48px / 40px) to guarantee zero scrolling and zero overflow across all gameplay states.
+  - Dedicated layout regression suite in `tests/test_compact_layout_and_inspection.gd` (7 tests, 451 assertions).
+  - Regression baseline: 253 GDScript tests, 6,496 assertions (100% passing).
 
 | Task ID | Description | Status |
 | :--- | :--- | :--- |
 | `I08-P01` | Specifications and formal setup | **Completed and documented** |
 | `I08-P02` | Playable military confrontation | **Completed** |
 | `I08-P02-F01` | Military confrontation corrective validation | **Completed and validated** |
+| `I08-P02-F02` | Compact tile inspection and fixed HUD layout | **Completed and validated** |
 | `I08-P03` | Playable religious confrontation | Planned (Next) |
 | `I08-ART01` | Watchtower pixel-art tile asset | Planned |
 | `I08-ART02` | Monastery pixel-art tile asset | Planned |
