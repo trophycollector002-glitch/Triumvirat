@@ -176,7 +176,7 @@ When a religious attack reduces a target's Religious Loyalty to zero:
 
 | Parameter | Watchtower (*Tour de garde*) | Monastery (*Monastère*) |
 | :--- | :--- | :--- |
-| **Acquisition Price** | 3 Gold (standard draft / General Market) | 3 Gold (standard draft / General Market) |
+| **Acquisition Price** | 3 Gold (merchant purchases; standard draft remains free) | 3 Gold (merchant purchases; standard draft remains free) |
 | **Construction Cost** | 5 Gold | 5 Gold |
 | **Resource Production** | None | None |
 | **Defensive Protection** | **+2 Military Protection** | **+2 Religious Protection** |

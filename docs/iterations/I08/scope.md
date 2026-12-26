@@ -60,5 +60,5 @@ Introduce direct tactical confrontation to *Triumvirat* (targeting version `v0.8
 - Additional tile definitions beyond `watchtower` and `monastery` (catalog strictly capped at 13).
 - Autonomous AI opponent decision-making for confrontation (deferred to I10).
 - Campaign mode progression, leveling, or persistent artifact modifiers (deferred to I11–I13).
-- Bespoke animations for every individual tile definition (generic reusable effects in I08, D202).
+- Bespoke animations for every individual tile definition (generic reusable effects in I08, bespoke effects reserved for future polish phase, D202).
 - Unrelated redesign of HUD, camera navigation, or existing drafting interfaces.
