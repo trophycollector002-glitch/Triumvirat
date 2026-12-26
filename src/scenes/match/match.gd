@@ -909,7 +909,13 @@ func _refresh() -> void:
 			ResourceType.Type.FAITH: _match.get_victory_threshold_faith(),
 		}
 		_board.clear_hover_province()
-		_victory.show_winner(_match.get_player(winner_id), _match.get_round_number(), _match.get_winner_victory_paths(), thresholds)
+		_victory.show_winner(
+			_match.get_player(winner_id),
+			_match.get_round_number(),
+			_match.get_winner_victory_paths(),
+			thresholds,
+			_match.is_territorial_victory()
+		)
 	else:
 		_victory.hide()
 	_hud.update_view_selector(_board.has_provinces(), _is_province_view(), _can_switch_view())

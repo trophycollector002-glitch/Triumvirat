@@ -7,6 +7,7 @@ signal quit_requested
 var _winner: PlayerState
 var _round_number: int = 0
 var _victory_paths: Array[ResourceType.Type] = []
+var _is_territorial_victory: bool = false
 var _thresholds: Dictionary = {}
 var _entrance_tween: Tween
 
@@ -39,12 +40,14 @@ func show_winner(
 	winner: PlayerState,
 	round_number: int,
 	victory_paths: Array[ResourceType.Type] = [],
-	thresholds: Dictionary = {}
+	thresholds: Dictionary = {},
+	is_territorial: bool = false
 ) -> void:
 	_winner = winner
 	_round_number = round_number
+	_is_territorial_victory = is_territorial
 	_victory_paths = victory_paths.duplicate()
-	if _victory_paths.is_empty():
+	if not _is_territorial_victory and _victory_paths.is_empty():
 		_victory_paths = [ResourceType.Type.GOLD]
 	_thresholds = thresholds.duplicate()
 
@@ -76,6 +79,11 @@ func show_winner(
 
 
 func _update_victory_path_presentation() -> void:
+	if _is_territorial_victory:
+		_victory_path_title.text = tr(&"VICTORY_TITLE_TERRITORIAL")
+		_victory_path_title.modulate = Color("#E05252")
+		return
+
 	match _victory_paths.size():
 		1:
 			var pillar: ResourceType.Type = _victory_paths[0]
@@ -104,6 +112,66 @@ func _build_pillar_cards() -> void:
 	for child: Node in _pillars_container.get_children():
 		_pillars_container.remove_child(child)
 		child.queue_free()
+
+	if _is_territorial_victory:
+		var panel := PanelContainer.new()
+		var box := StyleBoxFlat.new()
+		box.bg_color = Color(0.11, 0.09, 0.08, 0.92)
+		box.border_width_left = 1
+		box.border_width_top = 1
+		box.border_width_right = 1
+		box.border_width_bottom = 1
+		box.border_color = Color("#E05252").darkened(0.2)
+		box.corner_radius_top_left = 6
+		box.corner_radius_top_right = 6
+		box.corner_radius_bottom_left = 6
+		box.corner_radius_bottom_right = 6
+		box.content_margin_left = 14.0
+		box.content_margin_top = 8.0
+		box.content_margin_right = 14.0
+		box.content_margin_bottom = 8.0
+		panel.add_theme_stylebox_override(&"panel", box)
+
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override(&"separation", 12)
+		panel.add_child(row)
+
+		var icon := TextureRect.new()
+		icon.custom_minimum_size = Vector2(28, 28)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		icon.texture = load(ResourceType.get_icon_path(ResourceType.Type.MILITARY)) as Texture2D
+		row.add_child(icon)
+
+		var titles_box := VBoxContainer.new()
+		titles_box.add_theme_constant_override(&"separation", 2)
+		row.add_child(titles_box)
+
+		var pillar_title := Label.new()
+		pillar_title.add_theme_font_size_override(&"font_size", 17)
+		pillar_title.modulate = Color("#E05252")
+		pillar_title.text = tr(&"VICTORY_PILLAR_TERRITORIAL")
+		titles_box.add_child(pillar_title)
+
+		var status_label := Label.new()
+		status_label.add_theme_font_size_override(&"font_size", 13)
+		status_label.modulate = Color("#c4de9f")
+		status_label.text = tr(&"VICTORY_OBJECTIVE_ELIMINATION")
+		titles_box.add_child(status_label)
+
+		var spacer := Control.new()
+		spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(spacer)
+
+		var val_label := Label.new()
+		val_label.add_theme_font_size_override(&"font_size", 18)
+		val_label.modulate = Color("#f5eedb")
+		val_label.text = tr(&"VICTORY_CONQUEST_COMPLETE")
+		row.add_child(val_label)
+
+		_pillars_container.add_child(panel)
+		return
 
 	for pillar: ResourceType.Type in _victory_paths:
 		var panel := PanelContainer.new()

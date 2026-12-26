@@ -1,8 +1,8 @@
 class_name ConfrontationService
 extends RefCounted
 
-## Authoritative domain service for calculating defensive auras, frontier targeting,
-## and deterministic offensive resolution preview (I08).
+## Authoritative domain service for calculating frontier targeting,
+## defensive auras, and deterministic offensive resolution / preview (I08).
 
 
 static func calculate_effective_max_gauges(
@@ -21,7 +21,7 @@ static func calculate_effective_max_gauges(
 	var mil_prot: int = 0
 	var rel_prot: int = 0
 
-	# Scan orthogonal neighbors for allied defensive structures (Range 1)
+	# Scan orthogonal neighbors for allied defensive structures (Range 1, D177, D182)
 	for neighbor_coords: Vector2i in board.get_orthogonal_neighbors(target_coords):
 		var neighbor: TileInstance = board.get_tile(neighbor_coords)
 		if neighbor == null or neighbor.owner_id != tile.owner_id:
@@ -32,7 +32,7 @@ static func calculate_effective_max_gauges(
 		mil_prot += n_def.get("defensive_military_protection")
 		rel_prot += n_def.get("defensive_religious_protection")
 
-	# Check self-protection if enabled
+	# Check self-protection if enabled (D179)
 	if def != null and def.get("has_defensive_ability") and def.get("defensive_self_protect"):
 		mil_prot += def.get("defensive_military_protection")
 		rel_prot += def.get("defensive_religious_protection")
@@ -57,16 +57,16 @@ static func is_valid_target(
 	if target_tile == null:
 		return false
 
-	# 2. Target must belong to an opponent
+	# 2. Target must belong to an opponent (never self or neutral)
 	if target_tile.owner_id == attacker_player_id or target_tile.owner_id == 0:
 		return false
 
-	# 3. Target must be within Manhattan diamond range
+	# 3. Target must be within Manhattan diamond range (D169, D196)
 	var dist: int = absi(source_coords.x - target_coords.x) + absi(source_coords.y - target_coords.y)
 	if dist > ability_range or dist <= 0:
 		return false
 
-	# 4. Target must be orthogonally adjacent to at least one allied tile (Frontier Rule D196)
+	# 4. Target must be orthogonally adjacent to at least one tile owned by the attacker (Frontier Rule D196)
 	var has_friendly_frontier: bool = false
 	for neighbor_coords: Vector2i in board.get_orthogonal_neighbors(target_coords):
 		var neighbor: TileInstance = board.get_tile(neighbor_coords)
@@ -77,7 +77,8 @@ static func is_valid_target(
 	return has_friendly_frontier
 
 
-static func preview_offensive_action(
+## Authoritative shared calculation for both preview and execution (Section 6, D199).
+static func calculate_offensive_resolution(
 	board: BoardState,
 	attacker_player_id: int,
 	source_coords: Vector2i,
@@ -92,8 +93,13 @@ static func preview_offensive_action(
 		"current_gauge": 0,
 		"max_gauge": 0,
 		"post_gauge": 0,
-		"points_lost": 0,
-		"outcome": ""
+		"actual_damage": 0,
+		"outcome": "", # "damage" | "destruction" | "weakening" | "conversion"
+		"target_definition_id": &"",
+		"target_orientation": 0,
+		"target_owner_id": 0,
+		"target_coords": target_coords,
+		"source_coords": source_coords,
 	}
 
 	var source_tile: TileInstance = board.get_tile(source_coords)
@@ -104,6 +110,11 @@ static func preview_offensive_action(
 	var def: TileDefinition = catalog.get_definition(source_tile.definition_id)
 	if def == null or not def.has_offensive_ability:
 		result.failure_reason = "Source tile has no offensive ability"
+		return result
+
+	# Scope control for I08-P02: only military attacks are permitted (D181, Section 8)
+	if def.offensive_pillar != ResourceType.Type.MILITARY:
+		result.failure_reason = "Only military offensive abilities are enabled in I08-P02"
 		return result
 
 	if source_tile.offensive_cooldown_turns > 0 or source_tile.is_active_ability_locked:
@@ -120,25 +131,28 @@ static func preview_offensive_action(
 	result.is_valid = true
 	result.cost_military = def.offensive_cost_military
 	result.cost_faith = def.offensive_cost_faith
+	result.target_definition_id = target_tile.definition_id
+	result.target_orientation = target_tile.orientation
+	result.target_owner_id = target_tile.owner_id
 
-	if def.offensive_pillar == ResourceType.Type.MILITARY:
-		result.current_gauge = target_tile.physical_integrity
-		result.max_gauge = gauges.max_physical
-		result.post_gauge = maxi(0, target_tile.physical_integrity - def.offensive_power)
-		result.points_lost = target_tile.physical_integrity - result.post_gauge
-		if result.post_gauge == 0:
-			result.outcome = "destruction"
-		else:
-			result.outcome = "damage"
+	result.current_gauge = target_tile.physical_integrity
+	result.max_gauge = gauges.max_physical
+	result.post_gauge = maxi(0, target_tile.physical_integrity - def.offensive_power)
+	result.actual_damage = target_tile.physical_integrity - result.post_gauge
+
+	if result.post_gauge == 0:
+		result.outcome = "destruction"
 	else:
-		# FAITH
-		result.current_gauge = target_tile.religious_loyalty
-		result.max_gauge = gauges.max_loyalty
-		result.post_gauge = maxi(0, target_tile.religious_loyalty - def.offensive_power)
-		result.points_lost = target_tile.religious_loyalty - result.post_gauge
-		if result.post_gauge == 0:
-			result.outcome = "conversion"
-		else:
-			result.outcome = "weakening"
+		result.outcome = "damage"
 
 	return result
+
+
+static func preview_offensive_action(
+	board: BoardState,
+	attacker_player_id: int,
+	source_coords: Vector2i,
+	target_coords: Vector2i,
+	catalog: TileCatalog
+) -> Dictionary:
+	return calculate_offensive_resolution(board, attacker_player_id, source_coords, target_coords, catalog)

@@ -156,3 +156,12 @@ STATUS_ABILITY_LOCKED,Bloquée ce tour-ci,Locked this turn
 STATUS_COOLDOWN,Recharge: {turns} tour(s),Cooldown: {turns} turn(s)
 STATUS_READY,Prêt,Ready
 INSPECTION_INTEGRITY,Intégrité : {current}/{max},Integrity: {current}/{max}
+VICTORY_TITLE_TERRITORIAL,Victoire territoriale,Territorial Victory
+VICTORY_PILLAR_TERRITORIAL,Conquête territoriale,Territorial Conquest
+VICTORY_OBJECTIVE_ELIMINATION,Adversaire éliminé,Opponent Eliminated
+VICTORY_CONQUEST_COMPLETE,Domination totale,Total Domination
+PREVIEW_TARGET_TITLE,Cible : {name} (Joueur {player}),Target: {name} (Player {player})
+PREVIEW_INTEGRITY,Intégrité : {current}/{max} -> {post}/{max} (Dégâts : {damage}),Integrity: {current}/{max} -> {post}/{max} (Damage: {damage})
+PREVIEW_COST,Coût : {cost} Militaire,Cost: {cost} Military
+OUTCOME_DESTRUCTION,Résultat : DESTRUCTION,Result: DESTRUCTION
+OUTCOME_DAMAGE,Résultat : Dégâts infligés (-{loss}),Result: Damage Inflicted (-{loss})

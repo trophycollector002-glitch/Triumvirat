@@ -7,12 +7,12 @@ This document provides a concise operational status of the **Triumvirat** projec
 ## 1. Project Snapshot
 
 - **Current Iteration**: `I08 — Territorial Confrontation`
-- **Project State**: Active development of I08 (`I08-P01` completed and documented). Target release: `v0.8.0`.
+- **Project State**: Active development of I08 (`I08-P01`, `I08-P02`, and `I08-P02-F01` completed and validated). Target release: `v0.8.0`.
 - **Current Version**: `0.7.0` (Development baseline for `v0.8.0`; archived stable references in `build/windows/v0.3.0-stable/`, `build/windows/v0.4.0-stable/`, `build/windows/v0.5.0-stable/`, `build/windows/v0.6.0-stable/`, and `build/windows/v0.7.0-stable/`)
-- **Playable Build**: **Available** at `build/windows/Triumvirat.exe` and archived at `build/windows/v0.7.0-stable/Triumvirat.exe` (v0.7.0 release build with verified `build-info.json` and passing standalone smoke test; SHA-256 `5B1EB36D50C72C89C732CC5F8AC6894A62C86F34F72550F4BFB71FD7022C45E7`).
-- **Last Implemented Task**: `[I08-P01] Specifications and Formal Setup for Territorial Confrontation`
-- **Current Review Status**: Formally initialized Iteration I08 targeting release v0.8.0. Consolidated approved Product Owner decisions D162 through D202 in `docs/decisions.md`. Reconciled historical decisions (D038, D164, D165). Authored authoritative iteration scope, functional specification, technical specification, incremental backlog, and 52 measurable acceptance criteria under `docs/iterations/I08/`. Registered 41 decisions defining military destruction, religious conversion, dual-gauge persistent damage, passive additive defenses, natural/paid recovery, frontier targeting, and sudden-death territorial victory. Ready for implementation increment `I08-P02`.
-- **Next Planned Task**: `I08-P02 — Playable Military Confrontation`.
+- **Playable Build**: **Available** at `build/windows/Triumvirat.exe` (I08-P02-F01 build with verified `build-info.json` and passing standalone smoke test).
+- **Last Implemented Task**: `[I08-P02-F01] Military Confrontation Corrective Validation`
+- **Current Review Status**: Corrected functional, architectural, and validation deficiencies identified during the review of I08-P02: enforced initial offensive delay (cooldown initialized to 1 on placement turn, available on T2, decrements strictly on owner turns); removed temporary mapping of territorial victory to GOLD, representing it explicitly in match state and VictoryModal; stabilized `_match_generation` and introduced `_board_revision` for stale-command protection; guaranteed atomic state commitment before notifying presentation subscribers with detached event data; unified preview and execution into a single deterministic domain service calculation (`ConfrontationService.calculate_offensive_resolution`); implemented deterministic hover preview card and confrontation feedback (resource pops, damage pops, localized impact flashes, empty cell reveal); enforced strict scope control; integrated 14 new automated confrontation tests in `tests/test_confrontation_engine.gd` (bringing baseline to 246 tests, 6,045 assertions, all passing) and verified mandatory 13-step public-command integration scenario.
+- **Next Planned Task**: `I08-P03 — Playable Religious Confrontation`.
 - **Trading Post Connectivity**: Verified in the eleven-definition production catalog. The regression earns the construction cost, draws and places the Trading Post, then draws and places a 90° Straight Road to its south. Owner resolution adds a +3 ordinary record after an earlier disconnected resolution with zero from the post.
 
 ---
@@ -344,14 +344,27 @@ This document provides a concise operational status of the **Triumvirat** projec
   - Consolidated Product Owner decisions `D162` through `D202` in `docs/decisions.md`.
   - Reconciled historical decisions (`D038`, `D164`, `D165`).
   - Authored authoritative iteration documentation under `docs/iterations/I08/`: `scope.md`, `functional-specification.md`, `technical-specification.md`, `backlog.md`, and `acceptance.md` (52 measurable acceptance criteria).
-  - Defined incremental backlog for playable military confrontation (`I08-P02`), religious confrontation (`I08-P03`), pixel-art tile assets (`I08-ART01`, `I08-ART02`), defenses (`I08-P04`), recovery (`I08-P05`), presentation polish (`I08-P06`), iteration validation (`I08-VAL01`), and release closure (`I08-REL01`).
-  - Documented proposed implementation conventions and confirmed zero open gameplay questions.
+- **Playable Military Confrontation (I08-P02, Completed)**:
+  - Intrinsic resistances on 11 definitions, persistent physical integrity and religious loyalty on `TileInstance`.
+  - Barracks offensive ability, frontier targeting, tile destruction, and territorial elimination.
+  - Inspection panel extension with integrity and attack trigger, board view offensive targeting mode.
+- **Military Confrontation Corrective Validation (I08-P02-F01, Completed & Validated)**:
+  - Enforced initial offensive delay (cooldown 1 on placement turn, ready on T2, owner-turn decrement).
+  - Explicit territorial victory representation in match state and `VictoryModal`.
+  - Stale-command protection via `_board_revision` (stable `_match_generation`).
+  - Atomic state resolution before notifying subscribers with detached event data under reentrancy lock.
+  - Unified deterministic calculation for preview and execution (`ConfrontationService.calculate_offensive_resolution`).
+  - Hover preview card and basic visual feedback (spending pop, damage pop, localized impact flash, empty cell reveal).
+  - Strict scope control removing premature religious ability from `church.tres`.
+  - Dedicated automated test suite in `tests/test_confrontation_engine.gd` (14 tests) and verified 13-step public-command integration scenario in `simulate_i08_military.gd`.
+  - Regression suite: 246 GDScript tests, 6,045 assertions (100% passing).
 
 | Task ID | Description | Status |
 | :--- | :--- | :--- |
 | `I08-P01` | Specifications and formal setup | **Completed and documented** |
-| `I08-P02` | Playable military confrontation | Planned (Next) |
-| `I08-P03` | Playable religious confrontation | Planned |
+| `I08-P02` | Playable military confrontation | **Completed** |
+| `I08-P02-F01` | Military confrontation corrective validation | **Completed and validated** |
+| `I08-P03` | Playable religious confrontation | Planned (Next) |
 | `I08-ART01` | Watchtower pixel-art tile asset | Planned |
 | `I08-ART02` | Monastery pixel-art tile asset | Planned |
 | `I08-P04` | Territorial defenses | Planned |

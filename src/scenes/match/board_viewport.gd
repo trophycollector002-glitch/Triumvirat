@@ -51,7 +51,10 @@ func _gui_input(event: InputEvent) -> void:
 	if not event is InputEventMouseButton or not event.pressed:
 		return
 	if event.button_index == MOUSE_BUTTON_LEFT:
-		if _board.is_constructing():
+		if _board.get_visualization_mode() == BoardView.VisualizationMode.OFFENSIVE_TARGETING:
+			_board.confirm_offensive_target(event.position)
+			accept_event()
+		elif _board.is_constructing():
 			_board.confirm_placement(event.position)
 			accept_event()
 		else:
@@ -61,9 +64,13 @@ func _gui_input(event: InputEvent) -> void:
 			elif cell != BoardView.NO_CELL:
 				_board.clear_inspection()
 				accept_event()
-	elif event.button_index == MOUSE_BUTTON_RIGHT and _board.is_constructing():
-		_board.cancel_construction()
-		accept_event()
+	elif event.button_index == MOUSE_BUTTON_RIGHT:
+		if _board.get_visualization_mode() == BoardView.VisualizationMode.OFFENSIVE_TARGETING:
+			_board.cancel_offensive_targeting()
+			accept_event()
+		elif _board.is_constructing():
+			_board.cancel_construction()
+			accept_event()
 	elif event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		var step: int = 1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1
 		var strategic: bool = _board.get_visualization_mode() == BoardView.VisualizationMode.PROVINCE

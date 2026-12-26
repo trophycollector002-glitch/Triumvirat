@@ -223,12 +223,15 @@ func try_activate_offensive_ability(
 	expected_turn_id: int,
 	source_coords: Vector2i,
 	target_coords: Vector2i,
-	expected_revision: int
+	expected_revision: int = -1,
+	expected_generation: int = -1
 ) -> bool
 ```
 - **Validation**:
   - `_notifying` is false; match state is `PLAYER_TURN`; turn phase is `ACTIONS`.
+  - `expected_generation == -1` or matches `_match_generation` (stable match instance token, not incremented per attack).
   - `expected_turn_id == _turn_id`; active player matches `player_id`.
+  - `expected_revision == -1` or matches `_board_revision` (guards against stale board state).
   - Source tile exists, belongs to `player_id`, has an offensive ability, is not locked (`!is_active_ability_locked`), and cooldown is 0 (`offensive_cooldown_turns == 0`).
   - Player possesses sufficient resources (Military Power or Faith).
   - Target satisfies all four frontier conditions (`is_valid_target`).
@@ -237,10 +240,10 @@ func try_activate_offensive_ability(
   - Set source tile cooldown: `offensive_cooldown_turns = def.offensive_cooldown_turns`.
   - If Military: subtract Power from `target.physical_integrity`.
     - If `target.physical_integrity <= 0`: execute destruction (`board.remove_tile`), update defensive auras, recalculate province state, check elimination.
-  - If Religious: subtract Power from `target.religious_loyalty`.
+  - If Religious (I08-P03): subtract Power from `target.religious_loyalty`.
     - If `target.religious_loyalty <= 0`: execute conversion (`board.transfer_tile_ownership`), lock active abilities (`is_active_ability_locked = true`), restore loyalty to new effective max, clamp physical integrity, recalculate defensive auras and province state, check elimination.
-  - Increment board revision.
-  - Emit authoritative confrontation signals (`tile_attacked`, `tile_destroyed`, etc.).
+  - Increment board revision (`_board_revision += 1`).
+  - Emit authoritative confrontation signals under `_notifying = true` lock (`tile_attacked`, `tile_destroyed`, etc.).
   - Return `true`.
 
 ### 4.2 Paid Recovery Command

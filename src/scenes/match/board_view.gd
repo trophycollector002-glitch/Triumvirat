@@ -88,6 +88,12 @@ var _offensive_source_cell: Vector2i = NO_CELL
 var _offensive_valid_targets: Dictionary[Vector2i, Dictionary] = {} # cell -> preview Dict
 var _offensive_hover_cell: Vector2i = NO_CELL
 var _offensive_range: int = 0
+var _offensive_preview_card: PanelContainer
+var _preview_title_label: Label
+var _preview_details_label: Label
+var _preview_cost_label: Label
+var _preview_outcome_label: Label
+var _impact_flash_cells: Dictionary[Vector2i, float] = {}
 
 
 func bind_match(match_engine: MatchController) -> void:
@@ -95,6 +101,10 @@ func bind_match(match_engine: MatchController) -> void:
 		return
 	if _match != null:
 		_match.state_changed.disconnect(_queue_refresh)
+		if _match.tile_attacked.is_connected(_on_tile_attacked):
+			_match.tile_attacked.disconnect(_on_tile_attacked)
+		if _match.tile_destroyed.is_connected(_on_tile_destroyed):
+			_match.tile_destroyed.disconnect(_on_tile_destroyed)
 	_match = match_engine
 	_match_generation = -1
 	_province_map = null
@@ -105,6 +115,8 @@ func bind_match(match_engine: MatchController) -> void:
 	clear_inspection()
 	if _match != null:
 		_match.state_changed.connect(_queue_refresh)
+		_match.tile_attacked.connect(_on_tile_attacked)
+		_match.tile_destroyed.connect(_on_tile_destroyed)
 	_queue_refresh()
 
 
@@ -372,7 +384,144 @@ func cancel_offensive_targeting() -> void:
 		_offensive_source_cell = NO_CELL
 		_offensive_valid_targets.clear()
 		_offensive_hover_cell = NO_CELL
+		_hide_offensive_preview_card(true)
 		queue_redraw()
+
+
+func confirm_offensive_target(viewport_position: Vector2) -> bool:
+	if _visualization_mode != VisualizationMode.OFFENSIVE_TARGETING or _match == null:
+		return false
+	var cell: Vector2i = pick_cell(viewport_position)
+	if cell == NO_CELL or not _offensive_valid_targets.has(cell):
+		return false
+	var preview: Dictionary = _offensive_valid_targets[cell]
+	if not preview.get("is_valid", false):
+		return false
+	var rev: int = _match.get_board_revision()
+	var ok: bool = _match.try_activate_offensive_ability(
+		_match.get_active_player_id(),
+		_match.get_turn_id(),
+		_offensive_source_cell,
+		cell,
+		rev,
+		_match.get_match_generation()
+	)
+	cancel_offensive_targeting()
+	return ok
+
+
+func _on_tile_attacked(source_coords: Vector2i, target_coords: Vector2i, _pillar: int, damage: int, attack_data: Dictionary = {}) -> void:
+	var cost: int = attack_data.get("cost_military", 5)
+	show_resource_pop(source_coords, -cost, 0.60, _MATCH_THEME, ResourceType.Type.MILITARY)
+	show_resource_pop(target_coords, -damage, 0.60, _MATCH_THEME, ResourceType.Type.MILITARY, Vector2(0, -18))
+	_impact_flash_cells[target_coords] = 0.35
+	queue_redraw()
+
+
+func _on_tile_destroyed(coords: Vector2i, _previous_owner_id: int, _definition_id: StringName, _orientation: int = 0) -> void:
+	if _inspected_cell == coords:
+		clear_inspection()
+	queue_redraw()
+
+
+func _ensure_offensive_preview_card() -> void:
+	if _offensive_preview_card != null and is_instance_valid(_offensive_preview_card):
+		return
+	_offensive_preview_card = PanelContainer.new()
+	_offensive_preview_card.name = "OffensivePreviewCard"
+	_offensive_preview_card.theme = _MATCH_THEME
+	_offensive_preview_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_offensive_preview_card.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
+	_offensive_preview_card.custom_minimum_size = Vector2(360.0, 0)
+
+	var surface := StyleBoxFlat.new()
+	surface.bg_color = Color("#1e1a16", 0.95)
+	surface.border_color = Color("#e05252")
+	surface.set_border_width_all(1)
+	surface.border_width_top = 3
+	surface.set_corner_radius_all(6)
+	surface.set_content_margin_all(12)
+	surface.shadow_color = Color(0, 0, 0, 0.52)
+	surface.shadow_size = 12
+	surface.shadow_offset = Vector2(0, 4)
+	_offensive_preview_card.add_theme_stylebox_override(&"panel", surface)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override(&"separation", 4)
+	_offensive_preview_card.add_child(vbox)
+
+	_preview_title_label = Label.new()
+	_preview_title_label.add_theme_font_size_override(&"font_size", 17)
+	_preview_title_label.modulate = Color("#f5eedb")
+	vbox.add_child(_preview_title_label)
+
+	_preview_details_label = Label.new()
+	_preview_details_label.add_theme_font_size_override(&"font_size", 14)
+	_preview_details_label.modulate = Color("#dfcca9")
+	vbox.add_child(_preview_details_label)
+
+	_preview_cost_label = Label.new()
+	_preview_cost_label.add_theme_font_size_override(&"font_size", 14)
+	_preview_cost_label.modulate = Color("#e05252")
+	vbox.add_child(_preview_cost_label)
+
+	_preview_outcome_label = Label.new()
+	_preview_outcome_label.add_theme_font_size_override(&"font_size", 15)
+	vbox.add_child(_preview_outcome_label)
+
+	var host: Node = get_viewport().get_parent() if get_viewport() != null else null
+	if host != null and host is Control:
+		host.add_child(_offensive_preview_card)
+		(host as Control).resized.connect(_reposition_offensive_preview_card)
+	else:
+		add_child(_offensive_preview_card)
+
+	_offensive_preview_card.resized.connect(_reposition_offensive_preview_card)
+	_offensive_preview_card.hide()
+
+
+func _reposition_offensive_preview_card() -> void:
+	if _offensive_preview_card == null or not is_instance_valid(_offensive_preview_card):
+		return
+	var host: Control = _offensive_preview_card.get_parent() as Control
+	if host != null and host != self:
+		var target_x: float = roundf((host.size.x - _offensive_preview_card.size.x) * 0.5)
+		_offensive_preview_card.position = Vector2(target_x, 20.0)
+	else:
+		var max_x: float = maxf(0.0, get_board_pixel_size().x - _offensive_preview_card.size.x)
+		_offensive_preview_card.position = Vector2(roundf(max_x * 0.5), 20.0)
+
+
+func _show_offensive_preview_card(preview: Dictionary) -> void:
+	_ensure_offensive_preview_card()
+	var def_id: StringName = preview.get("target_definition_id", &"")
+	var target_def: TileDefinition = _match.get_tile_definition(def_id) if _match != null else null
+	var target_name: String = target_def.display_name if target_def != null else String(def_id)
+	var owner_id: int = preview.get("target_owner_id", 0)
+
+	_preview_title_label.text = tr(&"PREVIEW_TARGET_TITLE").format({"name": target_name, "player": owner_id})
+	_preview_details_label.text = tr(&"PREVIEW_INTEGRITY").format({
+		"current": preview.get("current_gauge", 0),
+		"max": preview.get("max_gauge", 0),
+		"post": preview.get("post_gauge", 0),
+		"damage": preview.get("actual_damage", 0)
+	})
+	_preview_cost_label.text = tr(&"PREVIEW_COST").format({"cost": preview.get("cost_military", 5)})
+
+	if preview.get("outcome", "") == "destruction":
+		_preview_outcome_label.text = tr(&"OUTCOME_DESTRUCTION")
+		_preview_outcome_label.modulate = Color("#ff6b6b")
+	else:
+		_preview_outcome_label.text = tr(&"OUTCOME_DAMAGE").format({"loss": preview.get("actual_damage", 0)})
+		_preview_outcome_label.modulate = Color("#ffa94d")
+
+	_reposition_offensive_preview_card()
+	_offensive_preview_card.show()
+
+
+func _hide_offensive_preview_card(_immediate: bool = false) -> void:
+	if _offensive_preview_card != null and is_instance_valid(_offensive_preview_card):
+		_offensive_preview_card.hide()
 
 
 func pick_cell(viewport_position: Vector2) -> Vector2i:
@@ -394,6 +543,10 @@ func update_preview(viewport_position: Vector2) -> void:
 	if _visualization_mode == VisualizationMode.OFFENSIVE_TARGETING:
 		if cell != _offensive_hover_cell:
 			_offensive_hover_cell = cell
+			if _offensive_hover_cell != NO_CELL and _offensive_valid_targets.has(_offensive_hover_cell):
+				_show_offensive_preview_card(_offensive_valid_targets[_offensive_hover_cell])
+			else:
+				_hide_offensive_preview_card()
 			queue_redraw()
 		return
 
@@ -825,6 +978,18 @@ func _get_activation_lifts() -> Dictionary[Vector2i, float]:
 	return lifts
 
 
+func _process(delta: float) -> void:
+	if not _impact_flash_cells.is_empty():
+		var to_remove: Array[Vector2i] = []
+		for cell: Vector2i in _impact_flash_cells:
+			_impact_flash_cells[cell] -= delta
+			if _impact_flash_cells[cell] <= 0.0:
+				to_remove.append(cell)
+		for cell: Vector2i in to_remove:
+			_impact_flash_cells.erase(cell)
+		queue_redraw()
+
+
 func _draw() -> void:
 	if _match == null:
 		return
@@ -918,7 +1083,12 @@ func _draw_board(states: Dictionary, colors: Array[Color], p: float) -> void:
 				if p < 0.05:
 					_draw_damage_indicators(cell, tile)
 
-				if p < 0.05:
+			# Localized confrontation impact flash feedback (D202, Section 7)
+			if _impact_flash_cells.has(cell):
+				draw_rect(rect, Color(1.0, 0.35, 0.1, 0.50))
+				draw_rect(rect.grow(-3), Color(1.0, 0.85, 0.3, 0.85), false, 4.0)
+
+			if p < 0.05 and tile != null:
 					var def: TileDefinition = _match.get_tile_definition(tile.definition_id)
 					if def != null:
 						if def.is_periodic and def.periodic_cycle_turns > 0:

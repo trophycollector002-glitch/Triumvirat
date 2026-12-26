@@ -192,6 +192,22 @@ func test_all_seven_victory_modal_presentations_and_pillar_compositions() -> voi
 	modal.queue_free()
 
 
+func test_territorial_victory_modal_presentation() -> void:
+	var modal: VictoryModal = _VICTORY_MODAL_SCENE.instantiate() as VictoryModal
+	_tree.root.add_child(modal)
+	await _tree.process_frame
+
+	var p1 := PlayerState.new(1, Color("#e65c5c"), 10, 20, 30)
+	modal.show_winner(p1, 14, [], {}, true)
+
+	assert_eq(modal._victory_path_title.text, tr(&"VICTORY_TITLE_TERRITORIAL"))
+	assert_eq(modal._victory_path_title.modulate, Color("#E05252"))
+	assert_eq(modal._pillars_container.get_child_count(), 1)
+	assert_eq(modal._accent.color, p1.color)
+
+	modal.queue_free()
+
+
 func test_controller_level_all_seven_victory_combinations_and_lifecycle() -> void:
 	var cases: Array[Dictionary] = [
 		{"gold": 100, "mil": 10, "faith": 10, "paths": [ResourceType.Type.GOLD]},

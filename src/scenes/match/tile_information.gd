@@ -213,26 +213,15 @@ func _update_inspection_text() -> void:
 		})
 		_integrity.show()
 
-		if _definition.has_offensive_ability:
+		if _definition.has_offensive_ability and _definition.offensive_pillar == ResourceType.Type.MILITARY:
 			_confrontation_action.show()
-			_ability_name.text = tr(&"ABILITY_NAME_MILITARY") if _definition.offensive_pillar == ResourceType.Type.MILITARY else tr(&"ABILITY_NAME_RELIGIOUS")
+			_ability_name.text = tr(&"ABILITY_NAME_MILITARY")
 			_ability_details.text = tr(&"ABILITY_DETAILS").format({
 				"power": _definition.offensive_power,
 				"range": _definition.offensive_range
 			})
-			_ability_costs.set_resources(
-				_definition.offensive_cost_military if _definition.offensive_pillar == ResourceType.Type.GOLD else 0, # Hack for passing cost mapping, let's use the explicit amounts
-				_definition.offensive_cost_military,
-				_definition.offensive_cost_faith,
-				-1, -1, -1, false
-			)
-			# Hide gold since cost is either mil or faith
-			if _definition.offensive_cost_military > 0:
-				_ability_costs.set_resources(0, _definition.offensive_cost_military, 0, -1, _player_military, -1, false)
-			else:
-				_ability_costs.set_resources(0, 0, _definition.offensive_cost_faith, -1, -1, _player_faith, false)
-
-			_attack_btn.text = tr(&"BTN_ATTACK") if _definition.offensive_pillar == ResourceType.Type.MILITARY else tr(&"BTN_INFLUENCE")
+			_ability_costs.set_resources(0, _definition.offensive_cost_military, 0, -1, _player_military, -1, false)
+			_attack_btn.text = tr(&"BTN_ATTACK")
 
 			if _is_owned and _can_act:
 				if _inspected_tile.is_active_ability_locked:
@@ -247,12 +236,7 @@ func _update_inspection_text() -> void:
 					_ability_status.hide()
 					_attack_btn.show()
 
-					var affordable = true
-					if _definition.offensive_pillar == ResourceType.Type.MILITARY and _player_military < _definition.offensive_cost_military:
-						affordable = false
-					if _definition.offensive_pillar == ResourceType.Type.FAITH and _player_faith < _definition.offensive_cost_faith:
-						affordable = false
-
+					var affordable: bool = _player_military >= _definition.offensive_cost_military
 					_attack_btn.disabled = not affordable
 			else:
 				_attack_btn.hide()
