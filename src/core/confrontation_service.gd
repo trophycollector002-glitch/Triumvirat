@@ -27,15 +27,15 @@ static func calculate_effective_max_gauges(
 		if neighbor == null or neighbor.owner_id != tile.owner_id:
 			continue
 		var n_def: TileDefinition = catalog.get_definition(neighbor.definition_id)
-		if n_def == null or not n_def.has_defensive_ability:
+		if n_def == null or not n_def.get("has_defensive_ability"):
 			continue
-		mil_prot += n_def.defensive_military_protection
-		rel_prot += n_def.defensive_religious_protection
+		mil_prot += n_def.get("defensive_military_protection")
+		rel_prot += n_def.get("defensive_religious_protection")
 
 	# Check self-protection if enabled
-	if def != null and def.has_defensive_ability and def.defensive_self_protect:
-		mil_prot += def.defensive_military_protection
-		rel_prot += def.defensive_religious_protection
+	if def != null and def.get("has_defensive_ability") and def.get("defensive_self_protect"):
+		mil_prot += def.get("defensive_military_protection")
+		rel_prot += def.get("defensive_religious_protection")
 
 	return {
 		"max_physical": intrinsic_mil + mil_prot,
