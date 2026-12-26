@@ -169,6 +169,47 @@ This document is the canonical register of approved decisions for **Triumvirat**
 | `D159` | Turn-Start Visualization Mode | Automatic return to campaign view at start of every player turn; view switching is presentation-only with zero gameplay mutation | Approved |
 | `D160` | Reference Province Map | 12x12 board partitioned into exactly 12 provinces (4 small ~20 cells, 5 medium ~55 cells, 3 large ~69 cells); fair starting access from (0,5) and (11,5) | Approved |
 | `D161` | Significant Provincial Rewards | Strategic incentive ranges: Small (2–3 units), Medium (4–7 units), Large (8–12 units); balanced with ordinary building production | Approved |
+| `D162` | Military and Religious Confrontation | Military confrontation destroys opponent tiles; religious confrontation converts them without destruction; gold develops, military destroys, faith converts | Approved (Formalizes D038) |
+| `D163` | Tile-Based Offensive Abilities | Offensive actions originate from active abilities on placed tiles (power, range, cost, targeting, cooldown); no global attack action | Approved |
+| `D164` | Independent Intrinsic Resistances | Each tile definition has independent intrinsic military and religious resistance values | Approved (Nonpersistent model superseded by D184) |
+| `D165` | Deterministic Confrontation | Offensive resolution is strictly deterministic without random hit chance, critical hits, or dice rolls | Approved (Binary model superseded by D184) |
+| `D166` | Fixed Activation Cost | Configurable fixed activation cost per ability independent of target; military attacks cost military, religious attacks cost faith | Approved |
+| `D167` | Configurable Cooldown | Cooldown tracked per tile instance and per offensive ability, measured in owner turns | Approved |
+| `D168` | Initial Offensive Availability | Newly constructed offensive buildings cannot attack on construction turn; first activation available on next owner turn | Approved |
+| `D169` | Configurable Range Geometry | Target design supports various geometries; I08 implements Manhattan diamond geometry exclusively | Approved |
+| `D170` | Configurable Targeting Mode | Target design supports multi/area targeting; I08 implements single-target abilities exclusively | Approved |
+| `D171` | Line of Sight | Target design allows line-of-sight rules; I08 offensive abilities do not require line of sight | Approved |
+| `D172` | Independent Territories and Enclaves | Disconnected enclaves remain fully functional without capital or supply lines; frontier targeting restricted by D196 | Approved |
+| `D173` | Starting House Vulnerability | Starting houses follow standard resistance and attack rules with no special immunity; loss does not eliminate if other tiles remain | Approved |
+| `D174` | Territorial Elimination and Victory | Player losing last owned tile is immediately eliminated; last remaining player wins territorial victory (4th victory path, evaluated immediately) | Approved |
+| `D175` | Conversion State Preservation | Converted tiles retain definition, coords, orientation, resistance, production/recovery progress; ownership transfers immediately; active abilities delayed to next turn | Approved |
+| `D176` | Destruction and Cell Availability | Destroyed buildings are permanently removed; cell becomes neutral and empty immediately, reusable for construction in same turn | Approved |
+| `D177` | Passive Defensive Abilities | Defensive buildings grant passive, automatic military and/or religious resistance to allied tiles in range without activation cost | Approved |
+| `D178` | Additive Defensive Bonuses | All applicable defensive bonuses stack additively; military and religious bonuses calculated independently; recalculated immediately on mutation | Approved |
+| `D179` | Configurable Self-Protection | Defensive abilities can be configured to protect their source tile; default is no self-protection; other allied defenses protect normally | Approved |
+| `D180` | I08 Catalog Scope | Catalog expands from 11 to 13 tiles: Barracks and Church gain offensive abilities; adds Watchtower (military defense) and Monastery (religious defense) | Approved |
+| `D181` | Initial Offensive Building Parameters | Barracks (pwr 2, rng 2, cost 5 mil, cd 2 turns); Church (pwr 2, rng 2, cost 8 faith, cd 3 turns); both Manhattan diamond single-target | Approved |
+| `D182` | Initial Defensive Building Parameters | Watchtower (acq 3g, const 5g, +2 mil prot, rng 1); Monastery (acq 3g, const 5g, +2 rel prot, rng 1); both 4 Grass, fixed orientation, no self-prot | Approved |
+| `D183` | Intrinsic Resistance Catalog | Authoritative military/religious resistances for all 13 tiles (Roads 1/1, House 1/1, Trading Post 1/2, Bank 2/2, Barracks 3/1, Church 1/3, etc.) | Approved |
+| `D184` | Persistent Cumulative Confrontation Damage | Replaces binary resistance with persistent Physical Integrity and Religious Loyalty gauges; damage persists; 0 integrity = destruction, 0 loyalty = conversion | Approved (Supersedes D164/D165 nonpersistent models) |
+| `D185` | Natural and Paid Recovery | Both gauges support configurable natural periodic recovery and on-demand paid recovery independently | Approved |
+| `D186` | Recovery Resources | Physical repairs consume Gold; religious loyalty restoration consumes Faith | Approved |
+| `D187` | Configurable Per-Point Recovery Costs | Initial recovery costs: 3 Gold per integrity point, 5 Faith per loyalty point; player chooses points to restore; immediate effect | Approved |
+| `D188` | Paid Recovery Frequency | Paid recovery has no quota, no cooldown, does not consume construction allowance; can be used repeatedly as long as resources and damage permit | Approved |
+| `D189` | Natural Recovery Parameters | Periodic recovery: Roads disabled; standard buildings +1 every 4 turns; Barracks/Watchtower +1 phys / 3 turns, +1 loy / 4 turns; Church/Monastery +1 phys / 4 turns, +1 loy / 3 turns | Approved |
+| `D190` | Gauge Behavior When Protection Changes | Current gauge points preserved and clamped to new effective maximum; increasing max gives no free heal; reducing max never indirectly destroys/converts | Approved |
+| `D191` | Gauge Behavior After Conversion | Current physical integrity preserved (clamped to new max); religious loyalty fully restored to new effective maximum; defenses recalculated | Approved |
+| `D192` | Independent Natural Recovery Cycles | Recovery cycles tracked per instance and per gauge, starting at construction, progressing every owner turn; not reset by attacks or paid recovery | Approved |
+| `D193` | Natural Recovery Timing | Natural recovery and offensive cooldowns processed at start of owner turn before drafting and actions; end-turn production ordering unchanged | Approved |
+| `D194` | Owner-Turn Counting | Construction/activation turn T0 excluded; interval N due at T0 + N; converted offensive abilities available on new owner's next turn | Approved |
+| `D195` | Independent Offensive Activation Allowances | No global offensive quota; each available offensive ability activates independently; does not consume construction allowance | Approved |
+| `D196` | Territorial Frontier Targeting | Targets must be opponent-owned, in range/geometry, and orthogonally adjacent to >= 1 tile owned by attacking player | Approved |
+| `D197` | Immediate Frontier Updates | Frontiers and target eligibility recalculated immediately after every board mutation (construction, destruction, conversion) | Approved |
+| `D198` | Offensive Interaction Workflow | Initiated from placed-tile inspection panel -> contextual button -> board highlights -> hover preview -> click confirm -> Esc cancel; no global attack mode | Approved |
+| `D199` | Detailed Deterministic Offensive Preview | Read-only preview of target's resistances, protection, current/expected gauges, points lost, cost, and outcome (damage, destruction, weakening, conversion) | Approved |
+| `D200` | Hybrid Building-State Presentation | Intact illustrations preserved; discrete damage/weakening overlays; conditional red/violet gauges only when below max; compact protection indicators | Approved |
+| `D201` | Full Functionality Until Destruction or Conversion | Damaged buildings retain 100% production, range, power, defense, merchant offers, and province control until destroyed or converted | Approved |
+| `D202` | Expressive Reusable Confrontation Feedback | Generic animations for military impact/collapse and religious weakening/conversion (400-600ms nonterminal, 800-1200ms terminal); no forced camera shake; safe lifecycle cleanup | Approved |
 
 ---
 
@@ -402,7 +443,7 @@ Historical rule for I02–I03, superseded by [D102](#d102-selective-pre-placemen
 ### D038: Provinces
 - **Topic**: Board Partitioning & Territorial Control
 - **Decision**: The game board is partitioned into distinct provinces. A province is controlled when all its constituent cells are occupied and one player owns strictly more tiles within it than any other player. Special tiles may eventually replace opponent tiles, allowing territorial contestation and disruption of opponent production. Tie resolution, replacement restrictions, and defense mechanics remain to be specified.
-- **Status**: Reconciled & Superseded in part (Full-occupancy control superseded by absolute-majority control in D150; production activation upon full occupancy formalized in D151; irregular topology and map partition defined in D144–D146)
+- **Status**: Reconciled & Superseded in part (Full-occupancy control superseded by absolute-majority control in D150; production activation upon full occupancy formalized in D151; irregular topology and map partition defined in D144–D146; territorial contestation and tile replacement formalized by military destruction in D162/D176 and religious conversion in D162/D175 under frontier targeting rules D196 and persistent gauges D184)
 - **Rationale**: Introduces intermediate territorial objectives and regional competition beyond raw individual tile counts.
 
 ### D039: Conditional Anti-Blocking Guarantee
@@ -1164,7 +1205,7 @@ In I04, the indicator checks all authorized orientations independently of constr
 - **Topic**: Presentation & Juice
 - **Decision**: When a province transitions to productive state (100% cells occupied under majority control), trigger an expressive graphical animation highlighting all constituent tiles (including opponent tiles), featuring a luminous wave originating from the triggering tile, boundary emphasis, and reward reveal (~1.5s duration). The effect is non-blocking, does not force camera movement, and credits no resources immediately.
 - **Product Owner refinement (I07-P05-F01)**: Replace the luminous wave treatment with a warm impulse, a cascading lift of all actual province tile illustrations (including opposing tiles), and a coordinated settle with exact external boundary emphasis. Reveal the existing localized per-turn rewards before cleanup at approximately 1.6 seconds.
-- **Status**: Approved design refinement. Visual approval of the implementation is pending.
+- **Status**: Approved (Formally approved by Product Owner in I07-P05-F01 with 5/5 visual checks passed)
 - **Rationale**: Celebrates a major milestone of regional activation with high game-feel juice while preserving gameplay decoupling and player agency.
 
 ### D158: Recurring Provincial Production Feedback
@@ -1190,3 +1231,249 @@ In I04, the indicator checks all authorized orientations independently of constr
 - **Decision**: Provincial rewards provide meaningful strategic incentives without rendering ordinary building production irrelevant. Recommended initial total production ranges per eligible turn: Small (2–3 units), Medium (4–7 units), Large (8–12 units). Each province declares its distribution across Gold, Military Power, and Faith.
 - **Status**: Approved
 - **Rationale**: Positions regional activation as an impactful strategic objective that accelerates victory progression while maintaining the foundational role of building placement.
+
+### D162: Military and Religious Confrontation
+- **Topic**: Confrontation Archetypes & Strategic Pillars
+- **Decision**: Military confrontation destroys opponent tiles. Religious confrontation transfers opponent tiles to the attacking player without destroying their buildings. Gold supports development, military resources support destruction, and faith supports conversion.
+- **Status**: Approved (Formalizes D038)
+- **Rationale**: Differentiates the strategic roles of the three pillars: Gold fuels economic growth and construction, Military Power projects lethal destruction, and Faith projects territorial conversion and assimilation.
+
+### D163: Tile-Based Offensive Abilities
+- **Topic**: Confrontation Architecture & Action Origin
+- **Decision**: Offensive actions originate strictly from active abilities attached to individual placed tiles. Power, range, activation cost, targeting rules, and cooldown belong to the ability definition. There is no global player-level attack action.
+- **Status**: Approved
+- **Rationale**: Anchors offensive capability geographically on the board, requiring tactical placement and protection of military and religious infrastructure rather than abstract player-level spellcasting.
+
+### D164: Independent Intrinsic Resistances
+- **Topic**: Target Durability & Resilience
+- **Decision**: Each tile definition has independent intrinsic military and religious resistance values. The original nonpersistent resistance model is superseded by D184.
+- **Status**: Approved (Nonpersistent model superseded by D184)
+- **Rationale**: Allows building types to have asymmetric vulnerability to military versus religious pressure (e.g. Barracks are tough against destruction but susceptible to faith, while Churches resist conversion but crumble to military force).
+
+### D165: Deterministic Confrontation
+- **Topic**: Resolution Model & Combat Certainty
+- **Decision**: Offensive resolution is entirely deterministic. No random hit probability, critical hit, or random resistance calculation is introduced. The original binary comparison model is superseded by D184.
+- **Status**: Approved (Binary model superseded by D184)
+- **Rationale**: Preserves Triumvirat's deterministic strategy ethos, ensuring players can calculate attacks, defenses, and counter-moves with complete certainty.
+
+### D166: Fixed Activation Cost
+- **Topic**: Ability Economy
+- **Decision**: Each offensive ability has a configurable fixed activation cost, independent of the selected target. Military attacks consume military resources. Religious attacks consume faith. Cost, power, and range are independent parameters.
+- **Status**: Approved
+- **Rationale**: Decouples resource expenditure from target attributes, ensuring clean, predictable cost accounting per activation.
+
+### D167: Configurable Cooldown
+- **Topic**: Action Pacing & Cooldown Tracking
+- **Decision**: Cooldown is tracked independently for each placed tile instance and each offensive ability. Cooldown duration is configurable and measured in owner turns.
+- **Status**: Approved
+- **Rationale**: Prevents offensive spamming from a single building and encourages players to develop multiple offensive sites.
+
+### D168: Initial Offensive Availability
+- **Topic**: Construction Delay & Summoning Sickness
+- **Decision**: Newly constructed offensive buildings cannot activate their offensive abilities during their construction turn. Their first activation becomes available on their next owner turn, independently of their nominal recurring cooldown.
+- **Status**: Approved
+- **Rationale**: Prevents surprise blitz attacks on the turn a building is placed, giving the opponent a turn to react or reinforce defenses.
+
+### D169: Configurable Range Geometry
+- **Topic**: Targeting Range & Geometry
+- **Decision**: The target design supports configurable ability range geometries (Manhattan diamonds, Chebyshev squares, crosses, lines, cones, rings). I08 implements only Manhattan diamond geometry. Unused geometries or generalized geometry frameworks are deferred.
+- **Status**: Approved
+- **Rationale**: Keeps grid distance calculation simple and intuitive (Manhattan distance $|x_1 - x_2| + |y_1 - y_2| \le \text{range}$) while reserving future architectural extensibility.
+
+### D170: Configurable Targeting Mode
+- **Topic**: Target Cardinality
+- **Decision**: The target design allows single-target, multiple-target, and area-target abilities. I08 implements single-target abilities only.
+- **Status**: Approved
+- **Rationale**: Focuses initial confrontation on precise tactical strikes without the UI and balance complexity of multi-target or area-of-effect abilities.
+
+### D171: Line of Sight
+- **Topic**: Obstacle Rules
+- **Decision**: The target design allows abilities with configurable line-of-sight requirements. I08 abilities do not require line of sight. Obstacle detection and line-of-sight algorithms are not implemented in I08.
+- **Status**: Approved
+- **Rationale**: Avoids premature raycasting or pathfinding complexity across irregular board structures.
+
+### D172: Independent Territories and Enclaves
+- **Topic**: Territorial Topology & Supply Rules
+- **Decision**: Disconnected territories remain fully functional. No connection to a capital, starting house, supply network, or original territory is required. Players can expand from any owned tile, subject to normal placement rules. Territorial fragmentation does not cause cascading destruction, ownership loss, or production penalties. Province states must be recalculated after relevant territorial mutations. D196 subsequently restricts offensive targeting to territorial frontiers.
+- **Status**: Approved
+- **Rationale**: Prevents catastrophic cascading eliminations from a single severed road or building, keeping fragmented matches playable and deep.
+
+### D173: Starting House Vulnerability
+- **Topic**: Starting Tile Rules
+- **Decision**: Starting houses follow ordinary resistance and confrontation rules with no special immunity. Losing the starting house does not eliminate a player while other owned tiles remain.
+- **Status**: Approved
+- **Rationale**: Symmetrical rules without special exemptions for home tiles; elimination is tied solely to total territorial extinction (D174).
+
+### D174: Territorial Elimination and Victory
+- **Topic**: Win/Loss Conditions
+- **Decision**: A player is immediately and permanently eliminated when losing their last owned tile. The last remaining player wins through territorial victory. Territorial victory is a fourth victory path, not a fourth resource. Elimination and territorial victory are evaluated immediately after offensive resolution. Existing resource-based victory evaluation remains unchanged.
+- **Status**: Approved
+- **Rationale**: Establishes complete territorial annihilation as a decisive sudden-death outcome alongside the three cumulative resource victory paths.
+
+### D175: Conversion State Preservation
+- **Topic**: Religious Conversion Semantics
+- **Decision**: A converted tile retains its tile definition, coordinates, orientation, intrinsic resistance values, existing production cycle progress, and existing natural recovery cycle progress. Ownership changes immediately. Conversion requires no acquisition or construction payment. The converted tile may produce resources for its new owner during that owner's current end-turn resolution, provided normal production conditions are satisfied. Offensive and merchant active abilities become unavailable until the new owner's next turn. Province control and production eligibility are recalculated immediately. Gauge-specific conversion rules are defined by D191.
+- **Status**: Approved
+- **Rationale**: Balances the high faith investment of conversion by delivering an intact, functional asset to the converter while imposing a 1-turn cooldown on weaponized abilities.
+
+### D176: Destruction and Cell Availability
+- **Topic**: Military Destruction Semantics
+- **Decision**: A destroyed building is permanently removed. Its cell becomes neutral and empty immediately. The cell may be used for subsequent construction during the same turn if all normal placement conditions and quotas are satisfied. No persistent ruins or blocked-cell mechanics are introduced. Affected production conditions, defensive protections, territorial frontiers, province states, and elimination status must be recalculated immediately. Temporary visual debris has no gameplay effect.
+- **Status**: Approved
+- **Rationale**: Keeps board rules clean and dynamic, opening contested gaps for counter-construction and territorial reclaiming.
+
+### D177: Passive Defensive Abilities
+- **Topic**: Defensive Fortifications
+- **Decision**: Defensive buildings can grant military resistance, religious resistance, or both to allied tiles within a configurable range. Defensive bonuses are passive and automatic, requiring no activation cost.
+- **Status**: Approved
+- **Rationale**: Provides a peaceful, preventative countermeasure against hostile attacks and conversions without requiring turn-by-turn management.
+
+### D178: Additive Defensive Bonuses
+- **Topic**: Protection Stacking
+- **Decision**: All applicable defensive bonuses are additive. Military and religious bonuses are calculated independently. There is no gameplay stacking cap in I08. Protection must be recalculated immediately when relevant buildings are constructed, destroyed, or converted.
+- **Status**: Approved
+- **Rationale**: Rewards players for overlapping protective bastions while maintaining deterministic, transparent arithmetic.
+
+### D179: Configurable Self-Protection
+- **Topic**: Defensive Aura Target Rules
+- **Decision**: A defensive ability can be configured to protect its own source tile. Default behavior is no self-protection. Other allied defensive buildings may protect the source tile normally.
+- **Status**: Approved
+- **Rationale**: Prevents defensive buildings from being self-reinforcing fortresses unless explicitly designed as such, encouraging mutual coverage networks.
+
+### D180: I08 Catalog Scope
+- **Topic**: Tile Catalog Extension
+- **Decision**: Expand the existing catalog from 11 to 13 tile definitions. Existing Barracks and Churches retain their production abilities and gain offensive abilities. Introduce only two new buildings: `watchtower` (Tour de garde, military defense) and `monastery` (Monastère, religious defense). Both are purely defensive buildings in I08. No additional tile definitions are required.
+- **Status**: Approved
+- **Rationale**: Minimal surgical catalog expansion ensuring clear thematic alignment: Barracks/Watchtower for Military, Church/Monastery for Faith.
+
+### D181: Initial Offensive Building Parameters
+- **Topic**: Offensive Balancing
+- **Decision**: Barracks: Acquisition 2g, Construction 3g, Production +2 Military, Ability: Military attack, Power 2, Range 2 (Manhattan), Target: Single, Cost 5 Military, Cooldown 2 owner turns, No line of sight. Church: Acquisition 2g, Construction 3g, Production +2 Faith, Ability: Religious influence, Power 2, Range 2 (Manhattan), Target: Single, Cost 8 Faith, Cooldown 3 owner turns, No line of sight. Initial balancing parameters, not competitive guarantees.
+- **Status**: Approved
+- **Rationale**: Establishes initial operational parameters for the two offensive buildings reflecting the higher value of conversion over destruction.
+
+### D182: Initial Defensive Building Parameters
+- **Topic**: Defensive Balancing
+- **Decision**: Watchtower: Acquisition 3g, Construction 5g, Production None, Military protection +2, Religious protection 0, Range 1 (Manhattan), Self-protection No, 4 Grass edges, Fixed orientation. Monastery: Acquisition 3g, Construction 5g, Production None, Military protection 0, Religious protection +2, Range 1 (Manhattan), Self-protection No, 4 Grass edges, Fixed orientation. Range 1 protects the four orthogonally adjacent allied cells.
+- **Status**: Approved
+- **Rationale**: Protects immediate neighboring tiles against standard attacks of Power 2, requiring coordinated or repeated offensive strikes to break through.
+
+### D183: Intrinsic Resistance Catalog
+- **Topic**: Tile Resilience Data
+- **Decision**: Authoritative intrinsic resistance values for all 13 tiles: house (1/1), straight_road (1/1), road_curve (1/1), road_end (1/1), trading_post (1/2), bank (2/2), general_market (1/2), materials_merchant (2/1), merchants_guild (2/2), barracks (3/1), church (1/3), watchtower (3/1), monastery (1/3). Format: (Military resistance / Religious resistance). Roads are valid confrontation targets. All resistance values are initial balancing parameters.
+- **Status**: Approved
+- **Rationale**: Provides differentiated resilience where economic/infrastructure tiles are fragile, military structures resist destruction, and religious structures resist conversion.
+
+### D184: Persistent Cumulative Confrontation Damage
+- **Topic**: Health & Loyalty Model
+- **Decision**: Replace the original binary resistance model with two independent persistent gauges per tile instance: Physical Integrity and Religious Loyalty. Maximum physical integrity equals intrinsic military resistance plus applicable military protection bonuses. Maximum religious loyalty equals intrinsic religious resistance plus applicable religious protection bonuses. A military attack subtracts its power from current physical integrity. A religious attack subtracts its power from current religious loyalty. Values are clamped at zero. Physical integrity reaching zero causes destruction. Religious loyalty reaching zero causes conversion. Damage persists between turns. The two gauges do not directly affect each other.
+- **Status**: Approved (Supersedes D164 & D165 nonpersistent models)
+- **Rationale**: Replaces all-or-nothing binary attacks with cumulative attrition, siege mechanics, and multi-turn tactical wear.
+
+### D185: Natural and Paid Recovery
+- **Topic**: Restoration Mechanics
+- **Decision**: Both gauges support configurable natural recovery and paid recovery. Recovery rules are independent for physical integrity and religious loyalty.
+- **Status**: Approved
+- **Rationale**: Allows players to stabilize damaged structures either passively through time or actively by spending resources.
+
+### D186: Recovery Resources
+- **Topic**: Repair Currencies
+- **Decision**: Physical repairs consume Gold. Religious loyalty restoration consumes Faith.
+- **Status**: Approved
+- **Rationale**: Thematically aligns physical construction/masonry with Gold treasury, and spiritual loyalty/orthodoxy with accumulated Faith.
+
+### D187: Configurable Per-Point Recovery Costs
+- **Topic**: Recovery Economy
+- **Decision**: Recovery cost per point is configurable per tile definition. Initial values for all 13 tile definitions: Physical integrity costs 3 Gold per restored point; Religious loyalty costs 5 Faith per restored point. The player selects the number of points to restore, from one to the current missing amount. Recovery is immediate.
+- **Status**: Approved
+- **Rationale**: Sets meaningful recovery costs preventing cheap instantaneous healing while allowing granular per-point restoration.
+
+### D188: Paid Recovery Frequency
+- **Topic**: Repair Quotas & Limitations
+- **Decision**: Paid recovery has no global quota, per-tile quota, or cooldown. Players may repair multiple buildings or restore the same gauge repeatedly, subject to available resources and missing points. Paid recovery does not consume construction allowance.
+- **Status**: Approved
+- **Rationale**: Treats repairs as an uninhibited economic transaction constrained solely by available treasury and faith.
+
+### D189: Natural Recovery Parameters
+- **Topic**: Passive Healing Rates
+- **Decision**: Natural recovery amount and periodicity are independently configurable for each gauge. A recovery amount of zero disables natural recovery for that gauge. Initial configuration: Roads (Disabled for both); House, Trading Post, Bank, General Market, Materials Merchant, Merchants Guild (+1 every 4 owner turns for both); Barracks and Watchtower (Physical +1 every 3 owner turns, Loyalty +1 every 4 owner turns); Church and Monastery (Physical +1 every 4 owner turns, Loyalty +1 every 3 owner turns).
+- **Status**: Approved
+- **Rationale**: Simulates passive institutional maintenance where military sites repair faster physically and religious sites recover spiritual loyalty faster.
+
+### D190: Gauge Behavior When Protection Changes
+- **Topic**: Protection Dynamics
+- **Decision**: When a protection bonus changes, preserve current gauge points and clamp them to the new effective maximum. Increasing maximum resistance does not automatically restore current points. Reducing maximum resistance must not indirectly destroy or convert a building. Apply independently to both gauges. Example: Current integrity 2/3; new protection increases maximum to 5; resulting integrity is 2/5 (not 4/5 or 5/5).
+- **Status**: Approved
+- **Rationale**: Prevents defensive buildings from granting free instant healing upon placement, and prevents defensive aura loss from triggering instant deaths.
+
+### D191: Gauge Behavior After Conversion
+- **Topic**: Post-Conversion Reset
+- **Decision**: Conversion preserves current physical integrity, clamped to the new owner's effective maximum. Religious loyalty is fully restored to its new effective maximum. Recalculate defensive protections according to the new ownership state. Apply D175 for all other preserved or reset state.
+- **Status**: Approved
+- **Rationale**: Reflects that conversion changes hearts and minds (loyalty fully renewed for the converting player) but does not magically repair cracked masonry or physical damage.
+
+### D192: Independent Natural Recovery Cycles
+- **Topic**: Cycle Tracking & Persistence
+- **Decision**: Natural recovery cycles are persistent per tile instance and per gauge. Cycles start at construction and progress during owner turns, even when the corresponding gauge is full. Attacks and paid recovery do not reset natural recovery cycles. Conversion preserves recovery cycle progress. Recovery exceeding the effective maximum is discarded.
+- **Status**: Approved
+- **Rationale**: Ensures deterministic, clockwork recovery cycles unaffected by transient combat interactions.
+
+### D193: Natural Recovery Timing
+- **Topic**: Turn-Start Processing
+- **Decision**: Natural recovery is processed at the beginning of the owner's turn, before standard drafting and player actions, alongside offensive cooldown updates. Existing end-turn production ordering remains unchanged.
+- **Status**: Approved
+- **Rationale**: Delivers recovered points and refreshed abilities to the player right as their action phase begins.
+
+### D194: Owner-Turn Counting
+- **Topic**: Turn Semantics & Interval Counting
+- **Decision**: Construction or activation turn T0 is excluded from subsequent cooldown and natural recovery interval counting. A recurring interval of N owner turns becomes due at T0 + N. Example for a barracks constructed on its owner's turn 1: First offensive activation on turn 2; if activated on turn 2, next activation on turn 4; first natural physical recovery on turn 4, subsequent on turns 7, 10; first natural loyalty recovery on turn 5. Converted offensive abilities become available on the new owner's next turn. Existing bank production cycle semantics remain unchanged.
+- **Status**: Approved
+- **Rationale**: Provides uniform mathematical clarity on timing intervals across all cyclic gameplay systems.
+
+### D195: Independent Offensive Activation Allowances
+- **Topic**: Action Phase Allowances
+- **Decision**: There is no global offensive action quota. Each available offensive ability may be activated independently. Offensive actions do not consume construction allowance. Players may combine construction, merchant purchases, repairs, and offensive actions during the same action phase.
+- **Status**: Approved
+- **Rationale**: Permits multi-front offensives when a player has developed and funded multiple offensive assets.
+
+### D196: Territorial Frontier Targeting
+- **Topic**: Targeting Constraints & Frontlines
+- **Decision**: An offensive target must satisfy all of the following: (1) Occupied by an opponent; (2) Within the offensive ability's configured range; (3) Within the offensive ability's configured geometry; (4) Orthogonally adjacent to at least one tile owned by the attacking player. The adjacent allied tile does not need to be the offensive source. Empty cells and allied tiles are invalid targets. Line of sight is not required. Disconnected allied territories may establish independent offensive frontiers.
+- **Status**: Approved (Restricts D172)
+- **Rationale**: Enforces tactical frontlines and territorial contact: you cannot bombard deep enemy territory unless your borders actually reach it, creating realistic siege lines.
+
+### D197: Immediate Frontier Updates
+- **Topic**: Dynamic Frontline Recalculation
+- **Decision**: Offensive frontiers and target eligibility are recalculated immediately after every relevant board mutation. Construction, destruction, and conversion can change accessible targets during the same turn. Already available offensive abilities may exploit newly accessible targets immediately. Newly constructed or converted offensive buildings remain subject to their initial activation delay.
+- **Status**: Approved
+- **Rationale**: Allows tactical chain plays (e.g. building a road toward an enemy bastion immediately unlocks an adjacent target for a nearby existing barracks).
+
+### D198: Offensive Interaction Workflow
+- **Topic**: User Interface & Control Flow
+- **Decision**: Activate offensive abilities from the existing placed-tile inspection panel. Workflow: (1) Select allied offensive building; (2) Inspect ability parameters and availability; (3) Activate ability via contextual button; (4) Display range and valid targets on campaign board; (5) Preview consequences when hovering a valid target; (6) Confirm by left-clicking a valid target; (7) Cancel targeting with right-click or Escape. No global offensive mode button or separate context menus in I08. Reuse existing construction and merchant interaction patterns.
+- **Status**: Approved
+- **Rationale**: Seamlessly extends the established tile inspection and action workflow (D041, D083) without cluttering the main screen.
+
+### D199: Detailed Deterministic Offensive Preview
+- **Topic**: Pre-Attack Inspection
+- **Decision**: Hovering a valid target previews: target's intrinsic resistance, applicable defensive protection, current and maximum relevant gauge, expected gauge after attack, expected points lost, activation cost, and deterministic outcome (damage, destruction, loyalty weakening, conversion). Preview is read-only, uses authoritative calculation rules, and must not mutate match state. Indirect strategic simulation (future production, province changes) is not implemented.
+- **Status**: Approved
+- **Rationale**: Eliminates guesswork and math errors, enabling informed, calculable strategic decisions.
+
+### D200: Hybrid Building-State Presentation
+- **Topic**: Board Visualization & Health Gauges
+- **Decision**: Preserve pixel-art board readability: original illustration for intact buildings, discrete physical damage overlays, conditional red integrity gauges (displayed only when below effective maximum), discrete violet religious weakening effects, conditional violet loyalty gauges (displayed only when below effective maximum), compact protection indicators, and detailed numerical info in the inspection panel. Reusable graphical overlays are preferred over bespoke damaged illustrations for every definition. Readability of borders, provinces, merchants, and banks must be preserved.
+- **Status**: Approved
+- **Rationale**: Keeps healthy boards pristine while clearly highlighting damaged or weakened tiles without visual chaos.
+
+### D201: Full Functionality Until Destruction or Conversion
+- **Topic**: Degradation Rules
+- **Decision**: Partial physical damage or loyalty weakening does not reduce resource production, offensive power or range, defensive bonuses, merchant functionality, territorial expansion capabilities, or province control and production eligibility. Buildings remain fully functional until destroyed or converted. Sabotage, production degradation, and temporary disabling are outside I08 scope.
+- **Status**: Approved
+- **Rationale**: Avoids fiddly fractional degradation math; structures function completely until they fall or convert.
+
+### D202: Expressive Reusable Confrontation Feedback
+- **Topic**: Audiovisual Juice & Game Feel
+- **Decision**: I08 uses expressive generic animations and effects reusable across tile definitions: Military damage (localized impact, slight movement, sparks/dust, damage indicator), Military destruction (generic collapse, debris, dust, empty cell reveal), Religious weakening (violet energy, temporary illumination, loyalty loss indicator), Religious conversion (luminous transition, ownership change), and Recovery (positive feedback appropriate to gauge). Target durations: 400–600 ms nonterminal, 800–1200 ms terminal. No forced camera movement or global screen shake. Gameplay resolution remains authoritative and independent of presentation. Effects must clean up safely on restart.
+- **Status**: Approved
+- **Rationale**: Delivers punchy tactical feedback while maintaining high code reusability and decoupling presentation from authoritative logic.

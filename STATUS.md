@@ -6,13 +6,13 @@ This document provides a concise operational status of the **Triumvirat** projec
 
 ## 1. Project Snapshot
 
-- **Current Iteration**: `I07 — Provinces & Regional Rewards (Completed & Closed)`
-- **Project State**: Release v0.7.0 closed, tagged, and archived; iteration I07 complete. Ready for `I08 — Territorial Confrontation`.
-- **Current Version**: `0.7.0` (v0.7.0 released; stable references in `build/windows/v0.3.0-stable/`, `build/windows/v0.4.0-stable/`, `build/windows/v0.5.0-stable/`, `build/windows/v0.6.0-stable/`, and `build/windows/v0.7.0-stable/`)
-- **Playable Build**: **Available** at `build/windows/Triumvirat.exe` and archived at `build/windows/v0.7.0-stable/Triumvirat.exe` (v0.7.0 release build with verified `build-info.json` and passing standalone smoke test; stable v0.6.0 archived in `build/windows/v0.6.0-stable/` with SHA-256 `CACA01E6A6C9512418EC97DB36E92F64BC563A9D06F04FDC688F70EC580D1BB5`).
-- **Last Implemented Task**: `[I07-REL01] Release Closure and v0.7.0 Release Versioning`
-- **Current Review Status**: The Product Owner has formally approved all visual and functional components of I07 (provincial gameplay engine, continuous territorial borders, Strategic Province View, contextual hover card, recurring provincial feedback, and cascading tile-lift activation animation: 5/5 visual checks passed). All 39 acceptance criteria audited and verified (100% PASS). Reconciled validation evidence: simulation script represents favorable scripted scenarios with full drafting and passive opponent rather than competitive matches; AC-PROD-05 contract accurately reflects one recurring contribution per eligible province, one gain record per nonzero resource component, and one visual pulse per producing province; performance measurements distinguish configured durations, headless measurements, and visual approval. Unified validation passes all 7 checks (231 GDScript tests, 5,703 assertions, 24 Python asset tests).
-- **Next Planned Task**: `I08-P01 — Specifications and Formal Setup for Territorial Confrontation`.
+- **Current Iteration**: `I08 — Territorial Confrontation`
+- **Project State**: Active development of I08 (`I08-P01` completed and documented). Target release: `v0.8.0`.
+- **Current Version**: `0.7.0` (Development baseline for `v0.8.0`; archived stable references in `build/windows/v0.3.0-stable/`, `build/windows/v0.4.0-stable/`, `build/windows/v0.5.0-stable/`, `build/windows/v0.6.0-stable/`, and `build/windows/v0.7.0-stable/`)
+- **Playable Build**: **Available** at `build/windows/Triumvirat.exe` and archived at `build/windows/v0.7.0-stable/Triumvirat.exe` (v0.7.0 release build with verified `build-info.json` and passing standalone smoke test; SHA-256 `5B1EB36D50C72C89C732CC5F8AC6894A62C86F34F72550F4BFB71FD7022C45E7`).
+- **Last Implemented Task**: `[I08-P01] Specifications and Formal Setup for Territorial Confrontation`
+- **Current Review Status**: Formally initialized Iteration I08 targeting release v0.8.0. Consolidated approved Product Owner decisions D162 through D202 in `docs/decisions.md`. Reconciled historical decisions (D038, D164, D165). Authored authoritative iteration scope, functional specification, technical specification, incremental backlog, and 52 measurable acceptance criteria under `docs/iterations/I08/`. Registered 41 decisions defining military destruction, religious conversion, dual-gauge persistent damage, passive additive defenses, natural/paid recovery, frontier targeting, and sudden-death territorial victory. Ready for implementation increment `I08-P02`.
+- **Next Planned Task**: `I08-P02 — Playable Military Confrontation`.
 - **Trading Post Connectivity**: Verified in the eleven-definition production catalog. The regression earns the construction cost, draws and places the Trading Post, then draws and places a 90° Straight Road to its south. Owner resolution adds a +3 ordinary record after an earlier disconnected resolution with zero from the post.
 
 ---
@@ -212,7 +212,7 @@ This document provides a concise operational status of the **Triumvirat** projec
 - **Iteration Closure & v0.6.0 Release Versioning (I06-REL01, Completed)**:
   Finalized release documentation (`docs/releases/v0.6.0.md`), updated `STATUS.md`, `ROADMAP.md`, `CHANGELOG.md`, and `docs/iterations/I06/acceptance.md`. Reconciled initial balancing analysis (standard draw 3/11 = 27.3% uniform probability, reserve capacity 6, military/religious symmetry, gold structural primacy) and documented acknowledged test coverage boundaries. Verified all 25 acceptance criteria. Unified automated validation gate passed cleanly (170 GDScript tests, 4,538 assertions, 24 Python tests). Rebuilt and verified the standalone Windows candidate at `build/windows/Triumvirat.exe`, archived stable release binary under `build/windows/v0.6.0-stable/`, fast-forwarded `master` to the release commit, and created annotated release tag `v0.6.0`.
 
-### Active Iteration: Provinces & Regional Rewards (Iteration I07 — In Progress)
+### Completed Provinces & Regional Rewards (Iteration I07 — Approved & Closed)
 - **Specifications & Formal Setup (I07-P01, Reviewed & Approved)**:
   - Formally initiated Iteration `I07` targeting version `0.7.0`.
   - Consolidated Product Owner decisions `D144` through `D161` in `docs/decisions.md`, reconciling historical decisions `D038` and `D042`.
@@ -338,19 +338,41 @@ This document provides a concise operational status of the **Triumvirat** projec
 | `I07-VAL01` | Iteration validation and balancing | **Completed and validated** |
 | `I07-REL01` | Release closure and v0.7.0 release versioning | **Completed and released** (v0.7.0) |
 
+### Active Territorial Confrontation (Iteration I08 — In Progress)
+- **Specifications & Formal Setup (I08-P01, Completed & Documented)**:
+  - Formally initiated Iteration `I08` targeting version `0.8.0`.
+  - Consolidated Product Owner decisions `D162` through `D202` in `docs/decisions.md`.
+  - Reconciled historical decisions (`D038`, `D164`, `D165`).
+  - Authored authoritative iteration documentation under `docs/iterations/I08/`: `scope.md`, `functional-specification.md`, `technical-specification.md`, `backlog.md`, and `acceptance.md` (52 measurable acceptance criteria).
+  - Defined incremental backlog for playable military confrontation (`I08-P02`), religious confrontation (`I08-P03`), pixel-art tile assets (`I08-ART01`, `I08-ART02`), defenses (`I08-P04`), recovery (`I08-P05`), presentation polish (`I08-P06`), iteration validation (`I08-VAL01`), and release closure (`I08-REL01`).
+  - Documented proposed implementation conventions and confirmed zero open gameplay questions.
+
+| Task ID | Description | Status |
+| :--- | :--- | :--- |
+| `I08-P01` | Specifications and formal setup | **Completed and documented** |
+| `I08-P02` | Playable military confrontation | Planned (Next) |
+| `I08-P03` | Playable religious confrontation | Planned |
+| `I08-ART01` | Watchtower pixel-art tile asset | Planned |
+| `I08-ART02` | Monastery pixel-art tile asset | Planned |
+| `I08-P04` | Territorial defenses | Planned |
+| `I08-P05` | Repair and natural recovery | Planned |
+| `I08-P06` | Confrontation presentation finalization | Planned |
+| `I08-VAL01` | Iteration validation and balancing | Planned |
+| `I08-REL01` | Release closure and v0.8.0 release versioning | Planned |
+
 ---
 
 ## 3. Essential References
 
 - [WORKFLOW.md](WORKFLOW.md) — Collaboration rules, lifecycle, and definition of done.
 - [AGENTS.md](AGENTS.md) — Mandatory development and validation constraints for AI agents.
-- [docs/decisions.md](docs/decisions.md) — Canonical architectural and design decisions (D001–D161).
+- [docs/decisions.md](docs/decisions.md) — Canonical architectural and design decisions (D001–D202).
 - [docs/art/art-direction.md](docs/art/art-direction.md) — Artistic identity, pixel art standards, and rendering baseline.
 - [docs/art/asset-pipeline.md](docs/art/asset-pipeline.md) — Asset production workflow, technical validation, and budgets.
-- [docs/iterations/I07/scope.md](docs/iterations/I07/scope.md) — Scope and goals for iteration I07.
-- [docs/iterations/I07/functional-specification.md](docs/iterations/I07/functional-specification.md) — Authoritative gameplay rules and provincial mechanics for I07.
-- [docs/iterations/I07/technical-specification.md](docs/iterations/I07/technical-specification.md) — Component architecture, province domain models, and resolution contracts.
-- [docs/iterations/I07/acceptance.md](docs/iterations/I07/acceptance.md) — Acceptance criteria and verification scenarios for I07.
-- [docs/iterations/I07/backlog.md](docs/iterations/I07/backlog.md) — Task breakdown and status for I07.
+- [docs/iterations/I08/scope.md](docs/iterations/I08/scope.md) — Scope and goals for iteration I08.
+- [docs/iterations/I08/functional-specification.md](docs/iterations/I08/functional-specification.md) — Authoritative gameplay rules and confrontation mechanics for I08.
+- [docs/iterations/I08/technical-specification.md](docs/iterations/I08/technical-specification.md) — Component architecture, domain models, and resolution contracts for I08.
+- [docs/iterations/I08/acceptance.md](docs/iterations/I08/acceptance.md) — Acceptance criteria and verification scenarios for I08.
+- [docs/iterations/I08/backlog.md](docs/iterations/I08/backlog.md) — Task breakdown and status for I08.
 - [docs/technical/validation.md](docs/technical/validation.md) — Unified validation command and test framework guide.
 - [docs/technical/build-and-export.md](docs/technical/build-and-export.md) — Windows build pipeline & export guide.
