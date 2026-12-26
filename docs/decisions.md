@@ -1240,7 +1240,7 @@ In I04, the indicator checks all authorized orientations independently of constr
 
 ### D163: Tile-Based Offensive Abilities
 - **Topic**: Confrontation Architecture & Action Origin
-- **Decision**: Offensive actions originate strictly from active abilities attached to individual placed tiles. Power, range, activation cost, targeting rules, and cooldown belong to the ability definition. There is no global player-level attack action.
+- **Decision**: Offensive actions originate strictly from active abilities attached to individual placed tiles. Power, range, activation cost, targeting rules, and cooldown belong to the ability definition. There is no global player-level attack action. Note: Implementing a single active ability per tile is an I08 operational simplification, not a permanent architectural restriction; future definitions may support multiple abilities.
 - **Status**: Approved
 - **Rationale**: Anchors offensive capability geographically on the board, requiring tactical placement and protection of military and religious infrastructure rather than abstract player-level spellcasting.
 
@@ -1474,6 +1474,6 @@ In I04, the indicator checks all authorized orientations independently of constr
 
 ### D202: Expressive Reusable Confrontation Feedback
 - **Topic**: Audiovisual Juice & Game Feel
-- **Decision**: I08 uses expressive generic animations and effects reusable across tile definitions: Military damage (localized impact, slight movement, sparks/dust, damage indicator), Military destruction (generic collapse, debris, dust, empty cell reveal), Religious weakening (violet energy, temporary illumination, loyalty loss indicator), Religious conversion (luminous transition, ownership change), and Recovery (positive feedback appropriate to gauge). Target durations: 400–600 ms nonterminal, 800–1200 ms terminal. No forced camera movement or global screen shake. Gameplay resolution remains authoritative and independent of presentation. Effects must clean up safely on restart.
+- **Decision**: I08 uses expressive generic animations and effects reusable across tile definitions: Military damage (localized impact, slight movement, sparks/dust, damage indicator), Military destruction (generic collapse, debris, dust, empty cell reveal), Religious weakening (violet energy, temporary illumination, loyalty loss indicator), Religious conversion (luminous transition, ownership change), and Recovery (positive feedback appropriate to gauge). Target durations: 400–600 ms nonterminal, 800–1200 ms terminal. No forced camera movement or global screen shake. Gameplay resolution remains authoritative and independent of presentation. Effects must clean up safely on restart. During the dedicated future polish phase, selected buildings or tile types may receive bespoke effects and custom animations.
 - **Status**: Approved
 - **Rationale**: Delivers punchy tactical feedback while maintaining high code reusability and decoupling presentation from authoritative logic.

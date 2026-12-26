@@ -29,6 +29,21 @@ func get_tile(coords: Vector2i) -> TileInstance:
 	return _tiles.get(coords)
 
 
+func remove_tile(coords: Vector2i) -> bool:
+	if not _tiles.has(coords):
+		return false
+	_tiles.erase(coords)
+	return true
+
+
+func transfer_tile_ownership(coords: Vector2i, new_owner_id: int) -> bool:
+	var tile: TileInstance = _tiles.get(coords)
+	if tile == null:
+		return false
+	tile._owner_id = new_owner_id
+	return true
+
+
 func place_tile(tile: TileInstance) -> bool:
 	if tile == null or not is_within_bounds(tile.grid_coords) or is_cell_occupied(tile.grid_coords):
 		return false

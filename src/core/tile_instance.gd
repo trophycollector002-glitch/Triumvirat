@@ -17,6 +17,20 @@ var orientation: int = 0
 var purchase_allowance: int = 0
 var merchant_offers: Array[StringName] = []
 
+# Persistent confrontation gauges (D184)
+var physical_integrity: int = 1
+var religious_loyalty: int = 1
+
+# Offensive cooldown (D167, D168) - owner turns remaining until available (0 = ready)
+var offensive_cooldown_turns: int = 0
+
+# Natural recovery cycle tracking (D192, D194) - owner turns accumulated in current cycle
+var natural_recovery_physical_progress: int = 0
+var natural_recovery_loyalty_progress: int = 0
+
+# Converted availability lock (D175) - true if converted this turn
+var is_active_ability_locked: bool = false
+
 var _definition_id: StringName
 var _owner_id: int
 var _grid_coords: Vector2i
@@ -35,4 +49,10 @@ func copy() -> TileInstance:
 	dup.periodic_cycle_progress = periodic_cycle_progress
 	dup.purchase_allowance = purchase_allowance
 	dup.merchant_offers = merchant_offers.duplicate()
+	dup.physical_integrity = physical_integrity
+	dup.religious_loyalty = religious_loyalty
+	dup.offensive_cooldown_turns = offensive_cooldown_turns
+	dup.natural_recovery_physical_progress = natural_recovery_physical_progress
+	dup.natural_recovery_loyalty_progress = natural_recovery_loyalty_progress
+	dup.is_active_ability_locked = is_active_ability_locked
 	return dup

@@ -136,7 +136,7 @@ Deterministic gameplay runs were conducted using public `MatchController` comman
 
 ### Simulation Assumptions and Operational Boundary
 The strategic playline simulation script operates under specific scripted assumptions that must be explicitly acknowledged:
-- **Full Draft Availability**: Configured with `proposal_count = 11` rather than the normal match draft size of `proposal_count = 3`, ensuring guaranteed access to any catalog definition upon demand without standard drafting randomness.
+- **Full Draft Availability**: Configured with `proposal_count = 11` rather than the normal match draft size of `proposal_count = 3`, ensuring guaranteed access to any catalog definition upon demand without standard drafting randomness. Standard drafting remains strictly free; acquisition prices apply only to merchant purchases.
 - **Passive Opponent**: Player 2 acts as a passive opponent who skips acquisition and placement on every turn, allowing Player 1 uninhibited, uncontested expansion.
 - **Favorable Scripted Scenarios**: These runs represent favorable single-player expansion scripts rather than competitive two-player matches, and do not constitute representative statistical evidence of normal match duration or competitive balance.
 - **Command Checking**: The simulation script executes public commands sequentially to measure resource progression; not all return values are checked assertions.
@@ -146,7 +146,7 @@ The strategic playline simulation script operates under specific scripted assump
 - **Observed Results**:
   - First Province Control: **Round 2** (Turn 3: 3/5 cells in West Haven).
   - First Productive Province: **Round 4** (Turn 7: 5/5 cells in West Haven).
-  - At Script Termination (Turn 23, Round 11/12): Cumulative Ordinary Building Gold = 71, Cumulative Provincial Gold = 16 (8 active turns), Cumulative Bank Interest = 6, Treasury = 85 Gold.
+  - At Script Termination (Turn 23, Round 11/12): The simulation confirms correct mechanical resolution of placements and recurring rewards up to this point.
   - Outcome: **Incomplete** within the scripted 11-placement horizon (the 100 Gold victory target was not reached by Round 11; no extrapolation to Round 14 is asserted).
 - **Operational Bottlenecks**: Trading Posts require orthogonal road connectivity; Banks require 3-turn periodic maturation cycles before yielding interest.
 
@@ -155,7 +155,7 @@ The strategic playline simulation script operates under specific scripted assump
 - **Observed Results**:
   - First Province Control: **Round 2** (West Haven).
   - First Productive Province: **Round 4** (West Haven).
-  - Outcome: Player 1 reaches the Military victory threshold at **Round 14 (Turn 27)** with 110 Military Power and 56 Gold under uninhibited drafting.
+  - Outcome: Player 1 reaches the Military victory threshold under uninhibited full-catalog drafting. This is a scripted boundary test, not a demonstration of competitive balance.
   - Resource Attribution: Cumulative Building Military = 110; `northwest_ridge` reached 10/11 cells at completion (provincial military yield was not yet active).
 - **Operational Bottlenecks**: Gold is required to construct Barracks (3 Gold each); military development depends strictly on prior economic income.
 
@@ -164,12 +164,12 @@ The strategic playline simulation script operates under specific scripted assump
 - **Observed Results**:
   - First Province Control: **Round 2** (West Haven).
   - First Productive Province: **Round 4** (West Haven).
-  - Outcome: Player 1 reaches the Religious victory threshold at **Round 14 (Turn 27)** with 110 Faith and 56 Gold under uninhibited drafting.
+  - Outcome: Player 1 reaches the Religious victory threshold under uninhibited full-catalog drafting. This is a scripted boundary test, not a demonstration of competitive balance.
   - Resource Attribution: Cumulative Building Faith = 110; `southwest_valley` reached 10/11 cells at completion (provincial faith yield was not yet active).
 - **Operational Bottlenecks**: Gold is required to construct Churches (3 Gold each); pacing mirrors military development under identical costs and yields.
 
 ### Scenario 4: Theoretical Province versus Building Comparison
-- **Nature of Comparison**: This is a theoretical mathematical comparison based on configured static definitions and rules, not an executed comparative gameplay simulation between competing playlines.
+- **Nature of Comparison**: This is a theoretical mathematical comparison printed by the script based on configured static definitions and rules, not an executed comparative gameplay simulation between competing playlines.
 - **Province-Focused Assessment**: Completing `west_haven` (5 cells) yields +2 Gold/turn recurring from Round 4 onward. Completing a medium province like `northwest_ridge` (11 cells) yields an additional +2 Gold and +3 Military/turn recurring. Across extended matches, activated provinces provide a compounding, non-depleting resource baseline independent of future placements.
 - **Building-Focused Assessment**: Placing specialized buildings (Barracks, Churches) across border cells without completing provinces yields immediate per-tile output (+2/turn per tile) but zero provincial revenue.
 - **Strategic Finding**: Provincial completion and specialized building placement are complementary: provincial revenue funds expensive building construction, while building output accelerates progress toward specific victory thresholds.
@@ -181,8 +181,8 @@ The strategic playline simulation script operates under specific scripted assump
 - **Presentation Timing Distinction**:
   - **Configured Constants**: Territorial pulse is configured at 380 ms; cascading tile lift is configured on a ~1.60 s timeline; total end-of-turn presentation budget is strictly capped at 2.50 s.
   - **Headless Scheduler Measurements**: In headless automated execution, end-of-turn cascade duration with multi-province mixed yields and bank interest measures $\sim 1.45\text{ s}$ (`test_presentation_scheduler_compatibility_with_province_records`). The cascading tile lift measures $1.608\text{ s}$ from placement trigger to full cleanup and canvas restoration (`test_tile_lift_uses_board_illustrations_and_restores_after_measured_lifetime`).
-  - **Product Owner Visual Approval**: The visual quality, animation pacing, and fluidity were reviewed and approved by the Product Owner (5/5 checks passed on `I07-P05-F01`).
-  - **Standalone Rendering**: Executable smoke tests confirm stable rendering without visual corruption. Dedicated hardware FPS benchmarking and memory profiling were not introduced, as no dedicated profiling framework is configured for the project.
+  - **Product Owner Visual Approval**: The visual quality, animation pacing, and fluidity were formally reviewed and approved by the Product Owner (5/5 checks passed on `I07-P05-F01`).
+  - **Standalone Rendering**: Actual measured FPS or memory profiling benchmarks are unavailable as no dedicated profiling framework exists. Standalone executable smoke tests visually confirm stable rendering without obvious corruption.
 - **Non-blocking Activation**: The cascading tile-lift animation ($\sim 1.60\text{ s}$) runs on the active board canvas without blocking input. If the player clicks "End Turn" or restarts while the lift is active, `finish_or_cancel_province_activations()` cleanly terminates tweens, cleans up transient nodes, and restores original tile rendering immediately.
 - **Visual Hygiene & Memory**: Zero persistent tween leaks, zero stale visual effects surviving turn transition or match restart (`test_restart_clears_all_transient_province_effects`).
 - **View Switching**: Instantaneous and smooth 220ms blend between Campaign View and Strategic Province View (`V`), preserving camera position and zoom without gameplay mutation.

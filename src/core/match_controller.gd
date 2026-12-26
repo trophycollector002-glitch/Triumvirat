@@ -7,6 +7,18 @@ signal state_changed
 signal merchant_purchase_completed(player_id: int, coords: Vector2i, definition_id: StringName, cost: int)
 ## Emitted when an authoritative tile placement activates a province to CONTROLLED_PRODUCTIVE state (D151, D157).
 signal province_activated(activation_data: Dictionary)
+## Emitted when a tile is attacked (I08).
+signal tile_attacked(source_coords: Vector2i, target_coords: Vector2i, pillar: int, damage: int)
+## Emitted when a tile is destroyed (I08).
+signal tile_destroyed(coords: Vector2i, previous_owner_id: int, definition_id: StringName)
+## Emitted when a tile is converted (I08).
+signal tile_converted(coords: Vector2i, previous_owner_id: int, new_owner_id: int, definition_id: StringName)
+## Emitted when a tile is repaired or its loyalty is restored (I08).
+signal tile_repaired(coords: Vector2i, gauge_type: int, restored_points: int, new_value: int)
+## Emitted when a player loses their last tile and is eliminated (D174).
+signal player_eliminated(player_id: int)
+## Emitted when a player wins by territorial elimination of all opponents (D174).
+signal territorial_victory(winner_player_id: int)
 
 enum State { UNINITIALIZED, PLAYER_TURN, MATCH_OVER }
 enum TurnPhase { DRAW = 0, ACTIONS = 1, RESOLUTION = 2, ACQUISITION = 0 }
@@ -435,6 +447,126 @@ func can_place_from_reserve(player_id: int, expected_turn_id: int, coords: Vecto
 		slot_index, expected_revision, expected_definition_id, orientation).is_valid
 
 
+func try_activate_offensive_ability(
+	player_id: int,
+	expected_turn_id: int,
+	source_coords: Vector2i,
+	target_coords: Vector2i,
+	expected_revision: int
+) -> bool:
+	if _notifying or _state != State.PLAYER_TURN or _turn_phase != TurnPhase.ACTIONS:
+		return false
+	if expected_turn_id != _turn_id or player_id != _active_player_id:
+		return false
+
+	var player: PlayerState = _players.get(player_id)
+	if player == null or expected_revision != player.reserve_revision:
+		return false
+
+	var source_tile: TileInstance = _board.get_tile(source_coords)
+	if source_tile == null or source_tile.owner_id != player_id:
+		return false
+
+	var def: TileDefinition = _catalog.get_definition(source_tile.definition_id)
+	if def == null or not def.has_offensive_ability:
+		return false
+
+	if source_tile.offensive_cooldown_turns > 0 or source_tile.is_active_ability_locked:
+		return false
+
+	if not ConfrontationService.is_valid_target(_board, player_id, source_coords, target_coords, def.offensive_range):
+		return false
+
+	if def.offensive_pillar == ResourceType.Type.MILITARY and player.military < def.offensive_cost_military:
+		return false
+	if def.offensive_pillar == ResourceType.Type.FAITH and player.faith < def.offensive_cost_faith:
+		return false
+
+	# Execution
+	if def.offensive_pillar == ResourceType.Type.MILITARY:
+		player.military -= def.offensive_cost_military
+	else:
+		player.faith -= def.offensive_cost_faith
+
+	source_tile.offensive_cooldown_turns = def.offensive_cooldown_turns
+
+	var target_tile: TileInstance = _board.get_tile(target_coords)
+	var prev_owner_id: int = target_tile.owner_id
+	var definition_id: StringName = target_tile.definition_id
+	var damage_done: int = 0
+
+	_notifying = true
+
+	if def.offensive_pillar == ResourceType.Type.MILITARY:
+		var post_gauge: int = maxi(0, target_tile.physical_integrity - def.offensive_power)
+		damage_done = target_tile.physical_integrity - post_gauge
+		target_tile.physical_integrity = post_gauge
+		tile_attacked.emit(source_coords, target_coords, def.offensive_pillar, damage_done)
+
+		if post_gauge == 0:
+			_board.remove_tile(target_coords)
+			_recalculate_territory_and_provinces_after_mutation(target_coords)
+			tile_destroyed.emit(target_coords, prev_owner_id, definition_id)
+			_check_territorial_elimination()
+
+	else:
+		# FAITH
+		var post_gauge: int = maxi(0, target_tile.religious_loyalty - def.offensive_power)
+		damage_done = target_tile.religious_loyalty - post_gauge
+		target_tile.religious_loyalty = post_gauge
+		tile_attacked.emit(source_coords, target_coords, def.offensive_pillar, damage_done)
+
+		if post_gauge == 0:
+			_board.transfer_tile_ownership(target_coords, player_id)
+			target_tile.is_active_ability_locked = true
+			var gauges := ConfrontationService.calculate_effective_max_gauges(_board, target_coords, _catalog)
+			target_tile.physical_integrity = mini(target_tile.physical_integrity, gauges.max_physical)
+			target_tile.religious_loyalty = gauges.max_loyalty
+			_recalculate_territory_and_provinces_after_mutation(target_coords)
+			tile_converted.emit(target_coords, prev_owner_id, player_id, definition_id)
+			_check_territorial_elimination()
+
+	_match_generation += 1
+	_notifying = false
+	state_changed.emit()
+	return true
+
+
+func _recalculate_territory_and_provinces_after_mutation(mutated_coords: Vector2i) -> void:
+	if _province_map != null:
+		var p_id: StringName = _province_map.get_province_id_at(mutated_coords)
+		if p_id != &"":
+			var p_state: ProvinceState = _province_states.get(p_id)
+			if p_state != null:
+				var definition: ProvinceDefinition = _province_map.get_province_definition(p_id)
+				if definition != null:
+					ProvinceService.update_province_state(p_state, _board, definition)
+
+
+func _check_territorial_elimination() -> void:
+	# Ignore if match is already over (e.g. from resource victory)
+	if _state == State.MATCH_OVER:
+		return
+
+	# Fast minimum handling for I08-P02:
+	# If any player reaches 0 tiles, they are eliminated and the remaining player wins.
+	var p1_tiles := _board.get_player_tiles(1)
+	var p2_tiles := _board.get_player_tiles(2)
+
+	if p1_tiles.is_empty():
+		_winner_id = 2
+		_winner_victory_paths.append(ResourceType.Type.GOLD) # Temporary mapping to use existing UI (Territorial victory path proper in later task)
+		_state = State.MATCH_OVER
+		player_eliminated.emit(1)
+		territorial_victory.emit(2)
+	elif p2_tiles.is_empty():
+		_winner_id = 1
+		_winner_victory_paths.append(ResourceType.Type.GOLD)
+		_state = State.MATCH_OVER
+		player_eliminated.emit(2)
+		territorial_victory.emit(1)
+
+
 func try_place_from_reserve(player_id: int, expected_turn_id: int, coords: Vector2i,
 		slot_index: int, expected_revision: int, expected_definition_id: StringName = &"",
 		orientation: int = 0) -> bool:
@@ -452,6 +584,11 @@ func try_place_from_reserve(player_id: int, expected_turn_id: int, coords: Vecto
 	var new_tile := TileInstance.new(def_id, player_id, coords, orientation)
 	new_tile.placement_sequence = _next_placement_sequence
 	new_tile.periodic_cycle_progress = 0
+
+	var gauges := ConfrontationService.calculate_effective_max_gauges(_board, coords, _catalog)
+	new_tile.physical_integrity = def.military_resistance + gauges.mil_prot
+	new_tile.religious_loyalty = def.religious_resistance + gauges.rel_prot
+
 	if not _board.place_tile(new_tile):
 		return false
 	_next_placement_sequence += 1
@@ -613,6 +750,12 @@ func _reset_match() -> void:
 		var starting_house := TileInstance.new(TileCatalog.HOUSE_ID, player_id, coords)
 		starting_house.placement_sequence = _next_placement_sequence
 		_next_placement_sequence += 1
+
+		var def := _catalog.get_definition(TileCatalog.HOUSE_ID)
+		var gauges := ConfrontationService.calculate_effective_max_gauges(_board, coords, _catalog)
+		starting_house.physical_integrity = def.military_resistance + gauges.mil_prot
+		starting_house.religious_loyalty = def.religious_resistance + gauges.rel_prot
+
 		_board.place_tile(starting_house)
 
 	_recent_province_activations.clear()

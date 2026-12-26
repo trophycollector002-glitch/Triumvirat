@@ -70,6 +70,19 @@ var base_gold_production: int:
 	set(val):
 		production_gold = val
 
+@export_group("Intrinsic Resistances")
+@export var military_resistance: int = 1
+@export var religious_resistance: int = 1
+
+@export_group("Offensive Ability")
+@export var has_offensive_ability: bool = false
+@export var offensive_pillar: int = ResourceType.Type.MILITARY # MILITARY or FAITH
+@export var offensive_power: int = 0
+@export var offensive_range: int = 0 # Manhattan diamond distance
+@export var offensive_cost_military: int = 0
+@export var offensive_cost_faith: int = 0
+@export var offensive_cooldown_turns: int = 0 # Measured in owner turns
+
 @export_group("Topology")
 @export var edge_north: StringName = EDGE_GRASS
 @export var edge_east: StringName = EDGE_GRASS
