@@ -1,4 +1,4 @@
-class_name BoardView
+﻿class_name BoardView
 extends Node2D
 
 signal construction_selection_changed
@@ -341,18 +341,18 @@ func start_offensive_targeting(source_coords: Vector2i) -> void:
 		return
 	cancel_construction()
 	clear_inspection()
-	
+
 	var tile: TileInstance = _match._board.get_tile(source_coords)
 	if tile == null:
 		return
 	var def: TileDefinition = _match.get_tile_definition(tile.definition_id)
 	if def == null or not def.has_offensive_ability:
 		return
-		
+
 	_offensive_source_cell = source_coords
 	_offensive_range = def.offensive_range
 	_offensive_valid_targets.clear()
-	
+
 	# Pre-calculate valid targets and their previews
 	var size := get_board_pixel_size() / CELL_SIZE
 	for x in range(size.x):
@@ -833,6 +833,63 @@ func _draw() -> void:
 	_draw_board(states, colors, _view_transition_progress)
 
 
+func _draw_offensive_targeting() -> void:
+	if _match == null or _offensive_source_cell == NO_CELL:
+		return
+
+	var size: Vector2i = _match.get_board_size()
+
+	# Draw range tint
+	for x in range(size.x):
+		for y in range(size.y):
+			var cell := Vector2i(x, y)
+			var dist := absi(_offensive_source_cell.x - cell.x) + absi(_offensive_source_cell.y - cell.y)
+			if dist <= _offensive_range:
+				var rect := _cell_rect(cell)
+				draw_rect(rect, Color(0.8, 0.2, 0.2, 0.1)) # Subtle red tint for military range
+
+	# Draw valid target reticles
+	for cell: Vector2i in _offensive_valid_targets:
+		var rect := _cell_rect(cell)
+		var center := rect.get_center()
+		# Simple reticle
+		var c := Color(0.9, 0.3, 0.3, 0.8)
+		if cell == _offensive_hover_cell:
+			c = Color(1.0, 0.5, 0.5, 1.0)
+			draw_rect(rect.grow(-4), Color(0.9, 0.3, 0.3, 0.3), false, 4.0)
+
+		# Draw crosshair
+		var cross_size: float = 24.0
+		draw_line(center - Vector2(cross_size, 0), center + Vector2(cross_size, 0), c, 4.0)
+		draw_line(center - Vector2(0, cross_size), center + Vector2(0, cross_size), c, 4.0)
+
+
+func _draw_damage_indicators(cell: Vector2i, tile: TileInstance) -> void:
+	var def: TileDefinition = _match.get_tile_definition(tile.definition_id)
+	if def == null:
+		return
+
+	var gauges := ConfrontationService.calculate_effective_max_gauges(_match._board, cell, _match._catalog)
+
+	if tile.physical_integrity < gauges.max_physical:
+		# Draw discrete red integrity gauge at the bottom of the cell (D200)
+		var rect := _cell_rect(cell)
+		var bar_h: float = 6.0
+		var margin: float = 8.0
+		var bar_w: float = rect.size.x - 2 * margin
+		var bar_y: float = rect.end.y - margin - bar_h
+
+		var bg_rect := Rect2(rect.position.x + margin, bar_y, bar_w, bar_h)
+		draw_rect(bg_rect, Color(0.1, 0.05, 0.05, 0.8))
+
+		var fill_w: float = bar_w * (float(tile.physical_integrity) / float(gauges.max_physical))
+		var fill_rect := Rect2(rect.position.x + margin, bar_y, fill_w, bar_h)
+		draw_rect(fill_rect, Color(0.8, 0.2, 0.2, 0.9))
+
+		# Optional: Draw cracks overlay (D200) - For now just a subtle tint or border on the tile itself
+		draw_rect(rect, Color(0.5, 0.1, 0.1, 0.2), true)
+
+
 func _draw_board(states: Dictionary, colors: Array[Color], p: float) -> void:
 	var size: Vector2i = _match.get_board_size()
 	var ground_modulate: Color = Color.WHITE.lerp(Color(0.26, 0.25, 0.24, 1.0), p)
@@ -840,6 +897,10 @@ func _draw_board(states: Dictionary, colors: Array[Color], p: float) -> void:
 	var lifts := _get_activation_lifts()
 	# Insertion order follows the ground pass, from the back row to the front.
 	var lifted_tints: Dictionary[Vector2i, Color] = {}
+
+	# Offensive Targeting Range Highlight (I08-P02)
+	if _visualization_mode == VisualizationMode.OFFENSIVE_TARGETING and _offensive_source_cell != NO_CELL:
+		_draw_offensive_targeting()
 
 	for y: int in range(size.y):
 		for x: int in range(size.x):
@@ -853,6 +914,9 @@ func _draw_board(states: Dictionary, colors: Array[Color], p: float) -> void:
 					var texture := _get_tile_illustration(cell, tile)
 					if texture != null:
 						draw_texture(texture, rect.position, Color(1.0, 1.0, 1.0, building_alpha))
+
+				if p < 0.05:
+					_draw_damage_indicators(cell, tile)
 
 				if p < 0.05:
 					var def: TileDefinition = _match.get_tile_definition(tile.definition_id)

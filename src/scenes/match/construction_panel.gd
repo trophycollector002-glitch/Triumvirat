@@ -8,6 +8,7 @@ signal quit_requested
 signal selection_requested(building_id: StringName)
 signal catalog_entry_requested(building_id: StringName)
 signal consult_offers_requested(coords: Vector2i)
+signal attack_requested(coords: Vector2i)
 
 enum PlacementRestriction {
 	NONE = 0,
@@ -104,6 +105,7 @@ func _ready() -> void:
 	_selected_tile_info.get_parent().add_child(_province_info)
 	_selected_tile_info.rotation_requested.connect(func(step: int) -> void: rotation_requested.emit(step))
 	_selected_tile_info.consult_offers_requested.connect(func(coords: Vector2i) -> void: consult_offers_requested.emit(coords))
+	_selected_tile_info.attack_requested.connect(func(coords: Vector2i) -> void: attack_requested.emit(coords))
 	_end_turn.pressed.connect(func() -> void: end_turn_requested.emit())
 	_quit_button.pressed.connect(func() -> void: quit_requested.emit())
 	_rebuild_grid_if_needed()

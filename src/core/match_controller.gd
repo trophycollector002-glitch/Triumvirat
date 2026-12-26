@@ -540,7 +540,9 @@ func _recalculate_territory_and_provinces_after_mutation(mutated_coords: Vector2
 			if p_state != null:
 				var definition: ProvinceDefinition = _province_map.get_province_definition(p_id)
 				if definition != null:
-					ProvinceService.update_province_state(p_state, _board, definition)
+					# Evaluate the new state and update the dictionary
+					var new_state: ProvinceState = ProvinceService.evaluate_single_province_state(_board, definition)
+					_province_states[p_id] = new_state
 
 
 func _check_territorial_elimination() -> void:
