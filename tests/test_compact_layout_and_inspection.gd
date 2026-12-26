@@ -14,10 +14,10 @@ var _tree: SceneTree
 
 func _setup() -> void:
 	_tree = Engine.get_main_loop() as SceneTree
-	_screen = MatchScene.instantiate()
-	_tree.root.add_child(_screen)
 	_tree.root.size = Vector2i(1920, 1080)
-	_screen.size = Vector2(1920, 1080)
+	_screen = MatchScene.instantiate()
+	_screen.custom_minimum_size = Vector2(1920, 1080)
+	_tree.root.add_child(_screen)
 
 	var config := MatchConfig.new()
 	config.enable_provinces = true
@@ -25,14 +25,16 @@ func _setup() -> void:
 	config.board_height = 12
 	_screen._match.initialize_match(config)
 
-	for i in range(5):
-		await _tree.process_frame
+	await _tree.process_frame
 
 
 func _teardown() -> void:
 	if is_instance_valid(_screen):
+		if _screen.get_parent() != null:
+			_screen.get_parent().remove_child(_screen)
 		_screen.queue_free()
 	_screen = null
+	await _tree.process_frame
 
 
 func test_no_scroll_containers_in_gameplay_sidebar() -> void:
@@ -87,9 +89,7 @@ func test_1080p_hud_and_buttons_complete_containment_across_all_states() -> void
 	for state_idx in range(state_names.size()):
 		var state_name: String = state_names[state_idx]
 		_apply_test_state(state_idx, panel, engine, board, catalog)
-
-		for i in range(3):
-			await _tree.process_frame
+		await _tree.process_frame
 
 		# 1. Complete HUD containment
 		var hud_rect: Rect2 = hud.get_global_rect()

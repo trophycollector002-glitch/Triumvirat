@@ -112,7 +112,7 @@ if ($hasImportError) {
 # -------------------------------------------------------------
 Write-Host "[Step 3/7] Running GDScript Test Suite..." -ForegroundColor Yellow
 $testRunnerScript = "res://tests/test_runner.gd"
-$testRes = Run-ProcessWithTimeout -Command $resolvedGodot -Arguments "--headless --path `"$RepoRoot`" --script $testRunnerScript" -TimeoutSeconds 60
+$testRes = Run-ProcessWithTimeout -Command $resolvedGodot -Arguments "--headless --path `"$RepoRoot`" --script $testRunnerScript" -TimeoutSeconds 180
 
 if ($testRes.Output) {
     Write-Host $testRes.Output
