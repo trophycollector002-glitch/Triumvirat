@@ -147,3 +147,12 @@ PROVINCE_OCCUPATION_HEADER,Occupation du territoire,Territorial occupation
 PROVINCE_ACTIVATED_TITLE,Province activée !,Province activated!
 PROVINCE_ACTIVATED_CONTROLLER,Province activée · Joueur {player},Province activated · Player {player}
 PROVINCE_PER_TURN,/ tour,/ turn
+ABILITY_NAME_MILITARY,Attaque Militaire,Military Attack
+ABILITY_NAME_RELIGIOUS,Influence Religieuse,Religious Influence
+ABILITY_DETAILS,Puis : {power} | Portée : {range},Pwr: {power} | Range: {range}
+BTN_ATTACK,Attaquer,Attack
+BTN_INFLUENCE,Influencer,Influence
+STATUS_ABILITY_LOCKED,Bloquée ce tour-ci,Locked this turn
+STATUS_COOLDOWN,Recharge: {turns} tour(s),Cooldown: {turns} turn(s)
+STATUS_READY,Prêt,Ready
+INSPECTION_INTEGRITY,Intégrité : {current}/{max},Integrity: {current}/{max}
