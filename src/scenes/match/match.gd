@@ -51,6 +51,7 @@ func _ready() -> void:
 	_construction.end_turn_requested.connect(_on_end_turn_requested)
 	_construction.quit_requested.connect(_on_panel_quit_requested)
 	_construction.consult_offers_requested.connect(_on_consult_offers_requested)
+	_construction.attack_requested.connect(_on_attack_requested)
 	_acquisition.offer_requested.connect(_on_offer_requested)
 	_acquisition.skip_requested.connect(_on_skip_requested)
 	_replacement.replacement_requested.connect(_on_replacement_requested)
@@ -92,6 +93,9 @@ func _input(event: InputEvent) -> void:
 		if _board.is_constructing():
 			_board.cancel_construction()
 			_construction.clear_selection()
+			get_viewport().set_input_as_handled()
+		elif _board.get_visualization_mode() == BoardView.VisualizationMode.OFFENSIVE_TARGETING:
+			_board.cancel_offensive_targeting()
 			get_viewport().set_input_as_handled()
 		elif _construction.get_selected_slot() >= 0:
 			_construction.clear_selection()
@@ -691,6 +695,13 @@ func _on_consult_offers_requested(coords: Vector2i) -> void:
 	_board.clear_hover_province()
 	_merchant_modal.open()
 	_queue_refresh()
+
+
+func _on_attack_requested(coords: Vector2i) -> void:
+	if not _allows_actions() or _is_province_view():
+		return
+	if _board != null:
+		_board.start_offensive_targeting(coords)
 
 
 func _on_merchant_purchase_requested(

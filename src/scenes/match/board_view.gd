@@ -9,7 +9,7 @@ signal tile_inspected(coords: Vector2i)
 signal province_inspected(province_id: StringName)
 signal inspection_cleared
 
-enum VisualizationMode { CAMPAIGN, PROVINCE }
+enum VisualizationMode { CAMPAIGN, PROVINCE, OFFENSIVE_TARGETING }
 
 const CELL_SIZE: int = 128
 const NO_CELL := Vector2i(-1, -1)
@@ -83,6 +83,12 @@ var _pulse_tweens: Dictionary = {} # StringName -> Tween
 # Board tile inspection state (D091, D092)
 var _inspected_cell: Vector2i = NO_CELL
 
+# Offensive targeting state (I08-P02)
+var _offensive_source_cell: Vector2i = NO_CELL
+var _offensive_valid_targets: Dictionary[Vector2i, Dictionary] = {} # cell -> preview Dict
+var _offensive_hover_cell: Vector2i = NO_CELL
+var _offensive_range: int = 0
+
 
 func bind_match(match_engine: MatchController) -> void:
 	if _match == match_engine:
@@ -95,6 +101,7 @@ func bind_match(match_engine: MatchController) -> void:
 	reset_visualization()
 	_textures.clear()
 	cancel_construction()
+	cancel_offensive_targeting()
 	clear_inspection()
 	if _match != null:
 		_match.state_changed.connect(_queue_refresh)
@@ -329,6 +336,45 @@ func cancel_construction() -> void:
 		construction_selection_changed.emit()
 
 
+func start_offensive_targeting(source_coords: Vector2i) -> void:
+	if _match == null or _visualization_mode == VisualizationMode.PROVINCE:
+		return
+	cancel_construction()
+	clear_inspection()
+	
+	var tile: TileInstance = _match._board.get_tile(source_coords)
+	if tile == null:
+		return
+	var def: TileDefinition = _match.get_tile_definition(tile.definition_id)
+	if def == null or not def.has_offensive_ability:
+		return
+		
+	_offensive_source_cell = source_coords
+	_offensive_range = def.offensive_range
+	_offensive_valid_targets.clear()
+	
+	# Pre-calculate valid targets and their previews
+	var size := get_board_pixel_size() / CELL_SIZE
+	for x in range(size.x):
+		for y in range(size.y):
+			var cell := Vector2i(x, y)
+			if ConfrontationService.is_valid_target(_match._board, tile.owner_id, source_coords, cell, def.offensive_range):
+				_offensive_valid_targets[cell] = ConfrontationService.preview_offensive_action(_match._board, tile.owner_id, source_coords, cell, _match._catalog)
+
+	_visualization_mode = VisualizationMode.OFFENSIVE_TARGETING
+	_offensive_hover_cell = NO_CELL
+	queue_redraw()
+
+
+func cancel_offensive_targeting() -> void:
+	if _visualization_mode == VisualizationMode.OFFENSIVE_TARGETING:
+		_visualization_mode = VisualizationMode.CAMPAIGN
+		_offensive_source_cell = NO_CELL
+		_offensive_valid_targets.clear()
+		_offensive_hover_cell = NO_CELL
+		queue_redraw()
+
+
 func pick_cell(viewport_position: Vector2) -> Vector2i:
 	if _match == null or not is_inside_tree() or not get_viewport_rect().has_point(viewport_position):
 		return NO_CELL
@@ -344,6 +390,12 @@ func update_preview(viewport_position: Vector2) -> void:
 		update_hover_province(cell)
 	else:
 		clear_hover_province()
+
+	if _visualization_mode == VisualizationMode.OFFENSIVE_TARGETING:
+		if cell != _offensive_hover_cell:
+			_offensive_hover_cell = cell
+			queue_redraw()
+		return
 
 	if not is_constructing():
 		if _preview_cell != NO_CELL:
