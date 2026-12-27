@@ -76,7 +76,8 @@ func test_po_regression_trading_post_affordability_and_explicit_feedback() -> vo
 	# 2. Construction cost displayed as 4 gold in red (D087, D098, D108)
 	var cost_label: Label = _panel.get_node("%SelectedTileInfo/%Cost")
 	assert_true(cost_label.visible)
-	assert_eq(cost_label.text, "Construction : 4 or")
+	assert_eq(cost_label.text, tr(&"CARD_CONSTRUCTION"))
+	assert_eq(_panel.get_node("%SelectedTileInfo/%CostAmounts").get_amount(ResourceType.Type.GOLD), 4)
 	assert_eq(cost_label.modulate, Color("#ff847e"), "Cost must be red when unaffordable")
 
 	# 3. Feedback explicitly states that 2 additional gold is required (D108)
@@ -165,11 +166,12 @@ func test_placement_restrictions_exhausted_allowance_and_rotation_feedback() -> 
 
 	assert_eq(_board.get_selected_orientation(), 0)
 	assert_false(_board.has_eligible_cells(), "Straight road at 0 deg has no legal cells next to house")
-	assert_eq(_panel.get_node("%Feedback").text,
-		"Aucune case compatible dans cette orientation. Faites pivoter la tuile.")
+	assert_eq(_panel.get_node("%Feedback").text, "")
+	assert_eq((_panel.get_node("Sidebar/Card").get_theme_stylebox(&"panel") as StyleBoxFlat).border_color,
+		BoardView.PLACEMENT_INVALID)
 	assert_eq(_panel.get_node("%Help").text, "")
 	# Rotation controls remain visible and functional!
-	assert_true(_panel.get_node("%SelectedTileInfo/%RotationControls").visible)
+	assert_true(_panel.get_node("%SelectedTileInfo/%RotateClockwise").visible)
 
 	# Rotate to vertical orientation (90° / index 1): matches target cell (1, 1)!
 	_press_rotation_key()
@@ -202,12 +204,10 @@ func test_restriction_priority_and_orientation_metadata_in_both_languages() -> v
 	var help: Label = _panel.get_node("%Help")
 	var previous_locale: String = TranslationServer.get_locale()
 	var expected := {
-		"fr": ["Or insuffisant pour construire (il vous manque 7 or).", "Quota de placement épuisé.",
-			"Aucune case compatible pour cette tuile.",
-			"Aucune case compatible dans cette orientation. Faites pivoter la tuile."],
-		"en": ["Insufficient gold to construct (need 7 more gold).", "Placement allowance exhausted.",
-			"No compatible cell for this tile.", "No compatible cell in this orientation. Rotate the tile."],
+		"fr": ["Or insuffisant pour construire (il vous manque 7 or).", "Quota de placement épuisé."],
+		"en": ["Insufficient gold to construct (need 7 more gold).", "Placement allowance exhausted."],
 	}
+	var surface: PanelContainer = _panel.get_node("Sidebar/Card")
 	for locale: String in expected:
 		TranslationServer.set_locale(locale)
 		player.gold = 1
@@ -219,20 +219,22 @@ func test_restriction_priority_and_orientation_metadata_in_both_languages() -> v
 		player.gold = 8
 		_screen._refresh()
 		assert_eq(feedback.text, expected[locale][1])
-		assert_ne(help.text, tr(&"PLACEMENT_HELP"))
+		assert_ne(help.text, tr(&"CARD_PLACEMENT_HELP"))
 		player.placement_allowance = 1
 		_screen._refresh()
 		_click_control(_panel.get_slot_button(0))
 		assert_false(_board.has_eligible_cells())
-		assert_eq(feedback.text, expected[locale][2])
+		assert_eq(feedback.text, "")
+		assert_eq((surface.get_theme_stylebox(&"panel") as StyleBoxFlat).border_color, BoardView.PLACEMENT_INVALID)
 		assert_eq(help.text, "")
-		assert_false(_panel.get_node("%SelectedTileInfo/%RotationControls").visible)
+		assert_false(_panel.get_node("%SelectedTileInfo/%RotateClockwise").visible)
 		_click_control(_panel.get_slot_button(1))
-		assert_eq(feedback.text, expected[locale][3])
+		assert_eq(feedback.text, "")
+		assert_eq((surface.get_theme_stylebox(&"panel") as StyleBoxFlat).border_color, BoardView.PLACEMENT_INVALID)
 		assert_eq(help.text, "")
 		_press_rotation_key()
 		assert_eq(feedback.text, "")
-		assert_eq(help.text, tr(&"PLACEMENT_HELP"))
+		assert_eq(help.text, tr(&"CARD_PLACEMENT_HELP"))
 	TranslationServer.set_locale(previous_locale)
 
 
@@ -256,10 +258,10 @@ func test_draw_cards_construction_cost_and_affordability() -> void:
 
 		var def: TileDefinition = info._definition
 		if def.placement_cost == 0:
-			assert_eq(cost_lbl.text, "Construction : gratuite")
+			assert_eq(info.get_node("%FreeCost").text, tr(&"CARD_FREE"))
 			assert_eq(cost_lbl.modulate, Color("#d9cbaa"))
 		else:
-			assert_eq(cost_lbl.text, "Construction : %d or" % def.placement_cost)
+			assert_eq(info._cost_amounts.get_amount(ResourceType.Type.GOLD), def.placement_cost_gold)
 			# Unaffordable at 0 gold -> red cost text (D098)
 			assert_eq(cost_lbl.modulate, Color("#ff847e"))
 
@@ -322,9 +324,9 @@ func test_board_tile_inspection_friendly_and_opposing() -> void:
 	assert_eq(info.get_node("%TileName").text, "TILE_HOUSE_NAME")
 	assert_true(info.get_node("%Owner").visible)
 	assert_true(info.get_node("%Owner").text.contains("Joueur 1"))
-	assert_eq(info.get_node("%Production").text, "Production : +1 or / tour")
+	assert_eq(info._production_amounts.get_amount(ResourceType.Type.GOLD), 1)
 	assert_false(info.get_node("%Cost").visible, "Cost must be hidden for placed tiles")
-	assert_false(info.get_node("%RotationControls").visible, "Rotation controls hidden for placed tiles")
+	assert_false(info.get_node("%Orientation").visible, "Rotation controls hidden for placed tiles")
 	assert_false(info.get_node("%Status").visible, "Houses have no condition status")
 
 	# Inspect opposing starting House at (11, 5)
@@ -367,8 +369,9 @@ func test_disconnected_trading_post_desaturation_and_recovery() -> void:
 
 	var status_lbl: Label = _panel.get_node("%SelectedTileInfo/%Status")
 	assert_true(status_lbl.visible)
-	assert_eq(status_lbl.text, "Raccordement : Inactif (0 or)")
-	assert_eq(status_lbl.modulate, Color("#ffb59c"))
+	assert_eq(status_lbl.text, tr(&"CARD_PRODUCTION_INACTIVE"))
+	assert_eq(_panel.get_node("%SelectedTileInfo/%ProductionAmounts").get_entry_count(), 0)
+	assert_eq(status_lbl.modulate, Color("#ffbf7d"))
 
 	# Place road at (1, 6) with North road edge to connect South road of Trading Post
 	_board.cancel_construction()
@@ -384,8 +387,9 @@ func test_disconnected_trading_post_desaturation_and_recovery() -> void:
 	_click_board(Vector2i(1, 5))
 	await _tree.process_frame
 
-	assert_eq(status_lbl.text, "Raccordement : Actif (+3 or)")
-	assert_eq(status_lbl.modulate, Color("#c4de9f"))
+	assert_eq(status_lbl.text, tr(&"CARD_PRODUCTION_ACTIVE"))
+	assert_eq(_panel.get_node("%SelectedTileInfo/%ProductionAmounts").get_amount(ResourceType.Type.GOLD), 3)
+	assert_eq(status_lbl.modulate, BoardView.PLACEMENT_VALID)
 
 
 func test_bank_cycle_inspection_and_pips() -> void:
@@ -403,7 +407,8 @@ func test_bank_cycle_inspection_and_pips() -> void:
 
 	var status_lbl: Label = _panel.get_node("%SelectedTileInfo/%Status")
 	assert_true(status_lbl.visible)
-	assert_eq(status_lbl.text, "Cycle : 1 / 3 tours")
+	assert_true(status_lbl.text.contains("1/3"))
+	assert_eq(_panel.get_node("%SelectedTileInfo/%BankYield").text, "5%")
 	assert_eq(status_lbl.modulate, Color("#d9cbaa"))
 
 	# Set progress to 2 (due turn)
@@ -414,8 +419,8 @@ func test_bank_cycle_inspection_and_pips() -> void:
 	_click_board(Vector2i(1, 5))
 	await _tree.process_frame
 
-	assert_eq(status_lbl.text, "Échéance ce tour (+5 %)")
-	assert_eq(status_lbl.modulate, Color("#c4de9f"))
+	assert_true(status_lbl.text.contains(tr(&"CARD_DUE")))
+	assert_eq(status_lbl.modulate, BoardView.PLACEMENT_VALID)
 
 
 func test_safe_interest_arithmetic_and_bounds() -> void:

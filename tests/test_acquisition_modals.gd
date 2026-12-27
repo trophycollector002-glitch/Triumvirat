@@ -39,7 +39,7 @@ func test_initial_offers_match_domain_and_only_buttons_acquire() -> void:
 	for index: int in range(offers.size()):
 		_assert_offer(index, offers[index])
 	var first_card: TileInformation = _offer_info(0)
-	for relative_path: String in ["%Illustration", "%TileName", "%Description"]:
+	for relative_path: String in ["%Illustration", "%TileName", "%Category"]:
 		_click(first_card.get_node(relative_path))
 	assert_eq(_engine.get_player_reserve(1), [])
 	assert_eq(_engine.get_acquisition_proposals(), offers)
@@ -68,7 +68,7 @@ func test_incompatible_offer_remains_acquirable_and_empty_draft_can_be_skipped()
 	assert_eq(_acquisition._offers.get_child_count(), 2)
 	for index: int in range(offers.size()):
 		_assert_offer(index, offers[index])
-		assert_eq(_offer_info(index).get_node("%Compatibility").text, "STATUS_INCOMPATIBLE")
+		assert_eq(_offer_outline(index), BoardView.PLACEMENT_INVALID)
 	assert_false(_offer_button(0).disabled)
 	_click(_offer_button(0))
 	await _settle()
@@ -319,22 +319,20 @@ func _assert_offer(index: int, id: StringName) -> void:
 	var definition: TileDefinition = _engine.get_tile_definition(id)
 	assert_eq(offer._definition.id, id)
 	assert_eq(offer._tile_name.text, definition.name_key)
-	if definition.has_description():
-		assert_eq(offer._description.text, definition.description_key)
-		assert_true(offer._description.visible)
-	else:
-		assert_eq(offer._description.text, "")
-		assert_false(offer._description.visible)
 	assert_eq(offer._illustration.texture.resource_path, definition.texture_path)
 	assert_eq(offer._illustration.texture.get_size(), Vector2(128, 128))
 	assert_eq(offer._illustration.texture_filter, CanvasItem.TEXTURE_FILTER_NEAREST)
-	var production: String = offer._production.text
-	assert_false(production.contains("{amount}"))
-	if definition.base_gold_production > 0:
-		assert_true(production.contains(str(definition.base_gold_production)))
+	if definition.production_gold > 0:
+		assert_eq(offer._production_amounts.get_amount(ResourceType.Type.GOLD), definition.production_gold)
 	var compatible: bool = _engine.is_definition_placeable_on_board(_engine.get_active_player_id(), id)
-	assert_eq(offer._compatibility.text, "STATUS_COMPATIBLE" if compatible else "STATUS_INCOMPATIBLE")
+	assert_eq(_offer_outline(index), TileInformation.compatibility_color(compatible))
+	assert_false(offer.get_node("%AcquisitionRow").visible)
 	assert_false(_offer_button(index).disabled)
+
+
+func _offer_outline(index: int) -> Color:
+	var surface: PanelContainer = _acquisition._offers.get_child(index)
+	return (surface.get_theme_stylebox(&"panel") as StyleBoxFlat).border_color
 
 
 func _offer_info(index: int) -> TileInformation:

@@ -12,11 +12,15 @@ signal purchase_requested(
 )
 signal closed
 
+const _TILE_INFORMATION := preload("res://src/scenes/match/tile_information.tscn")
+
 var _coords: Vector2i = Vector2i(-1, -1)
 var _merchant_def: TileDefinition
 var _player_id: int
 var _player_name: String = ""
 var _player_gold: int = 0
+var _player_military: int = 0
+var _player_faith: int = 0
 var _turn_id: int = 0
 var _match_generation: int = -1
 var _reserve_revision: int = -1
@@ -73,6 +77,8 @@ func present(
 	_player_id = player.id
 	_player_name = player.display_name
 	_player_gold = player.gold
+	_player_military = player.military
+	_player_faith = player.faith
 	_turn_id = turn_id
 	_match_generation = match_generation
 	_reserve_revision = reserve_revision
@@ -185,140 +191,30 @@ func _build_offers() -> void:
 func _add_offer_card(index: int, def: TileDefinition, placeable: bool) -> void:
 	var card := PanelContainer.new()
 	card.theme_type_variation = &"TileOffer"
-	card.custom_minimum_size = Vector2(280, 0)
+	card.custom_minimum_size.x = 354
 	_offers.add_child(card)
+	TileInformation.show_compatibility(card, placeable)
 
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override(&"separation", 10)
+	column.add_theme_constant_override(&"separation", 12)
 	card.add_child(column)
 
-	# 1. Illustration
-	var illustration := TextureRect.new()
-	illustration.custom_minimum_size = Vector2(128, 128)
-	illustration.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	illustration.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	illustration.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	illustration.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	illustration.texture = load(def.texture_path) as Texture2D
-	column.add_child(illustration)
+	var information := _TILE_INFORMATION.instantiate() as TileInformation
+	information.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_child(information)
+	information.show_tile(def, 0, false, _player_gold, _player_military, _player_faith,
+		TileInformation.Context.MERCHANT)
 
-	# 2. Tile Name
-	var tile_name := Label.new()
-	tile_name.text = tr(def.name_key)
-	tile_name.add_theme_font_size_override(&"font_size", 22)
-	tile_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	column.add_child(tile_name)
-
-	# 3. Description
-	if def.has_description():
-		var description := Label.new()
-		description.text = tr(def.description_key)
-		description.add_theme_font_size_override(&"font_size", 15)
-		description.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		column.add_child(description)
-
-	# 4. Production
-	var production := Label.new()
-	production.theme_type_variation = &"LabelMuted"
-	production.add_theme_font_size_override(&"font_size", 15)
-	production.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var prod_bar: ResourceAmountsBar = null
-
-	if def.requires_road_connection:
-		production.text = tr(&"PROD_ROAD_CONNECTED").format({"amount": def.production_gold})
-	elif def.is_periodic:
-		production.text = tr(&"PROD_PERIODIC_INTEREST").format({
-			"rate": def.periodic_interest_rate_percent,
-			"turns": def.periodic_cycle_turns
-		})
-	elif def.production_gold == 0 and def.production_military == 0 and def.production_faith == 0:
-		production.text = tr(&"PROD_NONE")
-	elif def.production_gold > 0 and def.production_military == 0 and def.production_faith == 0:
-		production.text = tr(&"PROD_GOLD_PER_TURN").format({"amount": def.production_gold})
-		prod_bar = ResourceAmountsBar.new()
-		prod_bar.set_resources(def.production_gold, 0, 0, -1, -1, -1, true, 14)
-	elif def.production_military > 0 and def.production_gold == 0 and def.production_faith == 0:
-		production.text = tr(&"PROD_MILITARY_PER_TURN").format({"amount": def.production_military})
-		prod_bar = ResourceAmountsBar.new()
-		prod_bar.set_resources(0, def.production_military, 0, -1, -1, -1, true, 14)
-	elif def.production_faith > 0 and def.production_gold == 0 and def.production_military == 0:
-		production.text = tr(&"PROD_FAITH_PER_TURN").format({"amount": def.production_faith})
-		prod_bar = ResourceAmountsBar.new()
-		prod_bar.set_resources(0, 0, def.production_faith, -1, -1, -1, true, 14)
-	else:
-		production.text = tr(&"PROD_PREFIX")
-		prod_bar = ResourceAmountsBar.new()
-		prod_bar.set_resources(def.production_gold, def.production_military, def.production_faith, -1, -1, -1, true, 14)
-	column.add_child(production)
-	if prod_bar != null:
-		column.add_child(prod_bar)
-
-	# 5. Geometric Compatibility
-	var compatibility := Label.new()
-	compatibility.add_theme_font_size_override(&"font_size", 15)
-	compatibility.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	compatibility.text = tr(&"STATUS_COMPATIBLE") if placeable else tr(&"STATUS_INCOMPATIBLE")
-	compatibility.modulate = Color("#c4de9f") if placeable else Color("#ffb59c")
-	column.add_child(compatibility)
-
-	# 6. Costs separator / container
-	var separator := HSeparator.new()
-	column.add_child(separator)
-
-	# Construction Cost (placement_cost)
-	var construction_cost := Label.new()
-	construction_cost.theme_type_variation = &"LabelMuted"
-	construction_cost.add_theme_font_size_override(&"font_size", 15)
-	construction_cost.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var cost_gold: int = def.placement_cost_gold
-	var cost_mil: int = def.placement_cost_military
-	var cost_faith: int = def.placement_cost_faith
-
-	var cost_bar: ResourceAmountsBar = null
-	if cost_gold == 0 and cost_mil == 0 and cost_faith == 0:
-		construction_cost.text = tr(&"MERCHANT_FREE_CONSTRUCTION")
-	else:
-		if cost_mil == 0 and cost_faith == 0:
-			construction_cost.text = tr(&"MERCHANT_CONSTRUCTION_COST").format({"cost": cost_gold})
-		else:
-			construction_cost.text = tr(&"COST_MULTI_PREFIX")
-		cost_bar = ResourceAmountsBar.new()
-		cost_bar.set_resources(cost_gold, cost_mil, cost_faith, -1, -1, -1, false, 14)
-	column.add_child(construction_cost)
-	if cost_bar != null:
-		column.add_child(cost_bar)
-
-	# Purchase Cost (purchase_price)
-	var purchase_cost := Label.new()
-	purchase_cost.add_theme_font_size_override(&"font_size", 18)
-	purchase_cost.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	purchase_cost.text = tr(&"MERCHANT_PURCHASE_COST").format({"cost": def.purchase_price})
-
-	var is_affordable: bool = (_player_gold >= def.purchase_price)
-	if is_affordable:
-		purchase_cost.modulate = Color("#d9cbaa")
-	else:
-		purchase_cost.modulate = Color("#ff847e") # Insufficient funds color (D087, D108, D124)
-	column.add_child(purchase_cost)
-
-	# Missing Gold feedback
-	if not is_affordable:
-		var missing_gold := Label.new()
-		var missing: int = def.purchase_price - _player_gold
-		missing_gold.text = tr(&"RESTRICTION_INSUFFICIENT_PURCHASE_GOLD").format({"missing": missing})
-		missing_gold.add_theme_font_size_override(&"font_size", 13)
-		missing_gold.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		missing_gold.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		missing_gold.modulate = Color("#ff847e")
-		column.add_child(missing_gold)
-
-	# 7. Purchase Button
 	var button := Button.new()
-	button.text = tr(&"MERCHANT_PURCHASE_ACTION")
+	button.text = tr(&"CARD_PURCHASE_ACTION").format({"cost": def.purchase_price})
+	button.icon = load(ResourceType.get_icon_path(ResourceType.Type.GOLD)) as Texture2D
+	button.add_theme_constant_override(&"icon_max_width", 20)
 	button.theme_type_variation = &"PrimaryAction"
-	button.custom_minimum_size = Vector2(0, 48)
-	button.disabled = not is_affordable
+	button.custom_minimum_size.y = 48
+	button.disabled = _player_gold < def.purchase_price
+	if button.disabled:
+		button.tooltip_text = tr(&"RESTRICTION_INSUFFICIENT_PURCHASE_GOLD").format({
+			"missing": def.purchase_price - _player_gold})
 	button.pressed.connect(_on_offer_purchase_pressed.bind(index, def))
 	column.add_child(button)
 

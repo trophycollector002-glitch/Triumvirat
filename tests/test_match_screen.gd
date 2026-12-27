@@ -124,12 +124,12 @@ func test_reserve_presentation_and_configurable_capacity() -> void:
 	assert_false(_panel.get_node("%EmptySelection").visible)
 	assert_true(_panel.get_node("%SelectedTileInfo").visible)
 	assert_eq(_panel.get_node("%SelectedTileInfo/%TileName").text, "TILE_HOUSE_NAME")
-	# House has no description: description label must be hidden (D068)
-	assert_false(_panel.get_node("%SelectedTileInfo/%Description").visible)
+	# The compact header identifies the house by category.
+	assert_eq(_panel.get_node("%SelectedTileInfo/%Category").text, tr(&"CATEGORY_RESIDENTIAL"))
 	assert_true(_board.is_constructing())
 
 
-func test_optional_tile_descriptions_behavior() -> void:
+func test_tile_metadata_and_contextual_category() -> void:
 	await _tree.process_frame
 	# Verify initial basic tiles have no description, while economic tiles have descriptions (D068, D078)
 	for id: StringName in [&"house", &"straight_road", &"road_curve", &"road_end"]:
@@ -145,24 +145,14 @@ func test_optional_tile_descriptions_behavior() -> void:
 		assert_ne(def.description_key, &"")
 
 	var info: TileInformation = _panel.get_node("%SelectedTileInfo")
-	var desc_label: Label = info.get_node("%Description")
-
-	# 1. Tile without description: hidden, empty text
-	var house_def: TileDefinition = _engine.get_tile_definition(&"house")
-	info.show_tile(house_def)
-	assert_false(desc_label.visible, "Description label must be hidden when definition has no description")
-	assert_eq(desc_label.text, "")
-
-	# 2. Economic tile with description: visible, displays text
-	var bank_def: TileDefinition = _engine.get_tile_definition(&"bank")
-	info.show_tile(bank_def)
-	assert_true(desc_label.visible, "Description label must be visible for bank")
-	assert_eq(desc_label.text, "TILE_BANK_DESC")
-
-	# 3. Switching back to tile without description does NOT retain previous description
-	info.show_tile(house_def)
-	assert_false(desc_label.visible, "Switching back to tile without description must hide description label")
-	assert_eq(desc_label.text, "", "Switching back must clear description text without retaining stale content")
+	var category: Label = info.get_node("%Category")
+	info.show_tile(_engine.get_tile_definition(&"house"))
+	assert_eq(category.text, tr(&"CATEGORY_RESIDENTIAL"))
+	info.show_tile(_engine.get_tile_definition(&"bank"))
+	assert_eq(category.text, tr(&"CATEGORY_ECONOMIC"))
+	info.show_tile(_engine.get_tile_definition(&"straight_road"))
+	assert_eq(category.text, tr(&"CATEGORY_ROAD"))
+	assert_false(info.has_node("%Description"))
 
 
 func test_direct_placement_activation_slot_switching_and_cancellation() -> void:

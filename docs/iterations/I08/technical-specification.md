@@ -312,11 +312,13 @@ func _check_territorial_elimination() -> void:
 
 ## 7. Interface & Board Presentation Contracts
 
-### 7.1 Placed-Tile Inspection (`TileInspectionPanel`)
-- Displays intrinsic and effective military/religious resistance.
-- Displays current / max Physical Integrity and Religious Loyalty.
-- Contextual "Attack" / "Influence" button showing cost and cooldown.
-- Contextual "Repair" / "Restore Loyalty" button with point stepper and cost preview.
+### 7.1 Contextual Tile Information (I08-P02-F02)
+
+`TileInformation` reuses `ResourceAmountsBar` in the four presentation contexts. The Information and Details portions share a height budget and toggle inside the same container. The identity header and footer sit outside the tab contents. Sidebar reserve geometry uses the read-only compatibility query used by draft and merchant offers, with an orientation argument for the selected construction preview. Both the board and cards use the same outline colors.
+
+Placed inspection uses the tile snapshot, definition, geometric province, road connectivity, and the tile owner's resource balance. The instance records whether the existing remaining cooldown is the initial construction delay for display purposes. Confrontation eligibility is still governed by the existing commands and cooldown values.
+
+Loyalty, protection, and repair presentation belong to their corresponding gameplay increments.
 
 ### 7.2 Board Targeting Mode (`BoardView`, `MatchScreen`)
 - State machine: `NORMAL` $\leftrightarrow$ `OFFENSIVE_TARGETING`.

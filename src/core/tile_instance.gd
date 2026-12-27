@@ -23,6 +23,7 @@ var religious_loyalty: int = 1
 
 # Offensive cooldown (D167, D168) - owner turns remaining until available (0 = ready)
 var offensive_cooldown_turns: int = 0
+var has_initial_attack_delay: bool = false
 
 # Natural recovery cycle tracking (D192, D194) - owner turns accumulated in current cycle
 var natural_recovery_physical_progress: int = 0
@@ -52,6 +53,7 @@ func copy() -> TileInstance:
 	dup.physical_integrity = physical_integrity
 	dup.religious_loyalty = religious_loyalty
 	dup.offensive_cooldown_turns = offensive_cooldown_turns
+	dup.has_initial_attack_delay = has_initial_attack_delay
 	dup.natural_recovery_physical_progress = natural_recovery_physical_progress
 	dup.natural_recovery_loyalty_progress = natural_recovery_loyalty_progress
 	dup.is_active_ability_locked = is_active_ability_locked

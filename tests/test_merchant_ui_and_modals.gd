@@ -127,7 +127,7 @@ func test_01_opening_offers_from_owned_connected_merchant() -> void:
 
 	assert_true(consult_btn.visible, "Consult button must be visible for owned merchant")
 	assert_false(consult_btn.disabled, "Consult button must be enabled when connected and ready")
-	assert_eq(status_lbl.text, tr(&"MERCHANT_STATUS_READY"))
+	assert_eq(status_lbl.text, tr(&"CARD_TRADES_LEFT").format({"count": 1}))
 
 	# Open commercial modal via button press
 	consult_btn.emit_signal(&"pressed")
@@ -156,7 +156,7 @@ func test_02_disabled_activation_for_disconnected_or_exhausted_merchants() -> vo
 
 	assert_true(consult_btn.visible)
 	assert_true(consult_btn.disabled, "Button must be disabled when disconnected")
-	assert_eq(status_lbl.text, tr(&"RESTRICTION_MERCHANT_DISCONNECTED"))
+	assert_eq(status_lbl.text, tr(&"MERCHANT_STATUS_DISCONNECTED"))
 
 	# Case B: Connected merchant with exhausted allowance
 	var exh_coords := Vector2i(1, 4)
@@ -168,7 +168,7 @@ func test_02_disabled_activation_for_disconnected_or_exhausted_merchants() -> vo
 
 	assert_true(consult_btn.visible)
 	assert_true(consult_btn.disabled, "Button must be disabled when allowance is exhausted")
-	assert_eq(status_lbl.text, tr(&"RESTRICTION_MERCHANT_ALREADY_USED"))
+	assert_eq(status_lbl.text, tr(&"MERCHANT_STATUS_USED"))
 
 
 func test_03_read_only_inspection_of_opponent_merchants() -> void:
@@ -233,7 +233,9 @@ func test_05_offer_identity_and_rng_stability_across_opening_closing_reopening()
 	assert_false(_merchant_modal.visible)
 	assert_eq(_engine.get_merchant_offers(coords), initial_offers)
 
-	# Reopen
+	# Reinspect the merchant after the modal clears the sidebar selection.
+	_board.tile_inspected.emit(coords)
+	await _settle()
 	consult_btn.emit_signal(&"pressed")
 	await _settle()
 	assert_true(_merchant_modal.visible)
@@ -806,7 +808,7 @@ func test_18_guild_production_and_hud_forecast_integration() -> void:
 	_board.tile_inspected.emit(guild_coords)
 	await _settle()
 	var tile_info: TileInformation = _construction.get_node("%SelectedTileInfo")
-	assert_eq(tile_info.get_node("%Status").text, tr(&"INSPECTION_CONDITION_ACTIVE").format({"amount": 2}))
+	assert_eq(tile_info.get_node("%Status").text, tr(&"CARD_PRODUCTION_ACTIVE"))
 
 	# Case C: Bank interest forecast interaction with merchant purchase
 	# Place Bank at (0, 4) with progress 2 (cycle 3, interest due this turn), give player 7 gold.

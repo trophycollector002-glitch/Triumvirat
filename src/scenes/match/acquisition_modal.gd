@@ -8,6 +8,8 @@ const _TILE_INFORMATION := preload("res://src/scenes/match/tile_information.tscn
 
 var _player_id: int
 var _player_gold: int = 0
+var _player_military: int = 0
+var _player_faith: int = 0
 var _turn_id: int
 var _reserve_count: int
 var _capacity: int
@@ -25,6 +27,8 @@ func present(player: PlayerState, turn_id: int, capacity: int, definitions: Arra
 		compatibility: Array[bool]) -> void:
 	_player_id = player.id
 	_player_gold = player.gold
+	_player_military = player.military
+	_player_faith = player.faith
 	_turn_id = turn_id
 	_reserve_count = player.get_reserve_count()
 	_capacity = capacity
@@ -51,6 +55,7 @@ func show_rejection() -> void:
 func _add_offer(definition: TileDefinition, placeable: bool, index: int) -> void:
 	var surface := PanelContainer.new()
 	surface.theme_type_variation = &"TileOffer"
+	surface.custom_minimum_size.x = 354
 	_offers.add_child(surface)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override(&"separation", 12)
@@ -59,8 +64,8 @@ func _add_offer(definition: TileDefinition, placeable: bool, index: int) -> void
 	var information := _TILE_INFORMATION.instantiate() as TileInformation
 	information.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(information)
-	information.show_tile(definition, 0, false, _player_gold)
-	information.show_compatibility(placeable)
+	information.show_tile(definition, 0, false, _player_gold, _player_military, _player_faith, TileInformation.Context.DRAFT)
+	TileInformation.show_compatibility(surface, placeable)
 
 	var button := Button.new()
 	button.text = "BTN_REPLACE" if _reserve_count >= _capacity else "BTN_ACQUIRE"

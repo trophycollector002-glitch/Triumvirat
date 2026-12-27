@@ -36,7 +36,7 @@ func open(player_id: int, turn_id: int, proposal_index: int, definition: TileDef
 	_capacity = capacity
 	_confirm.disabled = true
 	%Feedback.hide()
-	_information.show_tile(definition)
+	_information.show_tile(definition, 0, false, -1, -1, -1, TileInformation.Context.DRAFT)
 	for child: Node in _slots.get_children():
 		_slots.remove_child(child)
 		child.queue_free()

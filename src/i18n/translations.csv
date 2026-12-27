@@ -193,3 +193,42 @@ SPECIAL_BANK_DESC,Intérêts de {rate}% tous les {turns} tours,Interest of {rate
 SPECIAL_BANK_CYCLE_INFO,Cycle de production de {turns} tours,Production cycle of {turns} turns
 SPECIAL_ROAD_REQ_DESC,Nécessite une route pour produire,Requires a road to produce
 SPECIAL_ROAD_UNCONNECTED,Doit être relié à une route,Must be connected to a road
+CARD_INFORMATION,Information,Information
+CARD_DETAILS,Détails,Details
+CARD_CONSTRUCTION,Construction,Construction
+CARD_ACQUISITION,Acquisition,Acquisition
+CARD_FREE,Gratuite,Free
+CARD_FIXED,Orientation fixe,Fixed orientation
+CARD_ROTATABLE,Rotation autorisée,Rotation allowed
+CARD_PER_TURN,Par tour,Per turn
+CARD_INTEREST,Intérêts,Interest
+CARD_EVERY_OWNER_TURNS,Tous les {turns} tours du propriétaire,Every {turns} owner turns
+CARD_BANK_PROGRESS,Cycle bancaire : {progress}/{turns} tours.,Bank cycle: {progress}/{turns} turns.
+CARD_BANK_DUE,Intérêts dus à la prochaine résolution du propriétaire.,Interest due on the owner’s next resolution.
+CARD_ROAD_REQUIRED,Raccordement requis,Road connection required
+CARD_PRODUCTION_ACTIVE,Production active,Production active
+CARD_PRODUCTION_INACTIVE,Inactive · route non raccordée,Inactive · no road connection
+CARD_INTEGRITY,Intégrité,Integrity
+CARD_RESISTANCE,Résistance militaire,Military resistance
+CARD_POWER,Puissance,Power
+CARD_RANGE,Portée,Range
+CARD_COOLDOWN,Recharge,Cooldown
+CARD_ACTIVATION,Coût,Cost
+CARD_RANGE_TOOLTIP,Distance de Manhattan en cases,Manhattan distance in cells
+CARD_COOLDOWN_TOOLTIP,Recharge après une attaque en tours du propriétaire,Cooldown after an attack in owner turns
+CARD_ATTACK_COST_TOOLTIP,Coût d’activation en puissance militaire,Activation cost in Military Power
+CARD_TARGETING_DETAILS,Distance de Manhattan. Cible : tuile ennemie voisine de votre territoire.,Manhattan distance. Target: an enemy tile adjacent to your territory.
+CARD_ATTACK_DETAILS,Puissance {power} · portée {range},Power {power} · range {range}
+CARD_ATTACK_RECURRENCE,Coût : {cost} militaire · recharge : {turns} tours,Cost: {cost} Military Power · cooldown: {turns} turns
+CARD_INITIAL_DELAY,Activation au prochain tour du propriétaire,Activates on the owner’s next turn
+CARD_COOLDOWN_LEFT,Recharge restante : {turns} tour(s),Cooldown remaining: {turns} turn(s)
+CARD_ACTION_PHASE_ONLY,Disponible en phase d’action,Available during the action phase
+CARD_ATTACK_ACTION,Attaquer · {cost},Attack · {cost}
+CARD_COMMERCE,Commerce,Commerce
+CARD_MERCHANT_OFFERS,Offres avec route raccordée,Offers with a road connection
+CARD_TRADES_LEFT,Route raccordée · achats restants : {count},Road connected · purchases left: {count}
+CARD_PLACEMENT_HELP,Cliquez sur une case surlignée. Échap ou clic droit pour annuler.,Click a highlighted cell. Esc or right-click to cancel.
+CARD_DUE,À échéance,Due
+CARD_PRODUCTION,Production,Production
+CARD_INTEGRITY_DETAILS,Intégrité {current}/{max} · manque {missing},Integrity {current}/{max} · {missing} missing
+CARD_PURCHASE_ACTION,Acheter · {cost},Purchase · {cost}

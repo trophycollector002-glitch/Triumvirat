@@ -272,7 +272,8 @@ func get_recent_province_activations() -> Array[Dictionary]:
 
 
 ## Evaluates pure geometric placement compatibility on the board, independent of player treasury or allowances.
-func is_definition_placeable_on_board(player_id: int, definition_id: StringName) -> bool:
+func is_definition_placeable_on_board(player_id: int, definition_id: StringName,
+		orientation: int = -1) -> bool:
 	if _board == null or not _players.has(player_id):
 		return false
 	var definition: TileDefinition = _catalog.get_definition(definition_id)
@@ -281,14 +282,16 @@ func is_definition_placeable_on_board(player_id: int, definition_id: StringName)
 	var test_player := PlayerState.new(player_id, _players[player_id].color, _players[player_id].gold)
 	test_player.placement_allowance = 1
 	var orientations := definition.get_allowed_orientations()
+	if orientation >= 0:
+		orientations = [orientation]
 	var board_size: Vector2i = _board.get_size()
 	for y: int in range(board_size.y):
 		for x: int in range(board_size.x):
 			var coords := Vector2i(x, y)
 			if not _board.is_cell_occupied(coords):
-				for orientation: int in orientations:
+				for candidate_orientation: int in orientations:
 					if PlacementValidator.validate_placement(
-							_board, test_player, coords, definition, _catalog, orientation).is_valid:
+							_board, test_player, coords, definition, _catalog, candidate_orientation).is_valid:
 						return true
 	return false
 
@@ -592,6 +595,7 @@ func try_place_from_reserve(player_id: int, expected_turn_id: int, coords: Vecto
 
 	if def.has_offensive_ability:
 		new_tile.offensive_cooldown_turns = 1
+		new_tile.has_initial_attack_delay = true
 
 	_board_revision += 1
 
@@ -787,6 +791,7 @@ func _start_turn() -> void:
 	for tile: TileInstance in _board.get_player_tiles(_active_player_id):
 		if tile.offensive_cooldown_turns > 0:
 			tile.offensive_cooldown_turns -= 1
+		tile.has_initial_attack_delay = false
 		tile.is_active_ability_locked = false
 
 	_generate_proposals()

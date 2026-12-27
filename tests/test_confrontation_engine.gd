@@ -105,6 +105,7 @@ func test_initial_offensive_availability_delay_and_exact_cooldown_counting() -> 
 	assert_not_null(barracks)
 	# D168: initial cooldown turns is 1, unavailable on T1
 	assert_eq(barracks.offensive_cooldown_turns, 1, "Barracks must have cooldown 1 on construction turn")
+	assert_true(barracks.has_initial_attack_delay)
 
 	# Setup a target for P2 at (2, 5)
 	var board: BoardState = engine.get_board()
@@ -127,6 +128,7 @@ func test_initial_offensive_availability_delay_and_exact_cooldown_counting() -> 
 	assert_eq(engine.get_active_player_id(), 2)
 	barracks = engine.get_tile(Vector2i(1, 5))
 	assert_eq(barracks.offensive_cooldown_turns, 1, "Opponent turn must not decrement cooldown")
+	assert_true(barracks.has_initial_attack_delay)
 	var t2: int = engine.get_turn_id()
 	assert_true(engine.resolve_acquisition_skip(2, t2))
 	assert_not_null(engine.begin_turn_resolution(t2))
@@ -136,6 +138,7 @@ func test_initial_offensive_availability_delay_and_exact_cooldown_counting() -> 
 	assert_eq(engine.get_active_player_id(), 1)
 	barracks = engine.get_tile(Vector2i(1, 5))
 	assert_eq(barracks.offensive_cooldown_turns, 0, "Cooldown must be 0 on owner turn T2")
+	assert_false(barracks.has_initial_attack_delay)
 
 	var t3: int = engine.get_turn_id()
 	assert_true(engine.resolve_acquisition_skip(1, t3))

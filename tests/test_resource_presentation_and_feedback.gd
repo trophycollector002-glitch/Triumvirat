@@ -146,17 +146,17 @@ func test_tile_information_multi_resource_costs_and_production() -> void:
 
 	# Barracks: cost 3 gold, prod +2 military
 	info.show_tile(barracks, 0, false, 5, 0, 0)
-	assert_eq(info._cost.text, "Construction : 3 or" if TranslationServer.get_locale().begins_with("fr") else "Construction: 3 gold")
+	assert_eq(info._cost.text, tr(&"CARD_CONSTRUCTION"))
 	assert_eq(info._cost_amounts.get_displayed_resource_types(), [ResourceType.Type.GOLD])
 	assert_eq(info._cost_amounts.get_amount(ResourceType.Type.GOLD), 3)
 	assert_false(info._cost_amounts.is_resource_insufficient(ResourceType.Type.GOLD))
-	assert_eq(info._production.text, "Production : +2 puissance militaire / tour" if TranslationServer.get_locale().begins_with("fr") else "Production: +2 military power / turn")
+	assert_eq(info._production.text, tr(&"CARD_PER_TURN"))
 	assert_eq(info._production_amounts.get_displayed_resource_types(), [ResourceType.Type.MILITARY])
 	assert_eq(info._production_amounts.get_amount(ResourceType.Type.MILITARY), 2)
 
 	# Church: cost 3 gold, prod +2 faith
 	info.show_tile(church, 0, false, 5, 0, 0)
-	assert_eq(info._production.text, "Production : +2 foi / tour" if TranslationServer.get_locale().begins_with("fr") else "Production: +2 faith / turn")
+	assert_eq(info._production.text, tr(&"CARD_PER_TURN"))
 	assert_eq(info._production_amounts.get_displayed_resource_types(), [ResourceType.Type.FAITH])
 	assert_eq(info._production_amounts.get_amount(ResourceType.Type.FAITH), 2)
 
@@ -198,13 +198,13 @@ func test_tile_information_multi_resource_costs_and_production() -> void:
 	var old_locale: String = TranslationServer.get_locale()
 	TranslationServer.set_locale("en")
 	info.show_tile(mixed, 0, false, 5, 3, 2)
-	assert_eq(info._cost.text, "Construction:")
-	assert_eq(info._production.text, "Production:")
+	assert_eq(info._cost.text, tr(&"CARD_CONSTRUCTION"))
+	assert_eq(info._production.text, tr(&"CARD_PER_TURN"))
 
 	TranslationServer.set_locale("fr")
 	info.show_tile(mixed, 0, false, 5, 3, 2)
-	assert_eq(info._cost.text, "Construction :")
-	assert_eq(info._production.text, "Production :")
+	assert_eq(info._cost.text, tr(&"CARD_CONSTRUCTION"))
+	assert_eq(info._production.text, tr(&"CARD_PER_TURN"))
 	TranslationServer.set_locale(old_locale)
 
 	info.queue_free()

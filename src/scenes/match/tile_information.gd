@@ -5,269 +5,156 @@ signal rotation_requested(step: int)
 signal consult_offers_requested(coords: Vector2i)
 signal attack_requested(coords: Vector2i)
 
-const TAB_CONSTRUCTION: StringName = &"construction"
-const TAB_DEFENSE: StringName = &"defense"
-const TAB_ATTACK: StringName = &"attack"
-const TAB_SPECIAL: StringName = &"special"
+enum Context { DRAFT, MERCHANT, RESERVE, PLACED }
 
+const TAB_INFORMATION: StringName = &"information"
+const TAB_DETAILS: StringName = &"details"
+const PLACEMENT_VALID := BoardView.PLACEMENT_VALID
+const PLACEMENT_INVALID := BoardView.PLACEMENT_INVALID
+const _MILITARY := Color("#e67c76")
+const _MUTED := Color("#d9cbaa")
+const _AMBER := Color("#ffbf7d")
+const _ICONS := {
+	&"lock": preload("res://assets/icons/tile_card/lock.svg"),
+	&"rotation": preload("res://assets/icons/tile_card/rotation.svg"),
+	&"construction": preload("res://assets/icons/tile_card/construction.svg"),
+	&"shield": preload("res://assets/icons/tile_card/shield.svg"),
+	&"power": preload("res://assets/icons/tile_card/power.svg"),
+	&"range": preload("res://assets/icons/tile_card/range.svg"),
+	&"cooldown": preload("res://assets/icons/tile_card/cooldown.svg"),
+	&"commerce": preload("res://assets/icons/tile_card/commerce.svg"),
+}
+
+var _context: Context = Context.RESERVE
 var _definition: TileDefinition
-var _orientation: int = 0
-var _can_rotate: bool = false
-var _player_gold: int = -1
-var _player_military: int = -1
-var _player_faith: int = -1
-var _max_physical: int = 1
-var _max_loyalty: int = 1
+var _tile: TileInstance
+var _orientation: int
+var _can_rotate: bool
+var _gold: int
+var _military: int
+var _faith: int
+var _condition_met: bool
+var _owner_key: String
+var _owner_color: Color
+var _province_key: StringName
+var _is_owned: bool
+var _can_act: bool
+var _initial_delay: bool
+var _tile_key: Array = []
+var _active_tab: StringName = TAB_INFORMATION
 
-# Inspection state
-var _is_inspection: bool = false
-var _inspected_tile: TileInstance
-var _condition_met: bool = false
-var _owner_name: String = ""
-var _owner_color: Color = Color.WHITE
-var _is_owned: bool = false
-var _can_act: bool = false
-
-# Tab tracking
-var _active_tab: StringName = TAB_CONSTRUCTION
-var _last_tile_identity: String = ""
-
-# --- Header Nodes ---
 @onready var _illustration: TextureRect = %Illustration
 @onready var _tile_name: Label = %TileName
-@onready var _owner: Label = %Owner
-@onready var _category: Label = %Category
-@onready var _description: Label = %Description
-@onready var _rotation_controls: HBoxContainer = %RotationControls
-@onready var _rotate_ccw: Button = %RotateCounterclockwise
-@onready var _rotate_cw: Button = %RotateClockwise
-
-# --- Permanent Summary Nodes ---
-@onready var _summary_card: PanelContainer = %SummaryCard
-@onready var _summary_cost_badge: HBoxContainer = %SummaryCostBadge
-@onready var _summary_cost_icon: TextureRect = %SummaryCostIcon
-@onready var _summary_cost_label: Label = %SummaryCostLabel
-@onready var _summary_prod_badge: HBoxContainer = %SummaryProdBadge
-@onready var _summary_prod_icon: TextureRect = %SummaryProdIcon
-@onready var _summary_prod_label: Label = %SummaryProdLabel
-@onready var _summary_integrity_badge: HBoxContainer = %SummaryIntegrityBadge
-@onready var _summary_integrity_icon: TextureRect = %SummaryIntegrityIcon
-@onready var _summary_integrity_label: Label = %SummaryIntegrityLabel
-
-# --- Tab Navigation Nodes ---
-@onready var _tab_header: HBoxContainer = %TabHeader
-@onready var _tab_construction: Button = %TabConstruction
-@onready var _tab_defense: Button = %TabDefense
-@onready var _tab_attack: Button = %TabAttack
-@onready var _tab_special: Button = %TabSpecial
-
-# --- Panels Container & Detail Panels ---
-@onready var _panels_container: PanelContainer = %PanelsContainer
-@onready var _panel_construction: VBoxContainer = %ConstructionPanel
 @onready var _cost: Label = %Cost
 @onready var _cost_amounts: ResourceAmountsBar = %CostAmounts
 @onready var _production: Label = %Production
 @onready var _production_amounts: ResourceAmountsBar = %ProductionAmounts
-@onready var _requirement_label: Label = %RequirementLabel
-@onready var _compatibility: Label = %Compatibility
-
-@onready var _panel_defense: VBoxContainer = %DefensePanel
-@onready var _resistance_label: Label = %ResistanceLabel
-@onready var _integrity: Label = %IntegrityLabel
-@onready var _integrity_gauge: ProgressBar = %IntegrityGauge
-@onready var _destruction_note: Label = %DestructionNote
-
-@onready var _panel_attack: VBoxContainer = %AttackPanel
-@onready var _attack_power_stat: Label = %PowerStat
-@onready var _attack_range_stat: Label = %RangeStat
-@onready var _attack_cooldown_stat: Label = %CooldownStat
-@onready var _confrontation_action: VBoxContainer = %ConfrontationAction
-@onready var _ability_name: Label = %AbilityNameLabel
-@onready var _ability_details: Label = %AbilityDetailsLabel
-@onready var _ability_costs: ResourceAmountsBar = %AbilityCostAmounts
-@onready var _ability_status: Label = %AbilityStatusLabel
-
-@onready var _panel_special: VBoxContainer = %SpecialPanel
-@onready var _status: Label = %Status
-@onready var _special_desc_label: Label = %SpecialDescLabel
-@onready var _merchant_action: VBoxContainer = %MerchantAction
-@onready var _merchant_status: Label = %MerchantStatusLabel
-
-# --- Persistent Primary Action ---
-@onready var _persistent_action: VBoxContainer = %PersistentAction
-@onready var _attack_btn: Button = %AttackButton
-@onready var _consult_offers: Button = %ConsultOffersButton
 
 
 func _ready() -> void:
-	_rotate_ccw.pressed.connect(func() -> void: rotation_requested.emit(-1))
-	_rotate_cw.pressed.connect(func() -> void: rotation_requested.emit(1))
-	_consult_offers.pressed.connect(_on_consult_offers_pressed)
-	_attack_btn.pressed.connect(_on_attack_pressed)
+	%RotateClockwise.pressed.connect(func() -> void: rotation_requested.emit(1))
+	%RotateCounterclockwise.pressed.connect(func() -> void: rotation_requested.emit(-1))
+	%InformationTab.pressed.connect(select_tab.bind(TAB_INFORMATION))
+	%DetailsTab.pressed.connect(select_tab.bind(TAB_DETAILS))
+	%IntegrityGauge.draw.connect(_draw_integrity)
+	%RangeDiagram.draw.connect(_draw_range)
+	%RangeDiagram.resized.connect(%RangeDiagram.queue_redraw)
+	%IntegrityGauge.resized.connect(%IntegrityGauge.queue_redraw)
+	%AttackButton.pressed.connect(func() -> void:
+		if _tile != null and not %AttackButton.disabled:
+			attack_requested.emit(_tile.grid_coords))
+	%ConsultOffersButton.pressed.connect(func() -> void:
+		if _tile != null and not %ConsultOffersButton.disabled:
+			consult_offers_requested.emit(_tile.grid_coords))
 
-	_tab_construction.pressed.connect(select_tab.bind(TAB_CONSTRUCTION))
-	_tab_defense.pressed.connect(select_tab.bind(TAB_DEFENSE))
-	_tab_attack.pressed.connect(select_tab.bind(TAB_ATTACK))
-	_tab_special.pressed.connect(select_tab.bind(TAB_SPECIAL))
-
-	_summary_cost_icon.texture = load(ResourceType.get_icon_path(ResourceType.Type.GOLD)) as Texture2D
-	_summary_integrity_icon.texture = load(ResourceType.get_icon_path(ResourceType.Type.MILITARY)) as Texture2D
-
-
-func _on_consult_offers_pressed() -> void:
-	if _inspected_tile != null and _definition != null and _definition.is_merchant:
-		consult_offers_requested.emit(_inspected_tile.grid_coords)
-
-
-func _on_attack_pressed() -> void:
-	if _inspected_tile != null and _definition != null and _definition.has_offensive_ability:
-		attack_requested.emit(_inspected_tile.grid_coords)
+	%Glyph.texture = _ICONS[&"construction"]
+	%AcquisitionIcon.texture = _ICONS[&"commerce"]
+	%DefenseIcon.texture = _ICONS[&"shield"]
+	%DefenseIcon.modulate = _MILITARY
+	%CommerceIcon.texture = _ICONS[&"commerce"]
+	%RotateClockwise.icon = _ICONS[&"rotation"]
+	%RotateCounterclockwise.icon = preload("res://assets/icons/tile_card/rotation_reverse.svg")
+	%PowerIcon.texture = _ICONS[&"power"]
+	%RangeIcon.texture = _ICONS[&"range"]
+	%CooldownIcon.texture = _ICONS[&"cooldown"]
+	for icon: TextureRect in [%PowerIcon, %RangeIcon, %CooldownIcon]:
+		icon.modulate = _MILITARY
+	%ActivationIcon.texture = _resource_icon(ResourceType.Type.MILITARY)
+	%AttackButton.icon = %ActivationIcon.texture
+	%BankIcon.texture = _resource_icon(ResourceType.Type.GOLD)
 
 
-func show_tile(
-	definition: TileDefinition,
-	orientation: int = 0,
-	can_rotate: bool = false,
-	player_gold: int = -1,
-	player_military: int = -1,
-	player_faith: int = -1
-) -> void:
-	_is_inspection = false
+func show_tile(definition: TileDefinition, orientation: int = 0, can_rotate: bool = false,
+		player_gold: int = -1, player_military: int = -1, player_faith: int = -1,
+		context: Context = Context.RESERVE, slot: int = -1) -> void:
+	_context = context
 	_definition = definition
+	_tile = null
 	_orientation = orientation
 	_can_rotate = can_rotate
-	_player_gold = player_gold
-	_player_military = player_military
-	_player_faith = player_faith
-	_inspected_tile = null
-	_is_owned = false
-	_can_act = false
-
-	_owner.hide()
-	_compatibility.hide()
-	_merchant_action.hide()
-	_confrontation_action.hide()
-
-	_illustration.texture = load(definition.get_texture_path(orientation)) as Texture2D
-	_rotation_controls.visible = can_rotate and not definition.orientation_textures.is_empty()
-
-	_update_available_tabs_and_selection()
-	_update_text()
+	_gold = player_gold
+	_military = player_military
+	_faith = player_faith
+	_update_selection([context, definition.id, slot])
 
 
-func show_inspected_tile(
-	tile: TileInstance,
-	definition: TileDefinition,
-	condition_met: bool,
-	owner_name: String,
-	owner_color: Color,
-	is_owned: bool = false,
-	can_act: bool = false,
-	max_physical_integrity: int = 1,
-	max_religious_loyalty: int = 1,
-	player_military: int = -1,
-	player_faith: int = -1
-) -> void:
-	_is_inspection = true
+func show_inspected_tile(tile: TileInstance, definition: TileDefinition, condition_met: bool,
+		owner_key: String, owner_color: Color, is_owned: bool, can_act: bool,
+		player_military: int, province_key: StringName, initial_delay: bool) -> void:
+	_context = Context.PLACED
 	_definition = definition
-	_inspected_tile = tile
+	_tile = tile
 	_orientation = tile.orientation
-	_can_rotate = false
-	_player_gold = -1
-	_player_military = player_military
-	_player_faith = player_faith
 	_condition_met = condition_met
-	_owner_name = owner_name
+	_owner_key = owner_key
 	_owner_color = owner_color
+	_province_key = province_key
 	_is_owned = is_owned
 	_can_act = can_act
-	_max_physical = max_physical_integrity
-	_max_loyalty = max_religious_loyalty
+	_military = player_military
+	_initial_delay = initial_delay
+	_update_selection([_context, definition.id, tile.grid_coords, tile.owner_id, tile.placement_sequence])
 
-	_rotation_controls.hide()
-	_compatibility.hide()
 
-	_illustration.texture = load(definition.get_texture_path(tile.orientation)) as Texture2D
+func clear_tile() -> void:
+	_definition = null
+	_tile = null
+	_tile_key.clear()
+	select_tab(TAB_INFORMATION)
 
-	_update_available_tabs_and_selection()
+
+func _update_selection(key: Array) -> void:
+	if _tile_key != key:
+		_active_tab = TAB_INFORMATION
+		_tile_key = key
+	_illustration.texture = load(_definition.get_texture_path(_orientation)) as Texture2D
 	_update_text()
+	select_tab(_active_tab)
 
 
-func show_compatibility(placeable: bool) -> void:
-	_compatibility.text = "STATUS_COMPATIBLE" if placeable else "STATUS_INCOMPATIBLE"
-	_compatibility.modulate = Color("#c4de9f") if placeable else Color("#ffb59c")
-	_compatibility.show()
+static func compatibility_color(placeable: bool) -> Color:
+	return PLACEMENT_VALID if placeable else PLACEMENT_INVALID
 
 
-func select_tab(tab_name: StringName) -> void:
-	_active_tab = tab_name
-	_panel_construction.visible = (_active_tab == TAB_CONSTRUCTION)
-	_panel_defense.visible = (_active_tab == TAB_DEFENSE)
-	_panel_attack.visible = (_active_tab == TAB_ATTACK)
-	_panel_special.visible = (_active_tab == TAB_SPECIAL)
+static func show_compatibility(surface: PanelContainer, placeable: bool) -> void:
+	var style := surface.get_theme_stylebox(&"panel").duplicate() as StyleBoxFlat
+	style.border_color = compatibility_color(placeable)
+	style.set_border_width_all(2)
+	surface.add_theme_stylebox_override(&"panel", style)
 
-	_tab_construction.button_pressed = (_active_tab == TAB_CONSTRUCTION)
-	_tab_defense.button_pressed = (_active_tab == TAB_DEFENSE)
-	_tab_attack.button_pressed = (_active_tab == TAB_ATTACK)
-	_tab_special.button_pressed = (_active_tab == TAB_SPECIAL)
+
+func select_tab(tab: StringName) -> void:
+	if tab not in [TAB_INFORMATION, TAB_DETAILS]:
+		return
+	_active_tab = tab
+	%Information.visible = tab == TAB_INFORMATION
+	%Details.visible = tab == TAB_DETAILS
+	%InformationTab.set_pressed_no_signal(tab == TAB_INFORMATION)
+	%DetailsTab.set_pressed_no_signal(tab == TAB_DETAILS)
 
 
 func get_active_tab() -> StringName:
 	return _active_tab
-
-
-func get_available_tabs() -> Array[StringName]:
-	var tabs: Array[StringName] = []
-	if _tab_construction.visible:
-		tabs.append(TAB_CONSTRUCTION)
-	if _tab_defense.visible:
-		tabs.append(TAB_DEFENSE)
-	if _tab_attack.visible:
-		tabs.append(TAB_ATTACK)
-	if _tab_special.visible:
-		tabs.append(TAB_SPECIAL)
-	return tabs
-
-
-func _update_available_tabs_and_selection() -> void:
-	if _definition == null:
-		return
-
-	_tab_construction.show()
-	_tab_defense.show()
-
-	var has_attack: bool = (_definition.has_offensive_ability and _definition.offensive_pillar == ResourceType.Type.MILITARY)
-	_tab_attack.visible = has_attack
-
-	var has_special: bool = (_definition.is_merchant or _definition.is_periodic or _definition.requires_road_connection)
-	_tab_special.visible = has_special
-
-	var tile_key: String = ""
-	if _is_inspection and _inspected_tile != null:
-		tile_key = "inspect_%s_%d_%d" % [_definition.id, _inspected_tile.grid_coords.x, _inspected_tile.grid_coords.y]
-	else:
-		tile_key = "reserve_%s" % _definition.id
-
-	var is_same_tile: bool = (tile_key == _last_tile_identity)
-	_last_tile_identity = tile_key
-
-	if not is_same_tile:
-		if not _is_inspection:
-			_active_tab = TAB_CONSTRUCTION
-		elif has_attack:
-			_active_tab = TAB_ATTACK
-		elif has_special and _definition.is_merchant:
-			_active_tab = TAB_SPECIAL
-		else:
-			_active_tab = TAB_CONSTRUCTION
-
-	var available: Array[StringName] = get_available_tabs()
-	if not available.has(_active_tab):
-		_active_tab = available[0] if not available.is_empty() else TAB_CONSTRUCTION
-
-	_tab_header.visible = (available.size() > 1)
-
-	select_tab(_active_tab)
 
 
 func _notification(what: int) -> void:
@@ -276,180 +163,35 @@ func _notification(what: int) -> void:
 
 
 func _update_text() -> void:
-	if _definition == null:
-		return
-
-	# Set raw keys so Godot / tests can read either key or translated string
 	_tile_name.text = _definition.name_key
-	_category.text = _get_category_text()
+	%Category.text = _category()
+	%Category.visible = not %Category.text.is_empty() and _tile == null
+	%Owner.visible = _tile != null
+	%Province.visible = _tile != null and not _province_key.is_empty()
+	if _tile != null:
+		var owner_name: String = tr(&"ACTIVE_PLAYER").format({"player": _tile.owner_id}) if _owner_key.is_empty() else _owner_key
+		%Owner.text = tr(&"INSPECTION_OWNER").format({"owner": owner_name})
+		%Owner.modulate = _owner_color.lightened(0.35)
+		%Province.text = tr(_province_key) if not _province_key.is_empty() else ""
 
-	if _is_inspection:
-		_owner.text = tr(&"INSPECTION_OWNER").format({"owner": _owner_name})
-		_owner.modulate = _owner_color.lightened(0.35)
-		_owner.show()
-	else:
-		_owner.hide()
+	var rotatable: bool = _definition.get_allowed_orientations().size() > 1
+	%Orientation.visible = _tile == null
+	%OrientationIcon.visible = not _can_rotate or not rotatable
+	%OrientationIcon.texture = _ICONS[&"rotation"] if rotatable else _ICONS[&"lock"]
+	%OrientationIcon.tooltip_text = tr(&"CARD_ROTATABLE" if rotatable else &"CARD_FIXED")
+	%RotateClockwise.visible = _can_rotate and rotatable
+	%RotateClockwise.tooltip_text = tr(&"ROTATE_CLOCKWISE")
+	%RotateCounterclockwise.visible = _can_rotate and rotatable
+	%RotateCounterclockwise.tooltip_text = tr(&"ROTATE_COUNTERCLOCKWISE")
 
-	if _definition.has_description():
-		_description.text = _definition.description_key
-		_description.show()
-	else:
-		_description.text = ""
-		_description.hide()
-
-	# Production text & amounts (exact formula from I06)
-	if _definition.requires_road_connection:
-		_production.text = tr(&"PROD_ROAD_CONNECTED").format({"amount": _definition.production_gold})
-		_production_amounts.clear_amounts()
-	elif _definition.is_periodic:
-		_production.text = tr(&"PROD_PERIODIC_INTEREST").format({
-			"rate": _definition.periodic_interest_rate_percent,
-			"turns": _definition.periodic_cycle_turns
-		})
-		_production_amounts.clear_amounts()
-	elif _definition.production_gold == 0 and _definition.production_military == 0 and _definition.production_faith == 0:
-		_production.text = tr(&"PROD_NONE")
-		_production_amounts.clear_amounts()
-	elif _definition.production_gold > 0 and _definition.production_military == 0 and _definition.production_faith == 0:
-		_production.text = tr(&"PROD_GOLD_PER_TURN").format({"amount": _definition.production_gold})
-		_production_amounts.set_resources(_definition.production_gold, 0, 0, -1, -1, -1, true)
-	elif _definition.production_military > 0 and _definition.production_gold == 0 and _definition.production_faith == 0:
-		_production.text = tr(&"PROD_MILITARY_PER_TURN").format({"amount": _definition.production_military})
-		_production_amounts.set_resources(0, _definition.production_military, 0, -1, -1, -1, true)
-	elif _definition.production_faith > 0 and _definition.production_gold == 0 and _definition.production_military == 0:
-		_production.text = tr(&"PROD_FAITH_PER_TURN").format({"amount": _definition.production_faith})
-		_production_amounts.set_resources(0, 0, _definition.production_faith, -1, -1, -1, true)
-	else:
-		_production.text = tr(&"PROD_PREFIX")
-		_production_amounts.set_resources(
-			_definition.production_gold,
-			_definition.production_military,
-			_definition.production_faith,
-			-1, -1, -1,
-			true
-		)
-
-	# Construction Cost text & amounts (exact formula from I06)
-	var cost_gold: int = _definition.placement_cost_gold
-	var cost_mil: int = _definition.placement_cost_military
-	var cost_faith: int = _definition.placement_cost_faith
-
-	if cost_gold == 0 and cost_mil == 0 and cost_faith == 0:
-		_cost.text = tr(&"COST_FREE")
-		_cost.modulate = Color("#d9cbaa")
-		_cost_amounts.clear_amounts()
-	else:
-		if cost_mil == 0 and cost_faith == 0:
-			_cost.text = tr(&"COST_AMOUNT").format({"cost": cost_gold})
-		else:
-			_cost.text = tr(&"COST_MULTI_PREFIX")
-
-		_cost_amounts.set_resources(
-			cost_gold, cost_mil, cost_faith,
-			_player_gold, _player_military, _player_faith,
-			false
-		)
-
-		var affordable: bool = true
-		if _player_gold >= 0 and _player_gold < cost_gold:
-			affordable = false
-		if _player_military >= 0 and _player_military < cost_mil:
-			affordable = false
-		if _player_faith >= 0 and _player_faith < cost_faith:
-			affordable = false
-
-		if affordable:
-			_cost.modulate = Color("#d9cbaa")
-		else:
-			_cost.modulate = Color("#ff847e")
-
-	_cost.visible = not _is_inspection
-	_production.show()
-
-	# Inspection status (exact formula from I05/I06)
-	if _is_inspection and _inspected_tile != null:
-		if _definition.is_merchant:
-			if _definition.base_gold_production > 0:
-				if _condition_met:
-					_status.text = tr(&"INSPECTION_CONDITION_ACTIVE").format({"amount": _definition.base_gold_production})
-					_status.modulate = Color("#c4de9f")
-				else:
-					_status.text = tr(&"INSPECTION_CONDITION_INACTIVE")
-					_status.modulate = Color("#ffb59c")
-				_status.show()
-			else:
-				_status.hide()
-
-			_merchant_action.show()
-			_consult_offers.text = tr(&"MERCHANT_CONSULT_OFFERS")
-			if _is_owned and _can_act:
-				_consult_offers.show()
-				if _condition_met and _inspected_tile.purchase_allowance > 0:
-					_consult_offers.disabled = false
-					_merchant_status.text = tr(&"MERCHANT_STATUS_READY")
-					_merchant_status.modulate = Color("#c4de9f")
-				elif not _condition_met:
-					_consult_offers.disabled = true
-					_merchant_status.text = tr(&"RESTRICTION_MERCHANT_DISCONNECTED")
-					_merchant_status.modulate = Color("#ffb59c")
-				else:
-					_consult_offers.disabled = true
-					_merchant_status.text = tr(&"RESTRICTION_MERCHANT_ALREADY_USED")
-					_merchant_status.modulate = Color("#d9cbaa")
-			else:
-				_consult_offers.hide()
-				if not _condition_met:
-					_merchant_status.text = tr(&"MERCHANT_STATUS_DISCONNECTED")
-					_merchant_status.modulate = Color("#ffb59c")
-				elif _inspected_tile.purchase_allowance > 0:
-					_merchant_status.text = tr(&"MERCHANT_STATUS_READY")
-					_merchant_status.modulate = Color("#c4de9f")
-				else:
-					_merchant_status.text = tr(&"MERCHANT_STATUS_USED")
-					_merchant_status.modulate = Color("#d9cbaa")
-		elif _definition.requires_road_connection:
-			_merchant_action.hide()
-			if _condition_met:
-				_status.text = tr(&"INSPECTION_CONDITION_ACTIVE").format({"amount": _definition.base_gold_production})
-				_status.modulate = Color("#c4de9f")
-			else:
-				_status.text = tr(&"INSPECTION_CONDITION_INACTIVE")
-				_status.modulate = Color("#ffb59c")
-			_status.show()
-		elif _definition.is_periodic:
-			_merchant_action.hide()
-			if _inspected_tile.periodic_cycle_progress >= _definition.periodic_cycle_turns - 1:
-				_status.text = tr(&"INSPECTION_CYCLE_DUE").format({"rate": _definition.periodic_interest_rate_percent})
-				_status.modulate = Color("#c4de9f")
-			else:
-				_status.text = tr(&"INSPECTION_CYCLE_PROGRESS").format({
-					"progress": _inspected_tile.periodic_cycle_progress,
-					"turns": _definition.periodic_cycle_turns
-				})
-				_status.modulate = Color("#d9cbaa")
-			_status.show()
-		else:
-			_merchant_action.hide()
-			_status.hide()
-	else:
-		_merchant_action.hide()
-		_status.hide()
-
-	# Summary Badges
-	_update_summary()
-
-	# Detail Panels
-	_update_defense_panel()
-	_update_attack_panel()
-	_update_special_panel()
-
-	# Primary Action
-	_update_persistent_action()
+	_update_costs()
+	_update_production()
+	_update_defense()
+	_update_offense()
+	_update_commerce()
 
 
-func _get_category_text() -> String:
-	if _definition == null:
-		return ""
+func _category() -> String:
 	if _definition.has_offensive_ability:
 		return tr(&"CATEGORY_MILITARY")
 	if _definition.is_merchant:
@@ -465,174 +207,199 @@ func _get_category_text() -> String:
 	return ""
 
 
-func _update_summary() -> void:
-	var cost_gold: int = _definition.placement_cost_gold
-	var cost_mil: int = _definition.placement_cost_military
-	var cost_faith: int = _definition.placement_cost_faith
-	if cost_gold == 0 and cost_mil == 0 and cost_faith == 0:
-		_summary_cost_label.text = tr(&"COST_FREE")
-	elif cost_mil == 0 and cost_faith == 0:
-		_summary_cost_label.text = "%d" % cost_gold
+func _update_costs() -> void:
+	%Costs.visible = _tile == null
+	%CostRow.visible = _tile == null
+	_cost.visible = _tile == null
+	%AcquisitionRow.visible = _context == Context.MERCHANT
+	%Acquisition.text = tr(&"CARD_ACQUISITION")
+	_cost.text = tr(&"CARD_CONSTRUCTION")
+	%FreeCost.text = tr(&"CARD_FREE")
+	if _context == Context.MERCHANT:
+		%AcquisitionAmounts.set_resources(_definition.purchase_price, 0, 0, _gold)
 	else:
-		_summary_cost_label.text = "%d/%d/%d" % [cost_gold, cost_mil, cost_faith]
-	_summary_cost_badge.show()
-
-	if _definition.production_gold > 0:
-		_summary_prod_icon.texture = load(ResourceType.get_icon_path(ResourceType.Type.GOLD)) as Texture2D
-		_summary_prod_label.text = "+%d/t" % _definition.production_gold
-		_summary_prod_badge.show()
-	elif _definition.production_military > 0:
-		_summary_prod_icon.texture = load(ResourceType.get_icon_path(ResourceType.Type.MILITARY)) as Texture2D
-		_summary_prod_label.text = "+%d/t" % _definition.production_military
-		_summary_prod_badge.show()
-	elif _definition.production_faith > 0:
-		_summary_prod_icon.texture = load(ResourceType.get_icon_path(ResourceType.Type.FAITH)) as Texture2D
-		_summary_prod_label.text = "+%d/t" % _definition.production_faith
-		_summary_prod_badge.show()
-	elif _definition.requires_road_connection and _definition.base_gold_production > 0:
-		_summary_prod_icon.texture = load(ResourceType.get_icon_path(ResourceType.Type.GOLD)) as Texture2D
-		_summary_prod_label.text = "+%d/t" % _definition.base_gold_production
-		_summary_prod_badge.show()
-	elif _definition.is_periodic:
-		_summary_prod_icon.texture = load(ResourceType.get_icon_path(ResourceType.Type.GOLD)) as Texture2D
-		_summary_prod_label.text = "+%d%%" % _definition.periodic_interest_rate_percent
-		_summary_prod_badge.show()
+		%AcquisitionAmounts.clear_amounts()
+	if _tile == null:
+		_cost_amounts.set_resources(_definition.placement_cost_gold, _definition.placement_cost_military,
+			_definition.placement_cost_faith, _gold, _military, _faith)
 	else:
-		_summary_prod_badge.hide()
+		_cost_amounts.clear_amounts()
+	%FreeCost.visible = _tile == null and _cost_amounts.get_entry_count() == 0
+	_cost.modulate = PLACEMENT_INVALID if _cost_amounts.has_insufficient_resources() else _MUTED
 
-	if _is_inspection and _inspected_tile != null:
-		_summary_integrity_label.text = "%d/%d" % [_inspected_tile.physical_integrity, _max_physical]
-		if _inspected_tile.physical_integrity < _max_physical:
-			_summary_integrity_label.modulate = Color("#ffa94d")
+
+func _update_production() -> void:
+	var def := _definition
+	var periodic: bool = def.is_periodic
+	var conditional: bool = def.requires_road_connection
+	var yields: bool = def.production_gold > 0 or def.production_military > 0 or def.production_faith > 0
+	var producing: bool = _tile == null or not conditional or _condition_met
+	%ProductionBlock.visible = yields or periodic
+	_production.text = tr(&"CARD_INTEREST" if periodic else &"CARD_PER_TURN")
+	%Status.text = ""
+	%ProductionDetails.text = ""
+	%BankIcon.visible = periodic
+	%BankYield.visible = periodic
+	if periodic:
+		_production_amounts.clear_amounts()
+		%BankYield.text = "%d%%" % def.periodic_interest_rate_percent
+		%Status.text = tr(&"CARD_EVERY_OWNER_TURNS").format({"turns": def.periodic_cycle_turns})
+		%Status.modulate = _MUTED
+		if _tile != null:
+			var progress: int = _tile.periodic_cycle_progress
+			%Status.text = "%s  ·  %d/%d" % [%Status.text, progress, def.periodic_cycle_turns]
+			%ProductionDetails.text = tr(&"CARD_BANK_PROGRESS").format({
+				"progress": progress, "turns": def.periodic_cycle_turns})
+			if progress >= def.periodic_cycle_turns - 1:
+				%Status.text += "  ·  " + tr(&"CARD_DUE")
+				%Status.modulate = PLACEMENT_VALID
+				%ProductionDetails.text += "\n" + tr(&"CARD_BANK_DUE")
+	else:
+		if producing:
+			_production_amounts.set_resources(def.production_gold, def.production_military, def.production_faith,
+				-1, -1, -1, true)
 		else:
-			_summary_integrity_label.modulate = Color("#c4de9f")
-	else:
-		_summary_integrity_label.text = "%d" % _definition.military_resistance
-		_summary_integrity_label.modulate = Color("#dfcca9")
-	_summary_integrity_badge.show()
+			_production_amounts.clear_amounts()
+			_production.text = tr(&"CARD_PRODUCTION")
+		if conditional and yields:
+			%ProductionDetails.text = tr(&"SPECIAL_ROAD_REQ_DESC")
+			%Status.text = tr(&"CARD_ROAD_REQUIRED" if _tile == null else (
+				&"CARD_PRODUCTION_ACTIVE" if producing else &"CARD_PRODUCTION_INACTIVE"))
+			%Status.modulate = PLACEMENT_VALID if _tile != null and producing else _AMBER
+	%Status.visible = not %Status.text.is_empty()
+	%ProductionDetails.visible = not %ProductionDetails.text.is_empty()
 
 
-func _update_defense_panel() -> void:
-	_resistance_label.text = tr(&"DEFENSE_MIL_RESISTANCE").format({"res": _definition.military_resistance})
-
-	if _is_inspection and _inspected_tile != null:
-		_integrity.text = tr(&"INSPECTION_INTEGRITY").format({
-			"current": _inspected_tile.physical_integrity,
-			"max": _max_physical
-		})
-		_integrity_gauge.max_value = _max_physical
-		_integrity_gauge.value = _inspected_tile.physical_integrity
-		_integrity_gauge.show()
-	else:
-		_integrity.text = tr(&"DEFENSE_INITIAL_INTEGRITY").format({"max": _definition.military_resistance})
-		_integrity_gauge.max_value = _definition.military_resistance
-		_integrity_gauge.value = _definition.military_resistance
-		_integrity_gauge.show()
-
-	_integrity.show()
-	_destruction_note.text = tr(&"DEFENSE_DESTRUCTION_NOTE")
+func _update_defense() -> void:
+	var maximum: int = _definition.military_resistance
+	var label_key: StringName = &"CARD_INTEGRITY" if _tile != null else &"CARD_RESISTANCE"
+	%IntegrityLabel.text = tr(label_key)
+	%DefenseIcon.tooltip_text = tr(label_key)
+	%IntegrityGauge.visible = _tile != null
+	%IntegrityGauge.queue_redraw()
+	%ResistanceValue.text = str(maximum) if _tile == null else "%d/%d" % [_tile.physical_integrity, maximum]
+	%ResistanceValue.modulate = _MILITARY
+	%DefenseDetails.text = tr(&"DEFENSE_MIL_RESISTANCE").format({"res": maximum})
+	if _tile != null:
+		%DefenseDetails.text += "\n" + tr(&"CARD_INTEGRITY_DETAILS").format({
+			"current": _tile.physical_integrity, "max": maximum,
+			"missing": maxi(0, maximum - _tile.physical_integrity)})
 
 
-func _update_attack_panel() -> void:
-	if not _definition.has_offensive_ability or _definition.offensive_pillar != ResourceType.Type.MILITARY:
-		_confrontation_action.hide()
+
+func _update_offense() -> void:
+	var def := _definition
+	var military_attack: bool = def.has_offensive_ability and def.offensive_pillar == ResourceType.Type.MILITARY
+	%Offense.visible = military_attack
+	%Targeting.visible = military_attack
+	%AttackDetails.visible = military_attack
+	%AttackButton.visible = military_attack and _tile != null and _is_owned and _can_act
+	if not military_attack:
 		return
 
-	_confrontation_action.show()
-	_attack_power_stat.text = tr(&"ATTACK_POWER_STAT").format({"power": _definition.offensive_power})
-	_attack_range_stat.text = tr(&"ATTACK_RANGE_STAT").format({"range": _definition.offensive_range})
-	_attack_cooldown_stat.text = tr(&"ATTACK_COOLDOWN_STAT").format({"turns": _definition.offensive_cooldown_turns})
+	%PowerStat.text = str(def.offensive_power)
+	%RangeStat.text = str(def.offensive_range)
+	%CooldownStat.text = str(def.offensive_cooldown_turns)
+	%ActivationStat.text = str(def.offensive_cost_military)
+	%PowerCaption.text = tr(&"CARD_POWER")
+	%RangeCaption.text = tr(&"CARD_RANGE")
+	%CooldownCaption.text = tr(&"CARD_COOLDOWN")
+	%ActivationCaption.text = tr(&"CARD_ACTIVATION")
+	%PowerIcon.tooltip_text = %PowerCaption.text
+	%RangeIcon.tooltip_text = tr(&"CARD_RANGE_TOOLTIP")
+	%CooldownIcon.tooltip_text = tr(&"CARD_COOLDOWN_TOOLTIP")
+	%ActivationIcon.tooltip_text = tr(&"CARD_ATTACK_COST_TOOLTIP")
+	%TargetingDetails.text = tr(&"CARD_TARGETING_DETAILS")
+	%RangeDiagram.queue_redraw()
 
-	_ability_name.text = tr(&"ABILITY_NAME_MILITARY")
-	_ability_name.hide()
-	_ability_details.text = tr(&"ABILITY_DETAILS").format({
-		"power": _definition.offensive_power,
-		"range": _definition.offensive_range
-	})
-	_ability_details.hide()
-	_ability_costs.set_resources(0, _definition.offensive_cost_military, 0, -1, _player_military, -1, false, 13)
-
-	if _is_inspection and _inspected_tile != null:
-		if _is_owned and _can_act:
-			if _inspected_tile.is_active_ability_locked:
-				_ability_status.text = tr(&"STATUS_ABILITY_LOCKED")
-				_ability_status.modulate = Color("#ffa94d")
-			elif _inspected_tile.offensive_cooldown_turns > 0:
-				_ability_status.text = tr(&"STATUS_COOLDOWN").format({"turns": _inspected_tile.offensive_cooldown_turns})
-				_ability_status.modulate = Color("#ffa94d")
-			elif _player_military >= 0 and _player_military < _definition.offensive_cost_military:
-				_ability_status.text = tr(&"STATUS_INSUFFICIENT_MILITARY")
-				_ability_status.modulate = Color("#ff847e")
-			else:
-				_ability_status.text = tr(&"STATUS_READY")
-				_ability_status.modulate = Color("#c4de9f")
+	var status: String = ""
+	var ready: bool = false
+	if _tile != null:
+		if _initial_delay:
+			status = tr(&"CARD_INITIAL_DELAY")
+		elif _tile.is_active_ability_locked:
+			status = tr(&"STATUS_ABILITY_LOCKED")
+		elif _tile.offensive_cooldown_turns > 0:
+			status = tr(&"CARD_COOLDOWN_LEFT").format({"turns": _tile.offensive_cooldown_turns})
+		elif _military >= 0 and _military < def.offensive_cost_military:
+			status = tr(&"STATUS_INSUFFICIENT_MILITARY")
+		elif _is_owned and not _can_act:
+			status = tr(&"CARD_ACTION_PHASE_ONLY")
 		else:
-			if _inspected_tile.is_active_ability_locked:
-				_ability_status.text = tr(&"STATUS_ABILITY_LOCKED")
-				_ability_status.modulate = Color("#ffa94d")
-			elif _inspected_tile.offensive_cooldown_turns > 0:
-				_ability_status.text = tr(&"STATUS_COOLDOWN").format({"turns": _inspected_tile.offensive_cooldown_turns})
-				_ability_status.modulate = Color("#ffa94d")
+			status = tr(&"STATUS_READY")
+			ready = true
+	%AbilityStatusLabel.visible = _tile != null
+	%AbilityStatusLabel.text = status
+	%AbilityStatusLabel.modulate = PLACEMENT_VALID if ready else _AMBER
+	%AttackDetails.text = tr(&"CARD_ATTACK_DETAILS").format({
+		"power": def.offensive_power, "range": def.offensive_range})
+	%AttackDetails.text += "\n" + tr(&"CARD_ATTACK_RECURRENCE").format({
+		"cost": def.offensive_cost_military, "turns": def.offensive_cooldown_turns})
+	if not status.is_empty():
+		%AttackDetails.text += "\n" + status
+	%AttackDetails.tooltip_text = tr(&"CARD_COOLDOWN_TOOLTIP")
+	%AttackButton.text = tr(&"CARD_ATTACK_ACTION").format({"cost": def.offensive_cost_military})
+	%AttackButton.disabled = not ready
+
+
+func _update_commerce() -> void:
+	var merchant: bool = _definition.is_merchant
+	%Commerce.visible = merchant
+	%SpecialDetails.visible = merchant
+	%SpecialDetails.text = tr(&"SPECIAL_MERCHANT_DESC") if merchant else ""
+	%CommerceIcon.tooltip_text = tr(&"CARD_COMMERCE")
+	%ConsultOffersButton.visible = merchant and _tile != null and _is_owned and _can_act
+	%ConsultOffersButton.text = tr(&"MERCHANT_CONSULT_OFFERS")
+	var available: bool = merchant and _tile != null and _condition_met and _tile.purchase_allowance > 0
+	%ConsultOffersButton.disabled = not available
+	%Action.visible = _context in [Context.RESERVE, Context.PLACED]
+	if merchant:
+		var key: StringName = &"CARD_MERCHANT_OFFERS"
+		if _tile != null:
+			if not _condition_met:
+				key = &"MERCHANT_STATUS_DISCONNECTED"
+			elif not available:
+				key = &"MERCHANT_STATUS_USED"
 			else:
-				_ability_status.text = tr(&"STATUS_READY")
-				_ability_status.modulate = Color("#c4de9f")
-	else:
-		_ability_status.text = tr(&"STATUS_READY")
-		_ability_status.modulate = Color("#c4de9f")
-	_ability_status.show()
+				key = &"CARD_TRADES_LEFT"
+		%MerchantStatusLabel.text = tr(key)
+		if available:
+			%MerchantStatusLabel.text = %MerchantStatusLabel.text.format({"count": _tile.purchase_allowance})
+		%MerchantStatusLabel.modulate = PLACEMENT_VALID if available else _MUTED
 
 
-func _update_special_panel() -> void:
-	if _definition.is_merchant:
-		_special_desc_label.text = tr(&"SPECIAL_MERCHANT_DESC")
-	elif _definition.is_periodic:
-		_special_desc_label.text = tr(&"SPECIAL_BANK_DESC").format({
-			"rate": _definition.periodic_interest_rate_percent,
-			"turns": _definition.periodic_cycle_turns
-		})
-	elif _definition.requires_road_connection:
-		_special_desc_label.text = tr(&"SPECIAL_ROAD_REQ_DESC")
-	else:
-		_special_desc_label.text = ""
+func _resource_icon(type: ResourceType.Type) -> Texture2D:
+	return load(ResourceType.get_icon_path(type)) as Texture2D
 
 
-func _update_persistent_action() -> void:
-	_attack_btn.hide()
-	_consult_offers.hide()
-
-	if not _is_inspection or _inspected_tile == null:
-		_persistent_action.hide()
+func _draw_integrity() -> void:
+	if _tile == null:
 		return
-
-	if _definition.has_offensive_ability and _definition.offensive_pillar == ResourceType.Type.MILITARY:
-		_persistent_action.show()
-		_attack_btn.show()
-		_attack_btn.text = tr(&"BTN_ATTACK_WITH_COST").format({"cost": _definition.offensive_cost_military})
-
-		if _is_owned and _can_act:
-			if _inspected_tile.is_active_ability_locked:
-				_attack_btn.disabled = true
-			elif _inspected_tile.offensive_cooldown_turns > 0:
-				_attack_btn.disabled = true
-			else:
-				var affordable: bool = (_player_military < 0 or _player_military >= _definition.offensive_cost_military)
-				_attack_btn.disabled = not affordable
-		else:
-			_attack_btn.disabled = true
-			_attack_btn.hide()
-			_persistent_action.hide()
-	elif _definition.is_merchant:
-		_persistent_action.show()
-		_consult_offers.show()
-		_consult_offers.text = tr(&"MERCHANT_CONSULT_OFFERS")
-		if _is_owned and _can_act:
-			if _condition_met and _inspected_tile.purchase_allowance > 0:
-				_consult_offers.disabled = false
-			else:
-				_consult_offers.disabled = true
-		else:
-			_consult_offers.disabled = true
-			_consult_offers.hide()
-			_persistent_action.hide()
+	var gauge: Control = %IntegrityGauge
+	var maximum: int = _definition.military_resistance
+	if maximum <= 0:
+		return
+	if maximum <= 8:
+		var width: float = (gauge.size.x - (maximum - 1) * 2.0) / maximum
+		for i: int in range(maximum):
+			var color: Color = _MILITARY if i < _tile.physical_integrity else Color("#4c2c29")
+			gauge.draw_rect(Rect2(i * (width + 2.0), 0, width, gauge.size.y), color)
 	else:
-		_persistent_action.hide()
+		gauge.draw_rect(Rect2(Vector2.ZERO, gauge.size), Color("#4c2c29"))
+		var fraction: float = clampf(float(_tile.physical_integrity) / maximum, 0.0, 1.0)
+		gauge.draw_rect(Rect2(0, 0, gauge.size.x * fraction, gauge.size.y), _MILITARY)
+
+
+func _draw_range() -> void:
+	if _definition == null:
+		return
+	var diagram: Control = %RangeDiagram
+	var radius: int = _definition.offensive_range
+	var step: float = diagram.size.x / (2 * radius + 1)
+	var gap: float = minf(1.0, step * 0.2)
+	var center: Vector2 = diagram.size / 2.0
+	for y: int in range(-radius, radius + 1):
+		for x: int in range(-(radius - absi(y)), radius - absi(y) + 1):
+			var color: Color = Color("#d8bc85") if x == 0 and y == 0 else Color("#7d4740")
+			var position: Vector2 = center + Vector2(x - 0.5, y - 0.5) * step
+			diagram.draw_rect(Rect2(position, Vector2.ONE * (step - gap)), color)

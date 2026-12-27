@@ -33,6 +33,8 @@ var _is_resolving: bool = false
 var _province_view: bool = false
 var _province_info: ProvinceInformation
 var _slot_buttons: Array[Button] = []
+var _reserve_compatibility: Dictionary = {}
+var _construction_compatibility: int = -1
 
 # D108 Placement restriction state
 var _restriction: PlacementRestriction = PlacementRestriction.NONE
@@ -48,12 +50,14 @@ var _inspected_owner_name: String = ""
 var _inspected_owner_color: Color = Color.WHITE
 var _inspected_is_owned: bool = false
 var _inspected_can_act: bool = false
+var _inspected_province_key: StringName
 
 var _style_empty: StyleBoxFlat
 var _style_occupied: StyleBoxFlat
 var _style_hover: StyleBoxFlat
 var _style_selected: StyleBoxFlat
 
+@onready var _card_style: StyleBoxFlat = $Sidebar/Card.get_theme_stylebox(&"panel")
 @onready var _title: Label = %Title
 @onready var _phase_label: Label = %PhaseLabel
 @onready var _grid: GridContainer = %ReserveGrid
@@ -91,7 +95,7 @@ func _init() -> void:
 
 	_style_selected = StyleBoxFlat.new()
 	_style_selected.bg_color = Color(0.26, 0.23, 0.17, 1.0)
-	_style_selected.border_color = Color("#b7ed83")
+	_style_selected.border_color = Color("#e5ba68")
 	_style_selected.set_border_width_all(2)
 	_style_selected.set_corner_radius_all(4)
 	_style_selected.set_content_margin_all(4)
@@ -114,8 +118,10 @@ func _ready() -> void:
 
 func update_reserve(definitions: Array[TileDefinition], capacity: int, allowance: int,
 		can_act: bool, is_acquiring: bool = false, player_gold: int = 0, is_resolving: bool = false,
-		player_military: int = 0, player_faith: int = 0) -> void:
+		player_military: int = 0, player_faith: int = 0,
+		compatibility: Dictionary = {}) -> void:
 	_reserve_definitions = definitions
+	_reserve_compatibility = compatibility
 	_capacity = capacity
 	_allowance = allowance
 	_is_active_turn = can_act
@@ -143,6 +149,7 @@ func select_slot(index: int) -> bool:
 	_inspected_def = null
 	_province_info.hide()
 	if index != _selected_slot:
+		_construction_compatibility = -1
 		_orientation = 0
 		_can_rotate = false
 	_selected_slot = index
@@ -159,7 +166,8 @@ func show_inspected_tile(
 	owner_name: String,
 	owner_color: Color,
 	is_owned: bool = false,
-	can_act: bool = false
+	can_act: bool = false,
+	province_key: StringName = &""
 ) -> void:
 	_province_info.hide()
 	_inspected_tile = tile
@@ -169,6 +177,8 @@ func show_inspected_tile(
 	_inspected_owner_color = owner_color
 	_inspected_is_owned = is_owned
 	_inspected_can_act = can_act
+	_inspected_province_key = province_key
+	_construction_compatibility = -1
 	_selected_slot = -1
 	_restriction = PlacementRestriction.NONE
 	_missing_gold = 0
@@ -213,6 +223,7 @@ func set_restriction(restriction: PlacementRestriction, missing_gold: int = 0, m
 
 func clear_selection() -> void:
 	_selected_slot = -1
+	_construction_compatibility = -1
 	_orientation = 0
 	_can_rotate = false
 	_restriction = PlacementRestriction.NONE
@@ -225,12 +236,11 @@ func clear_selection() -> void:
 	_update_display()
 
 
-func show_construction_orientation(orientation: int, can_rotate: bool) -> void:
+func show_construction_orientation(orientation: int, can_rotate: bool, compatibility: int = -1) -> void:
 	_orientation = orientation
 	_can_rotate = can_rotate
-	var definition := get_selected_definition()
-	if definition != null:
-		_selected_tile_info.show_tile(definition, _orientation, _can_rotate, _player_gold, _player_military, _player_faith)
+	_construction_compatibility = compatibility
+	_update_display()
 
 
 func get_selected_slot() -> int:
@@ -303,7 +313,7 @@ func _rebuild_grid_if_needed() -> void:
 	var group := ButtonGroup.new()
 	for index: int in range(needed):
 		var button := Button.new()
-		button.custom_minimum_size = Vector2(96, 68)
+		button.custom_minimum_size = Vector2(92, 60)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.toggle_mode = true
 		button.button_group = group
@@ -344,15 +354,24 @@ func _update_display() -> void:
 			button.disabled = not _is_active_turn
 			var is_selected: bool = (i == _selected_slot)
 			button.set_pressed_no_signal(is_selected)
-			_apply_slot_style(button, true, is_selected)
+			var compatibility: Variant = _reserve_compatibility.get(def.id)
+			button.tooltip_text = tr(def.name_key)
+			if compatibility != null:
+				button.tooltip_text += "
+" + tr(&"STATUS_COMPATIBLE" if compatibility else &"STATUS_INCOMPATIBLE")
+			_apply_slot_style(button, true, is_selected, compatibility)
 		else:
+			button.tooltip_text = ""
 			button.icon = null
 			button.text = "%s\n%s" % [tr(&"RESERVE_SLOT").format({"slot": i + 1}), tr(&"RESERVE_SLOT_EMPTY")]
 			button.disabled = true
 			button.set_pressed_no_signal(false)
 			_apply_slot_style(button, false, false)
 
+	var card: PanelContainer = $Sidebar/Card
+	card.add_theme_stylebox_override(&"panel", _card_style)
 	if _province_info.visible:
+		_selected_tile_info.clear_tile()
 		_empty_selection.hide()
 		_selected_tile_info.hide()
 		_help.text = ""
@@ -363,24 +382,32 @@ func _update_display() -> void:
 		_selected_tile_info.show_inspected_tile(
 			_inspected_tile, _inspected_def, _inspected_condition_met,
 			_inspected_owner_name, _inspected_owner_color,
-			_inspected_is_owned, _inspected_can_act
+			_inspected_is_owned, _inspected_can_act, _player_military,
+			_inspected_province_key, _inspected_tile.has_initial_attack_delay
 		)
-		_help.text = tr(&"INSPECTION_HINT")
+		_help.text = ""
 	elif _selected_slot >= 0 and _selected_slot < _reserve_definitions.size():
 		# Reserve slot selected mode
 		var def: TileDefinition = _reserve_definitions[_selected_slot]
 		_empty_selection.hide()
 		_selected_tile_info.show()
-		_selected_tile_info.show_tile(def, _orientation, _can_rotate and _is_active_turn, _player_gold, _player_military, _player_faith)
+		_selected_tile_info.show_tile(def, _orientation, _can_rotate and _is_active_turn,
+			_player_gold, _player_military, _player_faith, TileInformation.Context.RESERVE, _selected_slot)
+		var compatibility: Variant = _reserve_compatibility.get(def.id)
+		if _construction_compatibility >= 0:
+			compatibility = _construction_compatibility == 1
+		if compatibility != null:
+			TileInformation.show_compatibility(card, compatibility)
 
 		# Prioritized placement restriction feedback (D108, D140)
 		if _province_view:
 			_feedback.text = ""
 			_help.text = tr(&"PROVINCE_VIEW_HINT")
 		else:
-			_update_placement_help(def)
+			_update_placement_help()
 	else:
 		# Empty selection mode
+		_selected_tile_info.clear_tile()
 		_selected_tile_info.hide()
 		_empty_selection.show()
 		_empty_title.text = tr(&"RESERVE_NO_SELECTION")
@@ -393,7 +420,7 @@ func _update_display() -> void:
 			_empty_hint.text = tr(&"RESOLUTION_INSPECTION_HINT")
 			_help.text = ""
 		elif _allowance > 0:
-			_help.text = tr(&"RESERVE_NO_SELECTION_HINT")
+			_help.text = ""
 		else:
 			_help.text = tr(&"PLACEMENT_CONSULTATION_HELP")
 
@@ -403,7 +430,7 @@ func _update_display() -> void:
 	_quit_button.text = tr(&"BTN_QUIT_GAME")
 
 
-func _update_placement_help(def: TileDefinition) -> void:
+func _update_placement_help() -> void:
 	match _restriction:
 		PlacementRestriction.INSUFFICIENT_GOLD:
 			_feedback.text = tr(&"RESTRICTION_INSUFFICIENT_GOLD").format({"missing": _missing_gold})
@@ -425,44 +452,33 @@ func _update_placement_help(def: TileDefinition) -> void:
 			_feedback.modulate = Color("#ffb59c")
 			_help.text = tr(&"PLACEMENT_CONSULTATION_HELP")
 		PlacementRestriction.NO_COMPATIBLE_CELL:
-			_feedback.text = tr(&"RESTRICTION_NO_COMPATIBLE_CELL_FIXED" if def.orientation_textures.is_empty()
-				else &"RESTRICTION_NO_COMPATIBLE_CELL")
-			_feedback.modulate = Color("#ffb59c")
+			_feedback.text = ""
 			_help.text = ""
 		_:
 			_feedback.text = ""
 			if _allowance > 0 and _is_active_turn:
-				_help.text = tr(&"PLACEMENT_HELP")
+				_help.text = tr(&"CARD_PLACEMENT_HELP")
 			else:
 				_help.text = tr(&"PLACEMENT_CONSULTATION_HELP")
 
 
-func _apply_slot_style(button: Button, is_occupied: bool, is_selected: bool) -> void:
-	if not is_occupied:
-		button.add_theme_stylebox_override(&"normal", _style_empty)
-		button.add_theme_stylebox_override(&"disabled", _style_empty)
-		button.add_theme_stylebox_override(&"hover", _style_empty)
-		button.add_theme_stylebox_override(&"pressed", _style_empty)
-	elif is_selected:
-		button.add_theme_stylebox_override(&"normal", _style_selected)
-		button.add_theme_stylebox_override(&"hover", _style_selected)
-		button.add_theme_stylebox_override(&"pressed", _style_selected)
-		button.add_theme_stylebox_override(&"disabled", _style_selected)
-	else:
-		button.add_theme_stylebox_override(&"normal", _style_occupied)
-		button.add_theme_stylebox_override(&"hover", _style_hover)
-		button.add_theme_stylebox_override(&"pressed", _style_selected)
-		button.add_theme_stylebox_override(&"disabled", _style_occupied)
-
-
-# --- Legacy Compatibility Methods ---
-
-func show_catalog(_definitions: Array[TileDefinition]) -> void:
-	pass
-
-
-func show_building(id: StringName) -> void:
-	for i: int in range(_reserve_definitions.size()):
-		if _reserve_definitions[i].id == id:
-			select_slot(i)
-			return
+func _apply_slot_style(button: Button, occupied: bool, selected: bool, compatibility: Variant = null) -> void:
+	var normal: StyleBoxFlat = _style_empty
+	var hover: StyleBoxFlat = _style_empty
+	if occupied:
+		normal = _style_selected if selected else _style_occupied
+		hover = _style_selected if selected else _style_hover
+		if compatibility != null:
+			normal = normal.duplicate() as StyleBoxFlat
+			hover = hover.duplicate() as StyleBoxFlat
+			var outline: Color = TileInformation.compatibility_color(compatibility)
+			normal.border_color = outline
+			hover.border_color = outline
+			normal.set_border_width_all(2)
+			hover.set_border_width_all(2)
+	# The selected fill distinguishes the active slot even when outlines match.
+	button.add_theme_stylebox_override(&"normal", normal)
+	button.add_theme_stylebox_override(&"disabled", normal)
+	button.add_theme_stylebox_override(&"hover", hover)
+	button.add_theme_stylebox_override(&"pressed", normal)
+	button.add_theme_stylebox_override(&"hover_pressed", hover)

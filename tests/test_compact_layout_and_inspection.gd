@@ -1,449 +1,312 @@
 extends "res://tests/test_case.gd"
 
-## Automated Layout Regression Suite for I08-P02-F02:
-## Verifies that the compact TileInformation and fixed HUD layout fit completely within
-## the logical 1920x1080 viewport across all representative states without scrolling.
+const MATCH_SCENE := preload("res://src/scenes/match/match.tscn")
 
-const MatchScreenScript = preload("res://src/scenes/match/match.gd")
-const MatchScene = preload("res://src/scenes/match/match.tscn")
-const MatchConfigScript = preload("res://src/core/match_config.gd")
-
-var _screen: Control
 var _tree: SceneTree
+var _screen: MatchScreen
+var _panel: ConstructionPanel
+var _card: PanelContainer
+var _info: TileInformation
+var _engine: MatchController
+var _previous_locale: String
+var _previous_size: Vector2i
 
 
-func _setup() -> void:
+func before_each() -> void:
 	_tree = Engine.get_main_loop() as SceneTree
+	_previous_locale = TranslationServer.get_locale()
+	_previous_size = _tree.root.size
 	_tree.root.size = Vector2i(1920, 1080)
-	_screen = MatchScene.instantiate()
-	_screen.custom_minimum_size = Vector2(1920, 1080)
+	_screen = MATCH_SCENE.instantiate() as MatchScreen
 	_tree.root.add_child(_screen)
-
-	var config := MatchConfig.new()
-	config.enable_provinces = true
-	config.board_width = 12
-	config.board_height = 12
-	_screen._match.initialize_match(config)
-
-	await _tree.process_frame
+	_engine = _screen._match
+	_panel = _screen.get_node("%ConstructionPanel")
+	_card = _panel.get_node("Sidebar/Card")
+	_info = _panel.get_node("%SelectedTileInfo")
+	await _settle()
 
 
-func _teardown() -> void:
-	if is_instance_valid(_screen):
-		if _screen.get_parent() != null:
-			_screen.get_parent().remove_child(_screen)
-		_screen.queue_free()
-	_screen = null
-	await _tree.process_frame
+func after_each() -> void:
+	_screen.free()
+	_tree.root.size = _previous_size
+	TranslationServer.set_locale(_previous_locale)
 
 
-func test_no_scroll_containers_in_gameplay_sidebar() -> void:
-	await _setup()
-
-	var panel: Control = _screen.get_node("%ConstructionPanel")
-	assert_not_null(panel)
-
-	# Verify explicitly that NO ScrollContainer exists in ConstructionPanel or its subtree
-	var scroll_containers: Array[Node] = []
-	_find_nodes_of_type(panel, "ScrollContainer", scroll_containers)
-	assert_true(
-		scroll_containers.is_empty(),
-		"Sidebar must not contain any ScrollContainer (scrolling is explicitly rejected, Section 3)"
-	)
-
-	await _teardown()
-
-
-func test_1080p_hud_and_buttons_complete_containment_across_all_states() -> void:
-	await _setup()
-
-	var hud: Control = _screen.get_node("%MatchHud")
-	var panel: Control = _screen.get_node("%ConstructionPanel")
-	var viewport: Control = _screen.get_node("%BoardViewport")
-	var quit_btn: Button = panel.get_node("%QuitButton")
-	var end_turn: Button = panel.get_node("%EndTurn")
-	var card: Control = panel.get_node("Sidebar/Card")
-	var tile_info: TileInformation = panel.get_node("%SelectedTileInfo")
-	var engine: MatchController = _screen._match
-	var board: BoardState = engine.get_board()
-	var catalog: TileCatalog = engine.get_catalog()
-
-	# Define representative states per Section 8
-	var state_names: Array[String] = [
-		"Empty selection",
-		"House in reserve",
-		"Placed House",
-		"Barracks in reserve",
-		"Placed Barracks with sufficient resources",
-		"Placed Barracks with insufficient resources",
-		"Barracks during initial activation delay",
-		"Barracks on cooldown",
-		"Opponent Barracks",
-		"Damaged building (integrity 1/3)",
-		"Bank",
-		"Merchant",
-		"Rotatable road in reserve",
-		"Province inspection",
-	]
-
-	for state_idx in range(state_names.size()):
-		var state_name: String = state_names[state_idx]
-		_apply_test_state(state_idx, panel, engine, board, catalog)
-		await _tree.process_frame
-
-		# 1. Complete HUD containment
-		var hud_rect: Rect2 = hud.get_global_rect()
-		assert_true(hud_rect.position.y >= 0.0, "[%s] HUD must start at or below top edge" % state_name)
-		assert_true(hud_rect.end.y <= 140.0, "[%s] HUD must remain within top 140px" % state_name)
-		assert_true(hud.visible, "[%s] HUD must be visible" % state_name)
-
-		# Both player information areas visible
-		var p1_box: Control = hud.get_node("%PlayerOne")
-		var p2_box: Control = hud.get_node("%PlayerTwo")
-		assert_true(p1_box.is_visible_in_tree(), "[%s] P1 HUD must be visible" % state_name)
-		assert_true(p2_box.is_visible_in_tree(), "[%s] P2 HUD must be visible" % state_name)
-
-		# 2. Panel height containment
-		var panel_rect: Rect2 = panel.get_global_rect()
-		assert_true(
-			panel_rect.end.y <= 1080.0 + 1.0,
-			"[%s] ConstructionPanel must not overflow 1080p screen (got bottom %.1f)" % [state_name, panel_rect.end.y]
-		)
-
-		# 3. QuitButton and EndTurn complete visibility
-		var quit_rect: Rect2 = quit_btn.get_global_rect()
-		assert_true(
-			quit_rect.end.y <= 1080.0,
-			"[%s] QuitButton bottom must be <= 1080px (got %.1f)" % [state_name, quit_rect.end.y]
-		)
-		assert_true(
-			quit_rect.position.y >= 1000.0,
-			"[%s] QuitButton top must be >= 1000px (got %.1f)" % [state_name, quit_rect.position.y]
-		)
-
-		var end_turn_rect: Rect2 = end_turn.get_global_rect()
-		assert_true(
-			end_turn_rect.end.y <= quit_rect.position.y,
-			"[%s] EndTurn must sit above QuitButton (got EndTurn bottom %.1f <= Quit top %.1f)" % [state_name, end_turn_rect.end.y, quit_rect.position.y]
-		)
-
-		# 4. Reserve grid visibility
-		var grid: GridContainer = panel.get_node("%ReserveGrid")
-		assert_true(grid.is_visible_in_tree(), "[%s] Reserve grid must be visible" % state_name)
-		for slot_idx in range(panel.get_slot_count()):
-			var btn: Button = panel.get_slot_button(slot_idx)
-			assert_true(btn.is_visible_in_tree(), "[%s] Slot %d must be visible" % [state_name, slot_idx])
-			assert_true(btn.size.y > 50.0, "[%s] Slot %d must have comfortable hit size" % [state_name, slot_idx])
-
-		# 5. Stable board viewport bounds
-		var vp_rect: Rect2 = viewport.get_global_rect()
-		assert_true(vp_rect.size.x >= 1400.0, "[%s] Board viewport width must remain stable >= 1400" % state_name)
-		assert_true(vp_rect.size.y >= 940.0, "[%s] Board viewport height must remain stable >= 940" % state_name)
-
-	await _teardown()
-
-
-func test_detail_panel_tab_availability_and_smart_defaults() -> void:
-	await _setup()
-
-	var panel: Control = _screen.get_node("%ConstructionPanel")
-	var tile_info: TileInformation = panel.get_node("%SelectedTileInfo")
-	var engine: MatchController = _screen._match
-	var board: BoardState = engine.get_board()
-	var catalog: TileCatalog = engine.get_catalog()
-
-	# Case 1: Reserve House -> Tabs: Construction, Defense. Default: Construction.
-	engine._players[1].clear_reserve()
-	engine._players[1].add_to_reserve(&"house", 6)
+func test_fixed_sidebar_geometry_in_both_languages_and_window_sizes() -> void:
+	_skip_draft()
+	var player: PlayerState = _engine._players[1]
+	player.gold = 10
+	for id: StringName in [&"house", &"straight_road", &"barracks", &"bank", &"general_market", &"church"]:
+		player.add_to_reserve(id, 6)
+	var house := _place(&"house", Vector2i(1, 5))
+	var barracks := _place(&"barracks", Vector2i(2, 5))
+	var opponent := _place(&"barracks", Vector2i(10, 5), 2)
+	var bank := _place(&"bank", Vector2i(3, 5))
+	var merchant := _place(&"general_market", Vector2i(4, 5))
+	assert_not_null(house)
+	barracks.physical_integrity = 2
+	bank.periodic_cycle_progress = 2
+	merchant.purchase_allowance = 1
 	_screen._refresh()
-	panel.select_slot(0)
+
+	for physical_size: Vector2i in [Vector2i(1920, 1080), Vector2i(1280, 720)]:
+		_tree.root.size = physical_size
+		for locale: String in ["fr", "en"]:
+			TranslationServer.set_locale(locale)
+			_panel.clear_selection()
+			await _settle()
+			var logical := Rect2(Vector2.ZERO, Vector2(1920, 1080))
+			assert_eq(_tree.root.size, physical_size)
+			assert_eq(_screen.size, logical.size, "Canvas-items stretch retains the logical reference")
+			var board_rect: Rect2 = _screen.get_node("%BoardViewport").get_global_rect()
+			_assert_hud(logical, board_rect, "Empty selection")
+			for slot: int in range(6):
+				_panel.select_slot(slot)
+				await _assert_tabs_fit(logical, board_rect, "Reserve slot %d" % slot)
+			_screen._board.cancel_construction()
+			await _settle()
+			for tile: TileInstance in [house, barracks, opponent, bank, merchant]:
+				assert_true(_screen._board.inspect_cell(tile.grid_coords))
+				await _assert_tabs_fit(logical, board_rect, String(tile.definition_id))
+			var province_map: ProvinceMap = _engine.get_province_map()
+			var province: ProvinceDefinition = province_map.get_province_at(Vector2i(0, 5))
+			assert_not_null(province)
+			_screen._on_province_inspected(province.id)
+			await _settle()
+			_assert_hud(logical, board_rect, "Province")
+			_assert_containment(_card, _card.get_global_rect(), "Province")
+
+
+func test_draft_and_merchant_share_cards_and_keep_actions_aligned() -> void:
+	var draft: AcquisitionModal = preload("res://src/scenes/match/acquisition_modal.tscn").instantiate()
+	var shop: MerchantModal = preload("res://src/scenes/match/merchant_modal.tscn").instantiate()
+	_screen.add_child(draft)
+	_screen.add_child(shop)
+	var catalog: TileCatalog = _engine.get_catalog()
+	var house: TileDefinition = catalog.get_definition(&"house")
+	var barracks: TileDefinition = catalog.get_definition(&"barracks")
+	var bank: TileDefinition = catalog.get_definition(&"bank")
+	var offers: Array[TileDefinition] = [house, barracks, bank]
+	var compatible: Array[bool] = [true, false, true]
+	var player: PlayerState = _engine._players[1]
+	player.gold = house.purchase_price
+
+	for physical_size: Vector2i in [Vector2i(1920, 1080), Vector2i(1280, 720)]:
+		_tree.root.size = physical_size
+		for locale: String in ["fr", "en"]:
+			TranslationServer.set_locale(locale)
+			draft.present(player, _engine.get_turn_id(), 6, offers, compatible)
+			draft.open()
+			await _settle()
+			await _assert_offers(draft.get_node("%Offers"), false, offers, compatible)
+			draft.hide()
+
+			var definition: TileDefinition = catalog.get_definition(&"general_market")
+			shop.present(Vector2i(0, 5), definition, player, _engine.get_turn_id(),
+				_engine.get_match_generation(), player.reserve_revision, offers, compatible, [], 6)
+			shop.open()
+			await _settle()
+			await _assert_offers(shop.get_node("%Offers"), true, offers, compatible)
+			shop.close()
+
+
+func test_placed_barracks_readiness_damage_and_tab_refresh() -> void:
+	_skip_draft()
+	var player: PlayerState = _engine._players[1]
+	player.military = 8
+	var barracks := _place(&"barracks", Vector2i(1, 5))
+	barracks.physical_integrity = 2
+	barracks.offensive_cooldown_turns = 1
+	barracks.has_initial_attack_delay = true
+	_screen._refresh()
+	await _settle()
+	assert_true(_screen._board.inspect_cell(barracks.grid_coords))
+	await _settle()
+	assert_true(_info.get_node("%Province").visible)
+	assert_false(_info.get_node("%Costs").visible)
+	assert_false(_info.get_node("%Orientation").visible)
+	assert_eq(_info.get_node("%ResistanceValue").text, "2/3")
+	assert_true(_info.get_node("%IntegrityGauge").is_visible_in_tree())
+	var def: TileDefinition = _engine.get_tile_definition(&"barracks")
+	for stat: Array in [["%PowerStat", def.offensive_power], ["%RangeStat", def.offensive_range],
+			["%CooldownStat", def.offensive_cooldown_turns], ["%ActivationStat", def.offensive_cost_military]]:
+		assert_eq(_info.get_node(stat[0]).text, str(stat[1]))
+	assert_eq(_info._production_amounts.get_amount(ResourceType.Type.MILITARY), def.production_military)
+	assert_eq(_info._production_amounts.get_node("Res_military/Icon").texture.resource_path,
+		ResourceType.get_icon_path(ResourceType.Type.MILITARY))
+	var attack: Button = _info.get_node("%AttackButton")
+	var status: Label = _info.get_node("%AbilityStatusLabel")
+	assert_true(attack.disabled)
+	assert_eq(status.text, tr(&"CARD_INITIAL_DELAY"))
+	var board_revision: int = _engine.get_board_revision()
+	var turn_id: int = _engine.get_turn_id()
+	_info.get_node("%DetailsTab").pressed.emit()
+	barracks.has_initial_attack_delay = false
+	barracks.offensive_cooldown_turns = 2
+	_screen._refresh()
+	await _settle()
+	assert_eq(_info.get_active_tab(), TileInformation.TAB_DETAILS)
+	assert_true(_info.get_node("%RangeDiagram").is_visible_in_tree())
+	assert_eq(status.text, tr(&"CARD_COOLDOWN_LEFT").format({"turns": 2}))
+	assert_true(attack.disabled)
+	barracks.offensive_cooldown_turns = 0
+	player.military = 2
+	_screen._refresh()
+	assert_eq(status.text, tr(&"STATUS_INSUFFICIENT_MILITARY"))
+	assert_true(attack.disabled)
+	player.military = 8
+	_screen._refresh()
+	assert_eq(status.text, tr(&"STATUS_READY"))
+	assert_false(attack.disabled)
+	assert_eq(_engine.get_turn_id(), turn_id)
+	assert_eq(_engine.get_board_revision(), board_revision)
+	assert_eq(player.military, 8)
+	assert_eq(_screen._board.get_inspected_cell(), barracks.grid_coords)
+	var opponent := _place(&"barracks", Vector2i(10, 5), 2)
+	assert_true(_screen._board.inspect_cell(opponent.grid_coords))
+	assert_eq(_info.get_active_tab(), TileInformation.TAB_INFORMATION)
+	assert_true(_info.get_node("%Offense").visible)
+	assert_false(attack.visible)
+	assert_ne((_card.get_theme_stylebox(&"panel") as StyleBoxFlat).border_color, BoardView.PLACEMENT_VALID)
+	assert_ne((_card.get_theme_stylebox(&"panel") as StyleBoxFlat).border_color, BoardView.PLACEMENT_INVALID)
+
+
+func test_reserve_outline_separates_orientation_affordability_and_selection() -> void:
+	_skip_draft()
+	await _settle()
+	var player: PlayerState = _engine._players[1]
+	player.add_to_reserve(&"straight_road", 6)
+	player.add_to_reserve(&"barracks", 6)
+	_engine._board._tiles.clear()
+	_place(&"trading_post", Vector2i(1, 0))
+	_place(&"house", Vector2i(2, 1), 2)
+	_place(&"straight_road", Vector2i(1, 2), 2, 1)
+	_place(&"straight_road", Vector2i(0, 1), 2, 1)
+	_screen._refresh()
+	assert_true(_panel.select_slot(0))
+	assert_true(_info.get_node("%RotateClockwise").visible)
+	assert_eq(_info.get_node("%RotateClockwise").text, "")
+	assert_eq((_panel.get_slot_button(0).get_theme_stylebox(&"normal") as StyleBoxFlat).border_color,
+		BoardView.PLACEMENT_VALID, "Reserve keeps all orientations")
+	assert_eq((_card.get_theme_stylebox(&"panel") as StyleBoxFlat).border_color, BoardView.PLACEMENT_INVALID)
+	assert_true(_screen._on_rotation_requested(1))
+	assert_eq((_card.get_theme_stylebox(&"panel") as StyleBoxFlat).border_color, BoardView.PLACEMENT_VALID)
+	assert_eq(_panel.get_node("%Feedback").text, "")
+
+	_place(&"house", Vector2i(4, 4))
+	_screen._refresh()
+	await _settle()
+	assert_true(_panel.select_slot(1))
+	await _settle()
+	assert_eq(_info.get_node("%OrientationIcon").texture.resource_path, "res://assets/icons/tile_card/lock.svg")
+	assert_false(_info.get_node("%RotateClockwise").visible)
+	assert_false(_info.get_node("%AcquisitionRow").visible)
+	assert_eq((_card.get_theme_stylebox(&"panel") as StyleBoxFlat).border_color, BoardView.PLACEMENT_VALID)
+	assert_true(_info._cost_amounts.has_insufficient_resources())
+	assert_true(_panel.get_slot_button(1).button_pressed)
+	assert_false(_screen._board.is_constructing())
+
+
+func _skip_draft() -> void:
+	assert_true(_engine.resolve_acquisition_skip(1, _engine.get_turn_id()))
+	_screen._refresh()
+
+
+func _place(id: StringName, cell: Vector2i, owner: int = 1, orientation: int = 0) -> TileInstance:
+	var tile := TileInstance.new(id, owner, cell, orientation)
+	tile.physical_integrity = _engine.get_tile_definition(id).military_resistance
+	assert_true(_engine._board.place_tile(tile))
+	return tile
+
+
+func _settle() -> void:
+	await _tree.process_frame
 	await _tree.process_frame
 
-	assert_eq(tile_info.get_active_tab(), TileInformation.TAB_CONSTRUCTION)
-	assert_true(tile_info.get_available_tabs().has(TileInformation.TAB_CONSTRUCTION))
-	assert_true(tile_info.get_available_tabs().has(TileInformation.TAB_DEFENSE))
-	assert_false(tile_info.get_available_tabs().has(TileInformation.TAB_ATTACK))
-	assert_false(tile_info.get_available_tabs().has(TileInformation.TAB_SPECIAL))
 
-	# Case 2: Placed Barracks -> Tabs: Construction, Defense, Attack. Default: Attack (D181).
-	var barracks_tile := TileInstance.new(&"barracks", 1, Vector2i(2, 5), 0)
-	barracks_tile.physical_integrity = 3
-	barracks_tile.offensive_cooldown_turns = 0
-	board.place_tile(barracks_tile)
-	panel.show_inspected_tile(barracks_tile, catalog.get_definition(&"barracks"), true, "Joueur 1", Color.RED, true, true)
-	await _tree.process_frame
-
-	assert_eq(tile_info.get_active_tab(), TileInformation.TAB_ATTACK, "Placed Barracks must default to Attack tab")
-	assert_true(tile_info.get_available_tabs().has(TileInformation.TAB_ATTACK))
-	assert_true(tile_info.get_available_tabs().has(TileInformation.TAB_CONSTRUCTION))
-	assert_true(tile_info.get_available_tabs().has(TileInformation.TAB_DEFENSE))
-
-	# Case 3: Placed Merchant -> Default: Special.
-	var merchant_tile := TileInstance.new(&"general_market", 1, Vector2i(3, 5), 0)
-	merchant_tile.physical_integrity = 1
-	board.place_tile(merchant_tile)
-	panel.show_inspected_tile(merchant_tile, catalog.get_definition(&"general_market"), true, "Joueur 1", Color.RED, true, true)
-	await _tree.process_frame
-
-	assert_eq(tile_info.get_active_tab(), TileInformation.TAB_SPECIAL, "Placed Merchant must default to Special tab")
-	assert_true(tile_info.get_available_tabs().has(TileInformation.TAB_SPECIAL))
-
-	await _teardown()
+func _assert_hud(bounds: Rect2, board_rect: Rect2, stage: String) -> void:
+	var hud: Control = _screen.get_node("%MatchHud")
+	for item: Control in [hud.get_node("%PlayerOne"), hud.get_node("%PlayerTwo"), _panel,
+			_panel.get_node("%EndTurn"), _panel.get_node("%QuitButton"), _panel.get_node("%ReserveGrid")]:
+		_assert_rect(item, bounds, stage)
+	for slot: int in range(_panel.get_slot_count()):
+		_assert_rect(_panel.get_slot_button(slot), bounds, stage)
+	assert_eq(_screen.get_node("%BoardViewport").get_global_rect(), board_rect, stage)
+	_assert_rect(_screen.get_node("%BoardViewport"), bounds, stage)
+	assert_true(_panel.find_children("*", "ScrollContainer", true, false).is_empty())
 
 
-func test_tab_switching_preserves_card_and_sidebar_dimensions() -> void:
-	await _setup()
-
-	var panel: Control = _screen.get_node("%ConstructionPanel")
-	var card: Control = panel.get_node("Sidebar/Card")
-	var tile_info: TileInformation = panel.get_node("%SelectedTileInfo")
-	var engine: MatchController = _screen._match
-	var board: BoardState = engine.get_board()
-	var catalog: TileCatalog = engine.get_catalog()
-
-	var barracks_tile := TileInstance.new(&"barracks", 1, Vector2i(2, 5), 0)
-	barracks_tile.physical_integrity = 3
-	barracks_tile.offensive_cooldown_turns = 0
-	board.place_tile(barracks_tile)
-	panel.show_inspected_tile(barracks_tile, catalog.get_definition(&"barracks"), true, "Joueur 1", Color.RED, true, true)
-	await _tree.process_frame
-
-	# Initial state: Attack tab
-	tile_info.select_tab(TileInformation.TAB_ATTACK)
-	await _tree.process_frame
-	var card_height_attack: float = card.size.y
-	var panel_height_attack: float = panel.size.y
-
-	# Switch to Construction tab
-	tile_info.select_tab(TileInformation.TAB_CONSTRUCTION)
-	await _tree.process_frame
-	var card_height_construction: float = card.size.y
-	var panel_height_construction: float = panel.size.y
-
-	assert_true(
-		absf(card_height_attack - card_height_construction) <= 2.0,
-		"Card height must remain stable between Attack (%.1f) and Construction (%.1f)" % [card_height_attack, card_height_construction]
-	)
-	assert_true(
-		absf(panel_height_attack - panel_height_construction) <= 2.0,
-		"Panel height must remain stable between Attack (%.1f) and Construction (%.1f)" % [panel_height_attack, panel_height_construction]
-	)
-
-	# Switch to Defense tab
-	tile_info.select_tab(TileInformation.TAB_DEFENSE)
-	await _tree.process_frame
-	var card_height_defense: float = card.size.y
-	var panel_height_defense: float = panel.size.y
-
-	assert_true(
-		absf(card_height_attack - card_height_defense) <= 2.0,
-		"Card height must remain stable between Attack (%.1f) and Defense (%.1f)" % [card_height_attack, card_height_defense]
-	)
-	assert_true(
-		absf(panel_height_attack - panel_height_defense) <= 2.0,
-		"Panel height must remain stable between Attack (%.1f) and Defense (%.1f)" % [panel_height_attack, panel_height_defense]
-	)
-
-	await _teardown()
+func _assert_tabs_fit(bounds: Rect2, board_rect: Rect2, stage: String) -> void:
+	await _settle()
+	var card_rect: Rect2 = _card.get_global_rect()
+	var info_rect: Rect2 = _info.get_global_rect()
+	var attack: Button = _info.get_node("%AttackButton")
+	var consult: Button = _info.get_node("%ConsultOffersButton")
+	var attack_rect: Rect2 = attack.get_global_rect() if attack.visible else Rect2()
+	var consult_rect: Rect2 = consult.get_global_rect() if consult.visible else Rect2()
+	for tab: StringName in [TileInformation.TAB_INFORMATION, TileInformation.TAB_DETAILS]:
+		_info.select_tab(tab)
+		await _settle()
+		_assert_hud(bounds, board_rect, stage)
+		assert_eq(_card.get_global_rect(), card_rect, stage)
+		assert_eq(_info.get_global_rect(), info_rect, stage)
+		_assert_containment(_info, card_rect, stage)
+		if attack_rect.has_area():
+			_assert_rect(attack, card_rect, stage)
+			assert_eq(attack.get_global_rect(), attack_rect)
+		if consult_rect.has_area():
+			_assert_rect(consult, card_rect, stage)
+			assert_eq(consult.get_global_rect(), consult_rect)
 
 
-func test_persistent_attack_action_accessible_across_all_tabs() -> void:
-	await _setup()
-
-	var panel: Control = _screen.get_node("%ConstructionPanel")
-	var tile_info: TileInformation = panel.get_node("%SelectedTileInfo")
-	var attack_btn: Button = tile_info.get_node("%AttackButton")
-	var engine: MatchController = _screen._match
-	var board: BoardState = engine.get_board()
-	var catalog: TileCatalog = engine.get_catalog()
-
-	var barracks_tile := TileInstance.new(&"barracks", 1, Vector2i(2, 5), 0)
-	barracks_tile.physical_integrity = 3
-	barracks_tile.offensive_cooldown_turns = 0
-	board.place_tile(barracks_tile)
-	panel.show_inspected_tile(barracks_tile, catalog.get_definition(&"barracks"), true, "Joueur 1", Color.RED, true, true)
-	await _tree.process_frame
-
-	# Attack button must be visible on Attack tab
-	tile_info.select_tab(TileInformation.TAB_ATTACK)
-	await _tree.process_frame
-	assert_true(attack_btn.is_visible_in_tree(), "Attack button must be visible on Attack tab")
-	assert_false(attack_btn.disabled, "Attack button must be enabled with 10 Military")
-
-	# Attack button must REMAIN visible and enabled on Construction tab (Section 5.8)
-	tile_info.select_tab(TileInformation.TAB_CONSTRUCTION)
-	await _tree.process_frame
-	assert_true(attack_btn.is_visible_in_tree(), "Attack button must remain visible on Construction tab")
-	assert_false(attack_btn.disabled, "Attack button must remain enabled on Construction tab")
-
-	# Attack button must REMAIN visible and enabled on Defense tab (Section 5.8)
-	tile_info.select_tab(TileInformation.TAB_DEFENSE)
-	await _tree.process_frame
-	assert_true(attack_btn.is_visible_in_tree(), "Attack button must remain visible on Defense tab")
-	assert_false(attack_btn.disabled, "Attack button must remain enabled on Defense tab")
-
-	await _teardown()
-
-
-func test_same_tile_refresh_preserves_active_tab_and_switching_tiles_updates_default() -> void:
-	await _setup()
-
-	var panel: Control = _screen.get_node("%ConstructionPanel")
-	var tile_info: TileInformation = panel.get_node("%SelectedTileInfo")
-	var engine: MatchController = _screen._match
-	var board: BoardState = engine.get_board()
-	var catalog: TileCatalog = engine.get_catalog()
-
-	var barracks_tile := TileInstance.new(&"barracks", 1, Vector2i(2, 5), 0)
-	barracks_tile.physical_integrity = 3
-	barracks_tile.offensive_cooldown_turns = 0
-	board.place_tile(barracks_tile)
-
-	panel.show_inspected_tile(barracks_tile, catalog.get_definition(&"barracks"), true, "Joueur 1", Color.RED, true, true)
-	await _tree.process_frame
-	assert_eq(tile_info.get_active_tab(), TileInformation.TAB_ATTACK)
-
-	# Player manually switches to Defense tab
-	tile_info.select_tab(TileInformation.TAB_DEFENSE)
-	await _tree.process_frame
-	assert_eq(tile_info.get_active_tab(), TileInformation.TAB_DEFENSE)
-
-	# Ordinary state refresh of the same tile (e.g. cooldown or resources change)
-	panel.show_inspected_tile(barracks_tile, catalog.get_definition(&"barracks"), true, "Joueur 1", Color.RED, true, true)
-	await _tree.process_frame
-	assert_eq(tile_info.get_active_tab(), TileInformation.TAB_DEFENSE, "Same-tile refresh must preserve active tab")
-
-	# Switching to a different tile (House) resets to smart default
-	var house_tile := TileInstance.new(&"house", 1, Vector2i(0, 5), 0)
-	panel.show_inspected_tile(house_tile, catalog.get_definition(&"house"), true, "Joueur 1", Color.RED, true, true)
-	await _tree.process_frame
-	assert_eq(tile_info.get_active_tab(), TileInformation.TAB_CONSTRUCTION, "Selecting different tile must select smart default")
-
-	await _teardown()
+func _assert_offers(row: HBoxContainer, merchant: bool, definitions: Array[TileDefinition],
+		compatible: Array[bool]) -> void:
+	var bounds := Rect2(Vector2.ZERO, _screen.size)
+	var first: PanelContainer = row.get_child(0)
+	var first_column: VBoxContainer = first.get_child(0)
+	var first_action: Button = first_column.get_child(1)
+	for index: int in range(definitions.size()):
+		var card: PanelContainer = row.get_child(index)
+		var column: VBoxContainer = card.get_child(0)
+		var info: TileInformation = column.get_child(0)
+		var action: Button = column.get_child(1)
+		var definition: TileDefinition = definitions[index]
+		var rect: Rect2 = card.get_global_rect()
+		assert_eq(rect.size, first.size)
+		assert_eq(action.get_global_rect().position.y, first_action.get_global_rect().position.y)
+		assert_eq((card.get_theme_stylebox(&"panel") as StyleBoxFlat).border_color,
+			TileInformation.compatibility_color(compatible[index]))
+		assert_eq(info.get_node("%AcquisitionRow").visible, merchant)
+		assert_eq(info._cost_amounts.get_amount(ResourceType.Type.GOLD), definition.placement_cost_gold)
+		if merchant:
+			var price: ResourceAmountsBar = info.get_node("%AcquisitionAmounts")
+			assert_eq(price.get_amount(ResourceType.Type.GOLD), definition.purchase_price)
+			assert_eq(action.disabled, _engine.get_player(1).gold < definition.purchase_price)
+		else:
+			assert_false(action.disabled, "Free acquisition ignores placement and affordability")
+		assert_false(info.has_node("%Compatibility"))
+		assert_false(info.has_node("%EdgeDiagram"))
+		assert_true(info.get_node("%OrientationIcon") is TextureRect)
+		_assert_rect(card, bounds, "Offer")
+		for tab: StringName in [TileInformation.TAB_DETAILS, TileInformation.TAB_INFORMATION]:
+			info.select_tab(tab)
+			await _settle()
+			assert_eq(card.get_global_rect(), rect)
+			_assert_containment(card, rect, "Offer")
+	assert_true(row.find_children("*", "ScrollContainer", true, false).is_empty())
 
 
-func test_french_and_english_localization_layout_stability() -> void:
-	await _setup()
-
-	var panel: Control = _screen.get_node("%ConstructionPanel")
-	var quit_btn: Button = panel.get_node("%QuitButton")
-	var engine: MatchController = _screen._match
-	var board: BoardState = engine.get_board()
-	var catalog: TileCatalog = engine.get_catalog()
-
-	var barracks_tile := TileInstance.new(&"barracks", 1, Vector2i(2, 5), 0)
-	barracks_tile.physical_integrity = 3
-	barracks_tile.offensive_cooldown_turns = 0
-	board.place_tile(barracks_tile)
-	panel.show_inspected_tile(barracks_tile, catalog.get_definition(&"barracks"), true, "Joueur 1", Color.RED, true, true)
-
-	# French
-	TranslationServer.set_locale("fr")
-	_screen.propagate_notification(Node.NOTIFICATION_TRANSLATION_CHANGED)
-	for i in range(3):
-		await _tree.process_frame
-
-	var quit_fr_rect: Rect2 = quit_btn.get_global_rect()
-	assert_true(quit_fr_rect.end.y <= 1080.0, "French: QuitButton bottom must be <= 1080 (got %.1f)" % quit_fr_rect.end.y)
-	assert_true(panel.get_global_rect().end.y <= 1080.0, "French: Panel bottom must be <= 1080")
-
-	# English
-	TranslationServer.set_locale("en")
-	_screen.propagate_notification(Node.NOTIFICATION_TRANSLATION_CHANGED)
-	for i in range(3):
-		await _tree.process_frame
-
-	var quit_en_rect: Rect2 = quit_btn.get_global_rect()
-	assert_true(quit_en_rect.end.y <= 1080.0, "English: QuitButton bottom must be <= 1080 (got %.1f)" % quit_en_rect.end.y)
-	assert_true(panel.get_global_rect().end.y <= 1080.0, "English: Panel bottom must be <= 1080")
-
-	# Restore French
-	TranslationServer.set_locale("fr")
-	_screen.propagate_notification(Node.NOTIFICATION_TRANSLATION_CHANGED)
-
-	await _teardown()
+func _assert_rect(control: Control, bounds: Rect2, stage: String) -> void:
+	var rect: Rect2 = control.get_global_rect()
+	assert_true(control.is_visible_in_tree() and bounds.grow(0.5).encloses(rect),
+		"%s / %s: %s inside %s" % [stage, control.name, rect, bounds])
 
 
-func _find_nodes_of_type(node: Node, type_name: String, results: Array[Node]) -> void:
-	if node.get_class() == type_name:
-		results.append(node)
-	for child in node.get_children():
-		_find_nodes_of_type(child, type_name, results)
-
-
-func _apply_test_state(state_idx: int, panel: Control, engine: MatchController, board: BoardState, catalog: TileCatalog) -> void:
-	match state_idx:
-		0: # Empty selection
-			panel.clear_selection()
-		1: # House in reserve
-			engine._players[1].clear_reserve()
-			engine._players[1].add_to_reserve(&"house", 6)
-			_screen._refresh()
-			panel.select_slot(0)
-		2: # Placed House
-			var h := TileInstance.new(&"house", 1, Vector2i(1, 5), 0)
-			h.physical_integrity = 1
-			board.place_tile(h)
-			panel.show_inspected_tile(h, catalog.get_definition(&"house"), true, "Joueur 1", Color.RED, true, true)
-		3: # Barracks in reserve
-			engine._players[1].clear_reserve()
-			engine._players[1].add_to_reserve(&"barracks", 6)
-			_screen._refresh()
-			panel.select_slot(0)
-		4: # Placed Barracks with sufficient resources
-			var b := TileInstance.new(&"barracks", 1, Vector2i(2, 5), 0)
-			b.physical_integrity = 3
-			b.offensive_cooldown_turns = 0
-			board.place_tile(b)
-			engine._players[1].military = 10
-			panel.show_inspected_tile(b, catalog.get_definition(&"barracks"), true, "Joueur 1", Color.RED, true, true)
-		5: # Placed Barracks with insufficient resources
-			var b := TileInstance.new(&"barracks", 1, Vector2i(2, 5), 0)
-			b.physical_integrity = 3
-			b.offensive_cooldown_turns = 0
-			board.place_tile(b)
-			engine._players[1].military = 2
-			panel.show_inspected_tile(b, catalog.get_definition(&"barracks"), true, "Joueur 1", Color.RED, true, true)
-		6: # Barracks during initial activation delay
-			var b := TileInstance.new(&"barracks", 1, Vector2i(2, 5), 0)
-			b.physical_integrity = 3
-			b.offensive_cooldown_turns = 1
-			board.place_tile(b)
-			panel.show_inspected_tile(b, catalog.get_definition(&"barracks"), true, "Joueur 1", Color.RED, true, true)
-		7: # Barracks on cooldown
-			var b := TileInstance.new(&"barracks", 1, Vector2i(2, 5), 0)
-			b.physical_integrity = 3
-			b.offensive_cooldown_turns = 2
-			board.place_tile(b)
-			panel.show_inspected_tile(b, catalog.get_definition(&"barracks"), true, "Joueur 1", Color.RED, true, true)
-		8: # Opponent Barracks
-			var b := TileInstance.new(&"barracks", 2, Vector2i(10, 5), 0)
-			b.physical_integrity = 3
-			board.place_tile(b)
-			panel.show_inspected_tile(b, catalog.get_definition(&"barracks"), true, "Joueur 2", Color.BLUE, false, false)
-		9: # Damaged building (integrity 1/3)
-			var b := TileInstance.new(&"barracks", 1, Vector2i(2, 5), 0)
-			b.physical_integrity = 1
-			board.place_tile(b)
-			panel.show_inspected_tile(b, catalog.get_definition(&"barracks"), true, "Joueur 1", Color.RED, true, true)
-		10: # Bank
-			var bank := TileInstance.new(&"bank", 1, Vector2i(3, 5), 0)
-			bank.physical_integrity = 2
-			bank.periodic_cycle_progress = 1
-			board.place_tile(bank)
-			panel.show_inspected_tile(bank, catalog.get_definition(&"bank"), true, "Joueur 1", Color.RED, true, true)
-		11: # Merchant
-			var m := TileInstance.new(&"general_market", 1, Vector2i(4, 5), 0)
-			m.physical_integrity = 1
-			m.purchase_allowance = 1
-			board.place_tile(m)
-			panel.show_inspected_tile(m, catalog.get_definition(&"general_market"), true, "Joueur 1", Color.RED, true, true)
-		12: # Rotatable road in reserve
-			engine._players[1].clear_reserve()
-			engine._players[1].add_to_reserve(&"straight_road", 6)
-			_screen._refresh()
-			panel.select_slot(0)
-		13: # Province inspection
-			var p_def: ProvinceDefinition = engine.get_province_map().get_province_by_id(&"west_haven")
-			var p_st: ProvinceState = engine.get_province_state(&"west_haven")
-			panel.show_inspected_province(p_def, p_st, Color.RED, Color.BLUE)
+func _assert_containment(parent: Control, bounds: Rect2, stage: String) -> void:
+	_assert_rect(parent, bounds, stage)
+	for node: Node in parent.find_children("*", "Control", true, false):
+		var control := node as Control
+		if control.is_visible_in_tree():
+			_assert_rect(control, bounds, stage)
+			if control is Label:
+				assert_eq(control.get_visible_line_count(), control.get_line_count(), "%s text fits" % control.name)

@@ -1,4 +1,4 @@
-﻿class_name BoardView
+class_name BoardView
 extends Node2D
 
 signal construction_selection_changed
@@ -15,8 +15,8 @@ const CELL_SIZE: int = 128
 const NO_CELL := Vector2i(-1, -1)
 
 const _GROUND: Texture2D = preload("res://assets/tiles/ground.png")
-const _VALID := Color("#b7ed83")
-const _INVALID := Color("#ff847e")
+const PLACEMENT_VALID := Color("#b7ed83")
+const PLACEMENT_INVALID := Color("#ff847e")
 const _INK := Color("#151921")
 const _MISMATCH := Color("#e84a4a")
 const _MISMATCH_WIDTH: float = 4.0
@@ -1358,13 +1358,13 @@ func _draw_merchant_indicator(rect: Rect2, cell: Vector2i) -> void:
 func _draw_construction() -> void:
 	for cell: Vector2i in _eligible:
 		var rect := _cell_rect(cell).grow(-5.0)
-		draw_rect(rect, Color(_VALID, 0.15))
-		draw_rect(rect, _VALID, false, 2.0)
+		draw_rect(rect, Color(PLACEMENT_VALID, 0.15))
+		draw_rect(rect, PLACEMENT_VALID, false, 2.0)
 	if _preview_diagnostics == null:
 		return
 	var rect := _cell_rect(_preview_cell)
 	var valid: bool = _preview_diagnostics.is_valid
-	var feedback: Color = _VALID if valid else _INVALID
+	var feedback: Color = PLACEMENT_VALID if valid else PLACEMENT_INVALID
 	draw_texture(_get_texture(_selected_id, _selected_orientation), rect.position, Color(1.0, 1.0, 1.0, 0.55))
 	draw_rect(rect.grow(-6.0), _INK, false, 6.0)
 	draw_rect(rect.grow(-6.0), feedback, false, 3.0)

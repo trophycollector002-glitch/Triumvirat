@@ -1,417 +1,515 @@
 [gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://src/scenes/match/tile_information.gd" id="1"]
-[ext_resource type="Script" path="res://src/scenes/match/resource_amounts_bar.gd" id="2_bar"]
+[ext_resource type="Script" path="res://src/scenes/match/resource_amounts_bar.gd" id="2"]
 
-[sub_resource type="StyleBoxFlat" id="SummarySurface"]
-content_margin_left = 8.0
-content_margin_top = 4.0
-content_margin_right = 8.0
-content_margin_bottom = 4.0
-bg_color = Color(0.14, 0.12, 0.1, 0.8)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.3, 0.25, 0.2, 1)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_left = 4
-corner_radius_bottom_right = 4
-
-[sub_resource type="StyleBoxFlat" id="DetailSurface"]
+[sub_resource type="StyleBoxFlat" id="Block"]
 content_margin_left = 10.0
-content_margin_top = 8.0
+content_margin_top = 5.0
 content_margin_right = 10.0
-content_margin_bottom = 8.0
-bg_color = Color(0.14, 0.12, 0.1, 0.6)
+content_margin_bottom = 5.0
+bg_color = Color(0.126, 0.104, 0.085, 1)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.28, 0.23, 0.18, 1)
+border_color = Color(0.31, 0.25, 0.19, 1)
 corner_radius_top_left = 4
 corner_radius_top_right = 4
 corner_radius_bottom_left = 4
 corner_radius_bottom_right = 4
+
+[sub_resource type="StyleBoxEmpty" id="BodyStyle"]
 
 [node name="TileInformation" type="VBoxContainer"]
-custom_minimum_size = Vector2(290, 0)
-mouse_filter = 2
-theme_override_constants/separation = 6
+custom_minimum_size = Vector2(308, 0)
+theme_override_constants/separation = 8
 script = ExtResource("1")
 
 [node name="Header" type="HBoxContainer" parent="."]
 layout_mode = 2
+custom_minimum_size = Vector2(0, 100)
 theme_override_constants/separation = 10
 
 [node name="Illustration" type="TextureRect" parent="Header"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(64, 64)
 layout_mode = 2
-size_flags_horizontal = 0
-size_flags_vertical = 4
-texture_filter = 1
+custom_minimum_size = Vector2(100, 100)
 mouse_filter = 2
+texture_filter = 1
 expand_mode = 1
 stretch_mode = 5
 
-[node name="HeaderDetails" type="VBoxContainer" parent="Header"]
+[node name="Identity" type="VBoxContainer" parent="Header"]
 layout_mode = 2
 size_flags_horizontal = 3
+alignment = 1
 theme_override_constants/separation = 2
-alignment = 1
 
-[node name="NameRow" type="HBoxContainer" parent="Header/HeaderDetails"]
-layout_mode = 2
-theme_override_constants/separation = 6
-
-[node name="TileName" type="Label" parent="Header/HeaderDetails/NameRow"]
+[node name="TileName" type="Label" parent="Header/Identity"]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 19
-vertical_alignment = 1
-
-[node name="RotationControls" type="HBoxContainer" parent="Header/HeaderDetails/NameRow"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-theme_override_constants/separation = 4
-
-[node name="RotateCounterclockwise" type="Button" parent="Header/HeaderDetails/NameRow/RotationControls"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(32, 28)
-layout_mode = 2
-text = "↶"
-tooltip_text = "ROTATE_COUNTERCLOCKWISE"
-
-[node name="RotateClockwise" type="Button" parent="Header/HeaderDetails/NameRow/RotationControls"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(32, 28)
-layout_mode = 2
-text = "↷"
-tooltip_text = "ROTATE_CLOCKWISE"
-
-[node name="Owner" type="Label" parent="Header/HeaderDetails"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-theme_override_font_sizes/font_size = 14
-
-[node name="Category" type="Label" parent="Header/HeaderDetails"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 13
-theme_type_variation = &"LabelMuted"
-
-[node name="Description" type="Label" parent="Header/HeaderDetails"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-theme_override_font_sizes/font_size = 13
-theme_type_variation = &"LabelMuted"
+theme_override_font_sizes/font_size = 22
 autowrap_mode = 2
 
-[node name="SummaryCard" type="PanelContainer" parent="."]
+[node name="Category" type="Label" parent="Header/Identity"]
 unique_name_in_owner = true
-layout_mode = 2
-theme_override_styles/panel = SubResource("SummarySurface")
-
-[node name="SummaryRow" type="HBoxContainer" parent="SummaryCard"]
-layout_mode = 2
-theme_override_constants/separation = 12
-alignment = 1
-
-[node name="SummaryCostBadge" type="HBoxContainer" parent="SummaryCard/SummaryRow"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 4
-
-[node name="SummaryCostIcon" type="TextureRect" parent="SummaryCard/SummaryRow/SummaryCostBadge"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(16, 16)
-layout_mode = 2
-size_flags_vertical = 4
-texture_filter = 1
-expand_mode = 1
-stretch_mode = 5
-
-[node name="SummaryCostLabel" type="Label" parent="SummaryCard/SummaryRow/SummaryCostBadge"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 13
-
-[node name="SummaryProdBadge" type="HBoxContainer" parent="SummaryCard/SummaryRow"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 4
-
-[node name="SummaryProdIcon" type="TextureRect" parent="SummaryCard/SummaryRow/SummaryProdBadge"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(16, 16)
-layout_mode = 2
-size_flags_vertical = 4
-texture_filter = 1
-expand_mode = 1
-stretch_mode = 5
-
-[node name="SummaryProdLabel" type="Label" parent="SummaryCard/SummaryRow/SummaryProdBadge"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 13
-
-[node name="SummaryIntegrityBadge" type="HBoxContainer" parent="SummaryCard/SummaryRow"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 4
-
-[node name="SummaryIntegrityIcon" type="TextureRect" parent="SummaryCard/SummaryRow/SummaryIntegrityBadge"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(16, 16)
-layout_mode = 2
-size_flags_vertical = 4
-texture_filter = 1
-expand_mode = 1
-stretch_mode = 5
-
-[node name="SummaryIntegrityLabel" type="Label" parent="SummaryCard/SummaryRow/SummaryIntegrityBadge"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 13
-
-[node name="TabHeader" type="HBoxContainer" parent="."]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 4
-alignment = 1
-
-[node name="TabConstruction" type="Button" parent="TabHeader"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 26)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 12
-toggle_mode = true
-text = "TAB_CONSTRUCTION"
-
-[node name="TabDefense" type="Button" parent="TabHeader"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 26)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 12
-toggle_mode = true
-text = "TAB_DEFENSE"
-
-[node name="TabAttack" type="Button" parent="TabHeader"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 26)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 12
-toggle_mode = true
-text = "TAB_ATTACK"
-
-[node name="TabSpecial" type="Button" parent="TabHeader"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 26)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 12
-toggle_mode = true
-text = "TAB_SPECIAL"
-
-[node name="PanelsContainer" type="PanelContainer" parent="."]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 110)
-layout_mode = 2
-theme_override_styles/panel = SubResource("DetailSurface")
-
-[node name="ConstructionPanel" type="VBoxContainer" parent="PanelsContainer"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 4
-
-[node name="CostRow" type="HBoxContainer" parent="PanelsContainer/ConstructionPanel"]
-layout_mode = 2
-theme_override_constants/separation = 6
-
-[node name="Cost" type="Label" parent="PanelsContainer/ConstructionPanel/CostRow"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 14
-theme_type_variation = &"LabelMuted"
-
-[node name="CostAmounts" type="HBoxContainer" parent="PanelsContainer/ConstructionPanel/CostRow"]
-unique_name_in_owner = true
-layout_mode = 2
-alignment = 1
-script = ExtResource("2_bar")
-
-[node name="ProdRow" type="HBoxContainer" parent="PanelsContainer/ConstructionPanel"]
-layout_mode = 2
-theme_override_constants/separation = 6
-
-[node name="Production" type="Label" parent="PanelsContainer/ConstructionPanel/ProdRow"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 14
-theme_type_variation = &"LabelMuted"
-
-[node name="ProductionAmounts" type="HBoxContainer" parent="PanelsContainer/ConstructionPanel/ProdRow"]
-unique_name_in_owner = true
-layout_mode = 2
-alignment = 1
-script = ExtResource("2_bar")
-
-[node name="RequirementLabel" type="Label" parent="PanelsContainer/ConstructionPanel"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 13
-theme_type_variation = &"LabelMuted"
-autowrap_mode = 2
-
-[node name="Compatibility" type="Label" parent="PanelsContainer/ConstructionPanel"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-theme_override_font_sizes/font_size = 14
-autowrap_mode = 2
-
-[node name="DefensePanel" type="VBoxContainer" parent="PanelsContainer"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-theme_override_constants/separation = 4
-
-[node name="ResistanceLabel" type="Label" parent="PanelsContainer/DefensePanel"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 14
-
-[node name="IntegrityRow" type="HBoxContainer" parent="PanelsContainer/DefensePanel"]
-layout_mode = 2
-theme_override_constants/separation = 6
-
-[node name="IntegrityLabel" type="Label" parent="PanelsContainer/DefensePanel/IntegrityRow"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 14
-
-[node name="IntegrityGauge" type="ProgressBar" parent="PanelsContainer/DefensePanel"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 10)
-layout_mode = 2
-show_percentage = false
-
-[node name="DestructionNote" type="Label" parent="PanelsContainer/DefensePanel"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 12
-theme_type_variation = &"LabelMuted"
-autowrap_mode = 2
-
-[node name="AttackPanel" type="VBoxContainer" parent="PanelsContainer"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-theme_override_constants/separation = 4
-
-[node name="StatsRow" type="HBoxContainer" parent="PanelsContainer/AttackPanel"]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="PowerStat" type="Label" parent="PanelsContainer/AttackPanel/StatsRow"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 13
-
-[node name="RangeStat" type="Label" parent="PanelsContainer/AttackPanel/StatsRow"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 13
-
-[node name="CooldownStat" type="Label" parent="PanelsContainer/AttackPanel/StatsRow"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 13
-
-[node name="ConfrontationAction" type="VBoxContainer" parent="PanelsContainer/AttackPanel"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 4
-
-[node name="AbilityNameLabel" type="Label" parent="PanelsContainer/AttackPanel/ConfrontationAction"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 14
-
-[node name="AbilityDetailsLabel" type="Label" parent="PanelsContainer/AttackPanel/ConfrontationAction"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 12
-theme_type_variation = &"LabelMuted"
-
-[node name="AbilityCostAmounts" type="HBoxContainer" parent="PanelsContainer/AttackPanel/ConfrontationAction"]
-unique_name_in_owner = true
-layout_mode = 2
-alignment = 1
-script = ExtResource("2_bar")
-
-[node name="AbilityStatusLabel" type="Label" parent="PanelsContainer/AttackPanel/ConfrontationAction"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 13
-autowrap_mode = 2
-
-[node name="SpecialPanel" type="VBoxContainer" parent="PanelsContainer"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-theme_override_constants/separation = 4
-
-[node name="Status" type="Label" parent="PanelsContainer/SpecialPanel"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 14
-autowrap_mode = 2
-
-[node name="SpecialDescLabel" type="Label" parent="PanelsContainer/SpecialPanel"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 13
-theme_type_variation = &"LabelMuted"
-autowrap_mode = 2
-
-[node name="MerchantAction" type="VBoxContainer" parent="PanelsContainer/SpecialPanel"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 4
-
-[node name="MerchantStatusLabel" type="Label" parent="PanelsContainer/SpecialPanel/MerchantAction"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 13
-autowrap_mode = 2
-
-[node name="PersistentAction" type="VBoxContainer" parent="."]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 4
-
-[node name="AttackButton" type="Button" parent="PersistentAction"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
-theme_type_variation = &"PrimaryAction"
-text = "BTN_ATTACK"
+autowrap_mode = 2
 
-[node name="ConsultOffersButton" type="Button" parent="PersistentAction"]
+[node name="Owner" type="Label" parent="Header/Identity"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
+autowrap_mode = 2
+
+[node name="Province" type="Label" parent="Header/Identity"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+autowrap_mode = 2
+
+[node name="Orientation" type="VBoxContainer" parent="Header"]
+unique_name_in_owner = true
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 3
+
+[node name="OrientationIcon" type="TextureRect" parent="Header/Orientation"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(32, 30)
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 1
+
+[node name="RotateClockwise" type="Button" parent="Header/Orientation"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(34, 30)
+icon_alignment = 1
+theme_override_constants/icon_max_width = 18
+
+[node name="RotateCounterclockwise" type="Button" parent="Header/Orientation"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(34, 30)
+icon_alignment = 1
+theme_override_constants/icon_max_width = 18
+
+[node name="Tabs" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="InformationTab" type="Button" parent="Tabs"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 34)
+size_flags_horizontal = 3
+toggle_mode = true
+theme_override_font_sizes/font_size = 16
+text = "CARD_INFORMATION"
+
+[node name="DetailsTab" type="Button" parent="Tabs"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 34)
+size_flags_horizontal = 3
+toggle_mode = true
+theme_override_font_sizes/font_size = 16
+text = "CARD_DETAILS"
+
+[node name="Body" type="PanelContainer" parent="."]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 274)
+theme_override_styles/panel = SubResource("BodyStyle")
+
+[node name="Information" type="VBoxContainer" parent="Body"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="Costs" type="PanelContainer" parent="Body/Information"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_styles/panel = SubResource("Block")
+
+[node name="Content" type="VBoxContainer" parent="Body/Information/Costs"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="AcquisitionRow" type="HBoxContainer" parent="Body/Information/Costs/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="AcquisitionIcon" type="TextureRect" parent="Body/Information/Costs/Content/AcquisitionRow"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(19, 19)
+expand_mode = 1
+stretch_mode = 5
+size_flags_vertical = 4
+
+[node name="Acquisition" type="Label" parent="Body/Information/Costs/Content/AcquisitionRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+
+[node name="Gap" type="Control" parent="Body/Information/Costs/Content/AcquisitionRow"]
+layout_mode = 2
+mouse_filter = 2
+size_flags_horizontal = 3
+
+[node name="AcquisitionAmounts" type="HBoxContainer" parent="Body/Information/Costs/Content/AcquisitionRow"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("2")
+
+[node name="CostRow" type="HBoxContainer" parent="Body/Information/Costs/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Glyph" type="TextureRect" parent="Body/Information/Costs/Content/CostRow"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(19, 19)
+expand_mode = 1
+stretch_mode = 5
+size_flags_vertical = 4
+
+[node name="Cost" type="Label" parent="Body/Information/Costs/Content/CostRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+
+[node name="Gap" type="Control" parent="Body/Information/Costs/Content/CostRow"]
+layout_mode = 2
+mouse_filter = 2
+size_flags_horizontal = 3
+
+[node name="CostAmounts" type="HBoxContainer" parent="Body/Information/Costs/Content/CostRow"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("2")
+
+[node name="FreeCost" type="Label" parent="Body/Information/Costs/Content/CostRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+
+[node name="ProductionBlock" type="PanelContainer" parent="Body/Information"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_styles/panel = SubResource("Block")
+
+[node name="Content" type="VBoxContainer" parent="Body/Information/ProductionBlock"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="Yield" type="HBoxContainer" parent="Body/Information/ProductionBlock/Content"]
+layout_mode = 2
+
+[node name="Production" type="Label" parent="Body/Information/ProductionBlock/Content/Yield"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+
+[node name="Gap" type="Control" parent="Body/Information/ProductionBlock/Content/Yield"]
+layout_mode = 2
+mouse_filter = 2
+size_flags_horizontal = 3
+
+[node name="ProductionAmounts" type="HBoxContainer" parent="Body/Information/ProductionBlock/Content/Yield"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("2")
+
+[node name="BankIcon" type="TextureRect" parent="Body/Information/ProductionBlock/Content/Yield"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(19, 19)
+expand_mode = 1
+stretch_mode = 5
+size_flags_vertical = 4
+texture_filter = 1
+
+[node name="BankYield" type="Label" parent="Body/Information/ProductionBlock/Content/Yield"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+
+[node name="Status" type="Label" parent="Body/Information/ProductionBlock/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+autowrap_mode = 2
+
+[node name="Defense" type="PanelContainer" parent="Body/Information"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_styles/panel = SubResource("Block")
+
+[node name="Content" type="HBoxContainer" parent="Body/Information/Defense"]
+layout_mode = 2
+theme_override_constants/separation = 7
+
+[node name="DefenseIcon" type="TextureRect" parent="Body/Information/Defense/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(22, 22)
+expand_mode = 1
+stretch_mode = 5
+size_flags_vertical = 4
+
+[node name="IntegrityLabel" type="Label" parent="Body/Information/Defense/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+
+[node name="Gap" type="Control" parent="Body/Information/Defense/Content"]
+layout_mode = 2
+mouse_filter = 2
+size_flags_horizontal = 3
+
+[node name="IntegrityGauge" type="Control" parent="Body/Information/Defense/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(64, 10)
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="ResistanceValue" type="Label" parent="Body/Information/Defense/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+
+[node name="Offense" type="PanelContainer" parent="Body/Information"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_styles/panel = SubResource("Block")
+
+[node name="Content" type="VBoxContainer" parent="Body/Information/Offense"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="OffensiveStats" type="HBoxContainer" parent="Body/Information/Offense/Content"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Power" type="VBoxContainer" parent="Body/Information/Offense/Content/OffensiveStats"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 0
+
+[node name="PowerIcon" type="TextureRect" parent="Body/Information/Offense/Content/OffensiveStats/Power"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(19, 19)
+expand_mode = 1
+stretch_mode = 5
+size_flags_horizontal = 4
+texture_filter = 1
+
+[node name="PowerStat" type="Label" parent="Body/Information/Offense/Content/OffensiveStats/Power"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 18
+
+[node name="PowerCaption" type="Label" parent="Body/Information/Offense/Content/OffensiveStats/Power"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 14
+
+[node name="Range" type="VBoxContainer" parent="Body/Information/Offense/Content/OffensiveStats"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 0
+
+[node name="RangeIcon" type="TextureRect" parent="Body/Information/Offense/Content/OffensiveStats/Range"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(19, 19)
+expand_mode = 1
+stretch_mode = 5
+size_flags_horizontal = 4
+texture_filter = 1
+
+[node name="RangeStat" type="Label" parent="Body/Information/Offense/Content/OffensiveStats/Range"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 18
+
+[node name="RangeCaption" type="Label" parent="Body/Information/Offense/Content/OffensiveStats/Range"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 14
+
+[node name="Cooldown" type="VBoxContainer" parent="Body/Information/Offense/Content/OffensiveStats"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 0
+
+[node name="CooldownIcon" type="TextureRect" parent="Body/Information/Offense/Content/OffensiveStats/Cooldown"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(19, 19)
+expand_mode = 1
+stretch_mode = 5
+size_flags_horizontal = 4
+texture_filter = 1
+
+[node name="CooldownStat" type="Label" parent="Body/Information/Offense/Content/OffensiveStats/Cooldown"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 18
+
+[node name="CooldownCaption" type="Label" parent="Body/Information/Offense/Content/OffensiveStats/Cooldown"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 14
+
+[node name="Activation" type="VBoxContainer" parent="Body/Information/Offense/Content/OffensiveStats"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 0
+
+[node name="ActivationIcon" type="TextureRect" parent="Body/Information/Offense/Content/OffensiveStats/Activation"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(19, 19)
+expand_mode = 1
+stretch_mode = 5
+size_flags_horizontal = 4
+texture_filter = 1
+
+[node name="ActivationStat" type="Label" parent="Body/Information/Offense/Content/OffensiveStats/Activation"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 18
+
+[node name="ActivationCaption" type="Label" parent="Body/Information/Offense/Content/OffensiveStats/Activation"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 14
+
+[node name="AbilityStatusLabel" type="Label" parent="Body/Information/Offense/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+autowrap_mode = 2
+
+[node name="Commerce" type="PanelContainer" parent="Body/Information"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_styles/panel = SubResource("Block")
+
+[node name="Content" type="HBoxContainer" parent="Body/Information/Commerce"]
+layout_mode = 2
+theme_override_constants/separation = 7
+
+[node name="CommerceIcon" type="TextureRect" parent="Body/Information/Commerce/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(21, 21)
+expand_mode = 1
+stretch_mode = 5
+size_flags_vertical = 4
+
+[node name="MerchantStatusLabel" type="Label" parent="Body/Information/Commerce/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+autowrap_mode = 2
+theme_override_font_sizes/font_size = 15
+
+[node name="Details" type="VBoxContainer" parent="Body"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="DetailBlock" type="PanelContainer" parent="Body/Details"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_styles/panel = SubResource("Block")
+
+[node name="Content" type="VBoxContainer" parent="Body/Details/DetailBlock"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="DefenseDetails" type="Label" parent="Body/Details/DetailBlock/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+autowrap_mode = 2
+
+[node name="ProductionDetails" type="Label" parent="Body/Details/DetailBlock/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+autowrap_mode = 2
+
+[node name="SpecialDetails" type="Label" parent="Body/Details/DetailBlock/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+autowrap_mode = 2
+
+[node name="Targeting" type="PanelContainer" parent="Body/Details"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_styles/panel = SubResource("Block")
+
+[node name="Content" type="HBoxContainer" parent="Body/Details/Targeting"]
+layout_mode = 2
+theme_override_constants/separation = 7
+
+[node name="RangeDiagram" type="Control" parent="Body/Details/Targeting/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(65, 65)
+mouse_filter = 2
+
+[node name="TargetingDetails" type="Label" parent="Body/Details/Targeting/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+autowrap_mode = 2
+theme_override_font_sizes/font_size = 16
+
+[node name="AttackDetails" type="Label" parent="Body/Details/DetailBlock/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+autowrap_mode = 2
+
+[node name="Action" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 40)
+
+[node name="AttackButton" type="Button" parent="Action"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 40)
 theme_type_variation = &"PrimaryAction"
-text = "MERCHANT_CONSULT_OFFERS"
+theme_override_constants/icon_max_width = 20
+theme_override_font_sizes/font_size = 17
+
+[node name="ConsultOffersButton" type="Button" parent="Action"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 40)
+theme_type_variation = &"PrimaryAction"
+theme_override_constants/icon_max_width = 20
+theme_override_font_sizes/font_size = 17

@@ -182,11 +182,11 @@ func _update_slot_selection_and_restrictions(slot_index: int) -> void:
 	var missing_mil: int = maxi(0, def.placement_cost_military - player.military)
 	var missing_faith: int = maxi(0, def.placement_cost_faith - player.faith)
 	if missing_gold > 0 or missing_mil > 0 or missing_faith > 0:
-		_board.cancel_construction()
 		if missing_mil == 0 and missing_faith == 0:
 			_construction.set_restriction(ConstructionPanel.PlacementRestriction.INSUFFICIENT_GOLD, missing_gold)
 		else:
 			_construction.set_restriction(ConstructionPanel.PlacementRestriction.INSUFFICIENT_RESOURCES, missing_gold, missing_mil, missing_faith)
+		_board.cancel_construction()
 		return
 
 	# Priority 2: Placement Allowance Exhausted (D108)
@@ -221,11 +221,16 @@ func _on_tile_inspected(coords: Vector2i) -> void:
 		return
 	var condition_met: bool = _match.is_tile_condition_met(coords)
 	var owner_state: PlayerState = _match.get_player(tile.owner_id)
-	var owner_name: String = owner_state.display_name if owner_state != null else "Joueur %d" % tile.owner_id
+	var owner_name: String = owner_state.display_name if owner_state != null else ""
+	if owner_name == "Joueur %d" % tile.owner_id:
+		owner_name = ""
 	var owner_color: Color = owner_state.color if owner_state != null else Color.WHITE
 	var is_owned: bool = (tile.owner_id == _match.get_active_player_id())
 	var can_act: bool = _allows_actions()
-	_construction.show_inspected_tile(tile, def, condition_met, owner_name, owner_color, is_owned, can_act)
+	var province_map: ProvinceMap = _match.get_province_map()
+	var province: ProvinceDefinition = province_map.get_province_at(coords) if province_map != null else null
+	_construction.show_inspected_tile(tile, def, condition_met, owner_name, owner_color, is_owned, can_act,
+		province.name_key if province != null else &"")
 
 
 func _on_inspection_cleared() -> void:
@@ -592,8 +597,18 @@ func _on_board_construction_selection_changed() -> void:
 		if active_player != null and active_player.placement_allowance > 0 \
 				and _construction._restriction == ConstructionPanel.PlacementRestriction.NONE:
 			_construction.clear_selection()
-	_construction.show_construction_orientation(_board.get_selected_orientation(), _board.can_rotate_selection())
+	_sync_construction_orientation()
 	_queue_refresh()
+
+
+func _sync_construction_orientation() -> void:
+	var orientation: int = _board.get_selected_orientation()
+	var definition: TileDefinition = _construction.get_selected_definition()
+	var compatibility: int = -1
+	if _board.is_constructing() and definition != null:
+		compatibility = int(_match.is_definition_placeable_on_board(
+			_match.get_active_player_id(), definition.id, orientation))
+	_construction.show_construction_orientation(orientation, _board.can_rotate_selection(), compatibility)
 
 
 func _is_acquiring() -> bool:
@@ -857,6 +872,7 @@ func _refresh() -> void:
 
 	var active_player: PlayerState = _match.get_player(active_id)
 	var reserve_defs: Array[TileDefinition] = []
+	var reserve_compatibility: Dictionary = {}
 	var allowance: int = 0
 	if active_player != null:
 		allowance = active_player.placement_allowance
@@ -864,6 +880,8 @@ func _refresh() -> void:
 			var def: TileDefinition = _match.get_tile_definition(def_id)
 			if def != null:
 				reserve_defs.append(def)
+				if not reserve_compatibility.has(def_id):
+					reserve_compatibility[def_id] = _match.is_definition_placeable_on_board(active_id, def_id)
 
 	var can_act: bool = playing and _match.get_turn_phase() == MatchController.TurnPhase.ACTIONS
 	_construction.update_reserve(
@@ -875,8 +893,11 @@ func _refresh() -> void:
 		active_player.gold if active_player != null else 0,
 		resolving,
 		active_player.military if active_player != null else 0,
-		active_player.faith if active_player != null else 0
+		active_player.faith if active_player != null else 0,
+		reserve_compatibility
 	)
+	if _construction.get_selected_slot() >= 0:
+		_sync_construction_orientation()
 
 	var selected_slot: int = _construction.get_selected_slot()
 	if can_act and not _is_province_view() and selected_slot >= 0 and active_player != null and selected_slot < active_player.reserve.size():

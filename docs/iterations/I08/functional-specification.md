@@ -236,6 +236,14 @@ When all opponents have been eliminated through territorial loss, the sole survi
 
 ## 10. User Interface & Visual Presentation
 
+### Contextual Tile Cards (I08-P02-F02)
+
+Standard draft, merchant acquisition, reserve/construction, and placed inspection use the same presentation component. Information is the default view, and Details provides supplemental rules and geometric range. The selected view survives refreshes of the same tile. Contextual actions remain in the footer in both views.
+
+A green/red outline denotes geometric compatibility, independent of affordability and placement allowance. Unplaced cards use lock or rotation pictograms with localized tooltips. The selected construction preview uses its current orientation. Placed cards show owner, province, available production, integrity, and implemented abilities. Acquisition prices appear only on merchant offers, with construction priced separately. Tile-edge diagrams are omitted.
+
+The gameplay sidebar, tile cards, and offer rows fit the fixed 1920 × 1080 logical layout without scrolling. Reserve slots use a three-column, two-row grid, and the player HUD and turn controls stay visible across card states.
+
 ### 10.1 Inspection-Panel Activation Workflow (D198)
 1. **Selection**: Left-clicking an allied offensive building displays its ability card in the sidebar inspection panel.
 2. **Inspection**: Displays ability name, icon, cost, range, and cooldown status. If ready, the "Attack" or "Influence" button is enabled.
