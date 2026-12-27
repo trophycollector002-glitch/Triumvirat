@@ -50,6 +50,7 @@ var _inspected_owner_name: String = ""
 var _inspected_owner_color: Color = Color.WHITE
 var _inspected_is_owned: bool = false
 var _inspected_can_act: bool = false
+var _inspected_owner_military: int = -1
 var _inspected_province_key: StringName
 
 var _style_empty: StyleBoxFlat
@@ -167,7 +168,8 @@ func show_inspected_tile(
 	owner_color: Color,
 	is_owned: bool = false,
 	can_act: bool = false,
-	province_key: StringName = &""
+	province_key: StringName = &"",
+	owner_military: int = -1
 ) -> void:
 	_province_info.hide()
 	_inspected_tile = tile
@@ -177,6 +179,7 @@ func show_inspected_tile(
 	_inspected_owner_color = owner_color
 	_inspected_is_owned = is_owned
 	_inspected_can_act = can_act
+	_inspected_owner_military = owner_military
 	_inspected_province_key = province_key
 	_construction_compatibility = -1
 	_selected_slot = -1
@@ -382,7 +385,7 @@ func _update_display() -> void:
 		_selected_tile_info.show_inspected_tile(
 			_inspected_tile, _inspected_def, _inspected_condition_met,
 			_inspected_owner_name, _inspected_owner_color,
-			_inspected_is_owned, _inspected_can_act, _player_military,
+			_inspected_is_owned, _inspected_can_act, _inspected_owner_military,
 			_inspected_province_key, _inspected_tile.has_initial_attack_delay
 		)
 		_help.text = ""

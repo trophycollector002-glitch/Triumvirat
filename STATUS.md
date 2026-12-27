@@ -368,7 +368,7 @@ This document provides a concise operational status of the **Triumvirat** projec
 | `I08-P02` | Playable military confrontation | **Completed** |
 | `I08-P02-F01` | Military confrontation corrective validation | **Completed and validated** |
 | `I08-P02-F02` | Contextual tile card redesign and fixed HUD layout | **Pending Product Owner visual acceptance** |
-| `I08-P03` | Playable religious confrontation | Planned (Next) |
+| `I08-P03` | Playable religious confrontation | Planned (requires Product Owner approval) |
 | `I08-ART01` | Watchtower pixel-art tile asset | Planned |
 | `I08-ART02` | Monastery pixel-art tile asset | Planned |
 | `I08-P04` | Territorial defenses | Planned |

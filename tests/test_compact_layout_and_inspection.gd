@@ -163,10 +163,17 @@ func test_placed_barracks_readiness_damage_and_tab_refresh() -> void:
 	assert_eq(player.military, 8)
 	assert_eq(_screen._board.get_inspected_cell(), barracks.grid_coords)
 	var opponent := _place(&"barracks", Vector2i(10, 5), 2)
+	player.military = 0
+	_engine._players[2].military = 9
 	assert_true(_screen._board.inspect_cell(opponent.grid_coords))
 	assert_eq(_info.get_active_tab(), TileInformation.TAB_INFORMATION)
 	assert_true(_info.get_node("%Offense").visible)
 	assert_false(attack.visible)
+	assert_eq(status.text, tr(&"STATUS_READY"), "An opponent uses their own treasury")
+	player.military = 8
+	_engine._players[2].military = 0
+	_screen._refresh()
+	assert_eq(status.text, tr(&"STATUS_INSUFFICIENT_MILITARY"))
 	assert_ne((_card.get_theme_stylebox(&"panel") as StyleBoxFlat).border_color, BoardView.PLACEMENT_VALID)
 	assert_ne((_card.get_theme_stylebox(&"panel") as StyleBoxFlat).border_color, BoardView.PLACEMENT_INVALID)
 

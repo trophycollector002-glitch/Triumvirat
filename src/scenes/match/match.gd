@@ -230,7 +230,8 @@ func _on_tile_inspected(coords: Vector2i) -> void:
 	var province_map: ProvinceMap = _match.get_province_map()
 	var province: ProvinceDefinition = province_map.get_province_at(coords) if province_map != null else null
 	_construction.show_inspected_tile(tile, def, condition_met, owner_name, owner_color, is_owned, can_act,
-		province.name_key if province != null else &"")
+		province.name_key if province != null else &"",
+		owner_state.military if owner_state != null else -1)
 
 
 func _on_inspection_cleared() -> void:
