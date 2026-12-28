@@ -1,7 +1,15 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://src/scenes/match/tile_information.gd" id="1"]
 [ext_resource type="Script" path="res://src/scenes/match/resource_amounts_bar.gd" id="2"]
+
+[sub_resource type="StyleBoxFlat" id="IllustrationOutlineStyle"]
+bg_color = Color(0, 0, 0, 0)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0, 0, 0, 0)
 
 [sub_resource type="StyleBoxFlat" id="Block"]
 content_margin_left = 10.0
@@ -39,6 +47,18 @@ mouse_filter = 2
 texture_filter = 1
 expand_mode = 1
 stretch_mode = 5
+
+[node name="IllustrationOutline" type="Panel" parent="Header/Illustration"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("IllustrationOutlineStyle")
 
 [node name="Identity" type="VBoxContainer" parent="Header"]
 layout_mode = 2
@@ -271,25 +291,17 @@ size_flags_vertical = 4
 
 [node name="IntegrityLabel" type="Label" parent="Body/Information/Defense/Content/DefenseRow"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(68, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
-
-[node name="Gap" type="Control" parent="Body/Information/Defense/Content/DefenseRow"]
-layout_mode = 2
-mouse_filter = 2
-size_flags_horizontal = 3
 
 [node name="IntegrityGauge" type="Control" parent="Body/Information/Defense/Content/DefenseRow"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(44, 10)
+custom_minimum_size = Vector2(48, 12)
+size_flags_horizontal = 3
 size_flags_vertical = 4
-mouse_filter = 2
-
-[node name="ResistanceValue" type="Label" parent="Body/Information/Defense/Content/DefenseRow"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 16
+mouse_filter = 1
 
 [node name="FervorRow" type="HBoxContainer" parent="Body/Information/Defense/Content"]
 unique_name_in_owner = true
@@ -306,25 +318,17 @@ size_flags_vertical = 4
 
 [node name="FervorLabel" type="Label" parent="Body/Information/Defense/Content/FervorRow"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(68, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
-
-[node name="FervorGap" type="Control" parent="Body/Information/Defense/Content/FervorRow"]
-layout_mode = 2
-mouse_filter = 2
-size_flags_horizontal = 3
 
 [node name="FervorGauge" type="Control" parent="Body/Information/Defense/Content/FervorRow"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(44, 10)
+custom_minimum_size = Vector2(48, 12)
+size_flags_horizontal = 3
 size_flags_vertical = 4
-mouse_filter = 2
-
-[node name="FervorValue" type="Label" parent="Body/Information/Defense/Content/FervorRow"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 16
+mouse_filter = 1
 
 [node name="Offense" type="PanelContainer" parent="Body/Information"]
 unique_name_in_owner = true

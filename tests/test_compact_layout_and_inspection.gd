@@ -125,8 +125,17 @@ func test_placed_barracks_readiness_damage_and_tab_refresh() -> void:
 	assert_true(_info.get_node("%Province").visible)
 	assert_false(_info.get_node("%Costs").visible)
 	assert_false(_info.get_node("%Orientation").visible)
-	assert_eq(_info.get_node("%ResistanceValue").text, "2/3")
+	assert_false(_info.has_node("%ResistanceValue"))
+	assert_false(_info.has_node("%FervorValue"))
 	assert_true(_info.get_node("%IntegrityGauge").is_visible_in_tree())
+	assert_true(_info.get_node("%FervorGauge").is_visible_in_tree())
+	var def_data: Dictionary = _info.get_defense_gauge_data()
+	assert_eq(def_data.current, 2)
+	assert_eq(def_data.maximum, 3)
+	assert_eq(def_data.segments_total, 3)
+	assert_eq(def_data.segments_filled, 2)
+	assert_eq(def_data.segments_empty, 1)
+	assert_eq(_info.get_node("%IntegrityGauge").tooltip_text, "Défense : 2/3")
 	var def: TileDefinition = _engine.get_tile_definition(&"barracks")
 	for stat: Array in [["%PowerStat", def.offensive_power], ["%RangeStat", def.offensive_range],
 			["%CooldownStat", def.offensive_cooldown_turns], ["%ActivationStat", def.offensive_cost_military]]:
@@ -195,9 +204,11 @@ func test_reserve_outline_separates_orientation_affordability_and_selection() ->
 	assert_eq(_info.get_node("%RotateClockwise").text, "")
 	assert_eq((_panel.get_slot_button(0).get_theme_stylebox(&"normal") as StyleBoxFlat).border_color,
 		BoardView.PLACEMENT_VALID, "Reserve keeps all orientations")
-	assert_eq((_card.get_theme_stylebox(&"panel") as StyleBoxFlat).border_color, BoardView.PLACEMENT_INVALID)
+	assert_eq(_info.get_illustration_outline_color(), BoardView.PLACEMENT_INVALID)
+	assert_ne((_card.get_theme_stylebox(&"panel") as StyleBoxFlat).border_color, BoardView.PLACEMENT_INVALID)
 	assert_true(_screen._on_rotation_requested(1))
-	assert_eq((_card.get_theme_stylebox(&"panel") as StyleBoxFlat).border_color, BoardView.PLACEMENT_VALID)
+	assert_eq(_info.get_illustration_outline_color(), BoardView.PLACEMENT_VALID)
+	assert_ne((_card.get_theme_stylebox(&"panel") as StyleBoxFlat).border_color, BoardView.PLACEMENT_VALID)
 	assert_eq(_panel.get_node("%Feedback").text, "")
 
 	_place(&"house", Vector2i(4, 4))
@@ -208,7 +219,8 @@ func test_reserve_outline_separates_orientation_affordability_and_selection() ->
 	assert_eq(_info.get_node("%OrientationIcon").texture.resource_path, "res://assets/icons/tile_card/lock.svg")
 	assert_false(_info.get_node("%RotateClockwise").visible)
 	assert_false(_info.get_node("%AcquisitionRow").visible)
-	assert_eq((_card.get_theme_stylebox(&"panel") as StyleBoxFlat).border_color, BoardView.PLACEMENT_VALID)
+	assert_eq(_info.get_illustration_outline_color(), BoardView.PLACEMENT_VALID)
+	assert_ne((_card.get_theme_stylebox(&"panel") as StyleBoxFlat).border_color, BoardView.PLACEMENT_VALID)
 	assert_true(_info._cost_amounts.has_insufficient_resources())
 	assert_true(_panel.get_slot_button(1).button_pressed)
 	assert_false(_screen._board.is_constructing())
@@ -257,17 +269,35 @@ func test_defense_and_fervor_terminology_and_dual_intrinsic_characteristics() ->
 			assert_false(_info.get_node("%FervorLabel").text.contains("Loyauté"))
 			assert_false(_info.get_node("%FervorLabel").text.contains("Loyalty"))
 
-			# Authoritative D183 values displayed
-			assert_eq(_info.get_node("%ResistanceValue").text, str(exp.x), "[%s] Defense value on %s" % [locale, id])
-			assert_eq(_info.get_node("%FervorValue").text, str(exp.y), "[%s] Fervor value on %s" % [locale, id])
+			# Authoritative D183 values displayed via segmented gauges and localized tooltips
+			assert_false(_info.has_node("%ResistanceValue"))
+			assert_false(_info.has_node("%FervorValue"))
+			assert_true(_info.get_node("%IntegrityGauge").visible)
+			assert_true(_info.get_node("%FervorGauge").visible)
 
-			# Unplaced tiles must not display dynamic gauges
-			assert_false(_info.get_node("%IntegrityGauge").visible)
-			assert_false(_info.get_node("%FervorGauge").visible)
+			var def_gauge: Dictionary = _info.get_defense_gauge_data()
+			var fer_gauge: Dictionary = _info.get_fervor_gauge_data()
+			assert_eq(def_gauge.current, exp.x)
+			assert_eq(def_gauge.maximum, exp.x)
+			assert_eq(def_gauge.segments_total, exp.x)
+			assert_eq(def_gauge.segments_filled, exp.x)
+			assert_eq(def_gauge.segments_empty, 0)
+
+			assert_eq(fer_gauge.current, exp.y)
+			assert_eq(fer_gauge.maximum, exp.y)
+			assert_eq(fer_gauge.segments_total, exp.y)
+			assert_eq(fer_gauge.segments_filled, exp.y)
+			assert_eq(fer_gauge.segments_empty, 0)
+
+			assert_eq(def_gauge.segment_width, fer_gauge.segment_width, "Consistent segment width")
+			assert_eq(def_gauge.segment_height, fer_gauge.segment_height, "Consistent segment height")
+
+			var exp_def_tooltip: String = ("Défense : %d/%d" if locale == "fr" else "Defense: %d/%d") % [exp.x, exp.x]
+			var exp_fer_tooltip: String = ("Ferveur : %d/%d" if locale == "fr" else "Fervor: %d/%d") % [exp.y, exp.y]
+			assert_eq(_info.get_node("%IntegrityGauge").tooltip_text, exp_def_tooltip)
+			assert_eq(_info.get_node("%FervorGauge").tooltip_text, exp_fer_tooltip)
 
 			# Colors (Military red & Religious violet)
-			assert_eq(_info.get_node("%ResistanceValue").modulate, Color("#e67c76"), "Military red")
-			assert_eq(_info.get_node("%FervorValue").modulate, Color("#c384f5"), "Religious violet")
 			assert_eq(_info.get_node("%DefenseIcon").modulate, Color("#e67c76"))
 			assert_eq(_info.get_node("%FervorIcon").modulate, Color("#c384f5"))
 
@@ -294,14 +324,27 @@ func test_defense_and_fervor_terminology_and_dual_intrinsic_characteristics() ->
 		await _settle()
 		assert_eq(_info.get_node("%IntegrityLabel").text, exp_defense_label, "[%s] Placed Church shows Defense label" % locale)
 		assert_eq(_info.get_node("%FervorLabel").text, exp_fervor_label, "[%s] Placed Church shows Fervor label" % locale)
-		assert_eq(_info.get_node("%ResistanceValue").text, "1/1")
-		assert_eq(_info.get_node("%FervorValue").text, "3/3")
+		assert_false(_info.has_node("%ResistanceValue"))
+		assert_false(_info.has_node("%FervorValue"))
 		assert_true(_info.get_node("%IntegrityGauge").visible)
 		assert_true(_info.get_node("%FervorGauge").visible)
-		assert_eq(_info.get_node("%IntegrityGauge").custom_minimum_size, Vector2(44, 10))
-		assert_eq(_info.get_node("%FervorGauge").custom_minimum_size, Vector2(44, 10))
+		var church_def: Dictionary = _info.get_defense_gauge_data()
+		var church_fer: Dictionary = _info.get_fervor_gauge_data()
+		assert_eq(church_def.current, 1)
+		assert_eq(church_def.maximum, 1)
+		assert_eq(church_def.segments_filled, 1)
+		assert_eq(church_def.segments_empty, 0)
+		assert_eq(church_fer.current, 3)
+		assert_eq(church_fer.maximum, 3)
+		assert_eq(church_fer.segments_filled, 3)
+		assert_eq(church_fer.segments_empty, 0)
+		var exp_church_def_tt: String = "Défense : 1/1" if locale == "fr" else "Defense: 1/1"
+		var exp_church_fer_tt: String = "Ferveur : 3/3" if locale == "fr" else "Fervor: 3/3"
+		assert_eq(_info.get_node("%IntegrityGauge").tooltip_text, exp_church_def_tt)
+		assert_eq(_info.get_node("%FervorGauge").tooltip_text, exp_church_fer_tt)
 		assert_false(_info.has_details())
 		assert_false(_info.get_node("%DetailsTab").visible)
+		assert_false(_info.has_illustration_outline())
 
 		# Test placed tile inspection (Barracks, damaged 2/3)
 		var barracks_tile := _place(&"barracks", Vector2i(2, 5))
@@ -311,13 +354,30 @@ func test_defense_and_fervor_terminology_and_dual_intrinsic_characteristics() ->
 		assert_true(_screen._board.inspect_cell(barracks_tile.grid_coords))
 		await _settle()
 
-		# Consistent graphical structure: label, gauge, current/max
+		# Consistent graphical structure: label, gauge, tooltip
 		assert_eq(_info.get_node("%IntegrityLabel").text, exp_defense_label, "[%s] Placed tile shows Defense label" % locale)
-		assert_eq(_info.get_node("%ResistanceValue").text, "2/3")
 		assert_eq(_info.get_node("%FervorLabel").text, exp_fervor_label, "[%s] Placed tile shows Fervor label" % locale)
-		assert_eq(_info.get_node("%FervorValue").text, "1/1", "Barracks Fervor is 1/1")
+		assert_false(_info.has_node("%ResistanceValue"))
+		assert_false(_info.has_node("%FervorValue"))
+		var barracks_def: Dictionary = _info.get_defense_gauge_data()
+		var barracks_fer: Dictionary = _info.get_fervor_gauge_data()
+		assert_eq(barracks_def.current, 2)
+		assert_eq(barracks_def.maximum, 3)
+		assert_eq(barracks_def.segments_total, 3)
+		assert_eq(barracks_def.segments_filled, 2)
+		assert_eq(barracks_def.segments_empty, 1)
+		assert_eq(barracks_fer.current, 1)
+		assert_eq(barracks_fer.maximum, 1)
+		assert_eq(barracks_fer.segments_total, 1)
+		assert_eq(barracks_fer.segments_filled, 1)
+		assert_eq(barracks_fer.segments_empty, 0)
+		var exp_barracks_def_tt: String = "Défense : 2/3" if locale == "fr" else "Defense: 2/3"
+		var exp_barracks_fer_tt: String = "Ferveur : 1/1" if locale == "fr" else "Fervor: 1/1"
+		assert_eq(_info.get_node("%IntegrityGauge").tooltip_text, exp_barracks_def_tt)
+		assert_eq(_info.get_node("%FervorGauge").tooltip_text, exp_barracks_fer_tt)
 		assert_true(_info.get_node("%IntegrityGauge").visible)
 		assert_true(_info.get_node("%FervorGauge").visible)
+		assert_false(_info.has_illustration_outline())
 
 		# Barracks has complementary targeting info in Details
 		assert_true(_info.has_details())
@@ -347,6 +407,77 @@ func test_defense_and_fervor_terminology_and_dual_intrinsic_characteristics() ->
 		_engine._board.remove_tile(Vector2i(2, 5))
 
 	TranslationServer.set_locale("fr")
+
+
+func test_segmented_defensive_gauges_semantics_and_proportionality() -> void:
+	# 1. Representative values testing shared gauge rendering behavior (I08-P02-F05 Section 2.2 & Section 5)
+	# Undamaged Barracks: Defense 3/3, Fervor 1/1
+	var barracks_calc := TileInformation.calculate_gauge_segments(3, 3)
+	assert_eq(barracks_calc.total, 3)
+	assert_eq(barracks_calc.filled, 3)
+	assert_eq(barracks_calc.empty, 0)
+	var fervor_calc := TileInformation.calculate_gauge_segments(1, 1)
+	assert_eq(fervor_calc.total, 1)
+	assert_eq(fervor_calc.filled, 1)
+	assert_eq(fervor_calc.empty, 0)
+	# Dimensions and spacing must match; 1 segment must not stretch to 3 segments width
+	assert_eq(barracks_calc.segment_width, fervor_calc.segment_width)
+	assert_eq(barracks_calc.segment_height, fervor_calc.segment_height)
+	assert_eq(barracks_calc.segment_gap, fervor_calc.segment_gap)
+
+	# Damaged Barracks with 1 remaining Defense: 1 filled, 2 empty
+	var damaged_barracks := TileInformation.calculate_gauge_segments(1, 3)
+	assert_eq(damaged_barracks.total, 3)
+	assert_eq(damaged_barracks.filled, 1)
+	assert_eq(damaged_barracks.empty, 2)
+
+	# Future weakened Church with 1 remaining Fervor point: 1 filled, 2 empty
+	var weakened_church := TileInformation.calculate_gauge_segments(1, 3)
+	assert_eq(weakened_church.total, 3)
+	assert_eq(weakened_church.filled, 1)
+	assert_eq(weakened_church.empty, 2)
+
+	# Future protected building with max 5 and 3 remaining: 5 total, 3 filled, 2 empty
+	var protected_bldg := TileInformation.calculate_gauge_segments(3, 5)
+	assert_eq(protected_bldg.total, 5)
+	assert_eq(protected_bldg.filled, 3)
+	assert_eq(protected_bldg.empty, 2)
+	assert_eq(protected_bldg.segment_width, barracks_calc.segment_width)
+
+	# Large capacity adaptation: smoothly scales segment width down within available space without continuous bar
+	var large_gauge := TileInformation.calculate_gauge_segments(12, 16, 120.0)
+	assert_eq(large_gauge.total, 16)
+	assert_eq(large_gauge.filled, 12)
+	assert_eq(large_gauge.empty, 4)
+	assert_true(large_gauge.segment_width < barracks_calc.segment_width)
+	assert_true(large_gauge.segment_width >= 2.0)
+
+	# 2. Compatibility outline localized to tile illustration, not complete card
+	var test_info: TileInformation = load("res://src/scenes/match/tile_information.tscn").instantiate()
+	_tree.root.add_child(test_info)
+	var catalog: TileCatalog = _engine.get_catalog()
+	var barracks_def: TileDefinition = catalog.get_definition(&"barracks")
+	test_info.show_tile(barracks_def, 0, false, 10, 10, 10, TileInformation.Context.RESERVE, 0, true)
+	assert_true(test_info.has_illustration_outline())
+	assert_eq(test_info.get_illustration_outline_color(), BoardView.PLACEMENT_VALID)
+
+	test_info.show_tile(barracks_def, 0, false, 10, 10, 10, TileInformation.Context.RESERVE, 0, false)
+	assert_true(test_info.has_illustration_outline())
+	assert_eq(test_info.get_illustration_outline_color(), BoardView.PLACEMENT_INVALID)
+
+	test_info.queue_free()
+
+	# 3. Placed tile inspection has no compatibility outline
+	_panel.clear_selection()
+	var placed_barracks := _place(&"barracks", Vector2i(2, 5))
+	_screen._refresh()
+	await _settle()
+	assert_true(_screen._board.inspect_cell(placed_barracks.grid_coords))
+	await _settle()
+	assert_false(_info.has_illustration_outline())
+	assert_eq(_info.get_illustration_outline_color(), Color.TRANSPARENT)
+	_engine._board.remove_tile(Vector2i(2, 5))
+	_panel.clear_selection()
 
 
 func _skip_draft() -> void:
@@ -416,7 +547,9 @@ func _assert_offers(row: HBoxContainer, merchant: bool, definitions: Array[TileD
 		var rect: Rect2 = card.get_global_rect()
 		assert_eq(rect.size, first.size)
 		assert_eq(action.get_global_rect().position.y, first_action.get_global_rect().position.y)
-		assert_eq((card.get_theme_stylebox(&"panel") as StyleBoxFlat).border_color,
+		assert_eq(info.get_illustration_outline_color(),
+			TileInformation.compatibility_color(compatible[index]))
+		assert_ne((card.get_theme_stylebox(&"panel") as StyleBoxFlat).border_color,
 			TileInformation.compatibility_color(compatible[index]))
 		assert_eq(info.get_node("%AcquisitionRow").visible, merchant)
 		assert_eq(info._cost_amounts.get_amount(ResourceType.Type.GOLD), definition.placement_cost_gold)

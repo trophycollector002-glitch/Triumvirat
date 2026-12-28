@@ -64,8 +64,8 @@ func _add_offer(definition: TileDefinition, placeable: bool, index: int) -> void
 	var information := _TILE_INFORMATION.instantiate() as TileInformation
 	information.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(information)
-	information.show_tile(definition, 0, false, _player_gold, _player_military, _player_faith, TileInformation.Context.DRAFT)
-	TileInformation.show_compatibility(surface, placeable)
+	information.show_tile(definition, 0, false, _player_gold, _player_military, _player_faith,
+		TileInformation.Context.DRAFT, -1, placeable)
 
 	var button := Button.new()
 	button.text = "BTN_REPLACE" if _reserve_count >= _capacity else "BTN_ACQUIRE"

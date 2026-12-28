@@ -215,6 +215,8 @@ CARD_DEFENSE,Défense,Defense
 CARD_FERVOR,Ferveur,Fervor
 CARD_DEFENSE_TOOLTIP,Défense,Defense
 CARD_FERVOR_TOOLTIP,Ferveur,Fervor
+CARD_DEFENSE_VALUE_TOOLTIP,Défense : {current}/{max},Defense: {current}/{max}
+CARD_FERVOR_VALUE_TOOLTIP,Ferveur : {current}/{max},Fervor: {current}/{max}
 CARD_POWER,Puissance,Power
 CARD_RANGE,Portée,Range
 CARD_COOLDOWN,Recharge,Cooldown

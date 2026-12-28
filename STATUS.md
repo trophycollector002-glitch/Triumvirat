@@ -7,11 +7,11 @@ This document provides a concise operational status of the **Triumvirat** projec
 ## 1. Project Snapshot
 
 - **Current Iteration**: `I08 — Territorial Confrontation`
-- **Project State**: Active development of I08 (`I08-P01`, `I08-P02`, `I08-P02-F01`, `I08-P02-F02`, `I08-P02-F03`, and `I08-P02-F04` completed and validated). Target release: `v0.8.0`.
+- **Project State**: Active development of I08 (`I08-P01`, `I08-P02`, `I08-P02-F01`, `I08-P02-F02`, `I08-P02-F03`, `I08-P02-F04`, and `I08-P02-F05` completed and validated). Target release: `v0.8.0`.
 - **Current Version**: `0.7.0` (Development baseline for `v0.8.0`; archived stable references in `build/windows/v0.3.0-stable/`, `build/windows/v0.4.0-stable/`, `build/windows/v0.5.0-stable/`, `build/windows/v0.6.0-stable/`, and `build/windows/v0.7.0-stable/`)
-- **Playable Build**: **Available** at `build/windows/Triumvirat.exe` (I08-P02-F04 build with verified `build-info.json` and passing standalone smoke test).
-- **Last Implemented Task**: `[I08-P02-F04] Unified Defense and Fervor Gauges and Non-Redundant Details`
-- **Current Review Status**: Following Product Owner adjustments, unified defensive terminology (Défense / Defense and Ferveur / Fervor, completely removing player-facing Intégrité / Integrity, Loyauté / Loyalty, and Résistance); implemented dual horizontal gauges (red Defense gauge and violet Fervor gauge) for placed tiles on separate rows within the compact defensive block; displayed compact intrinsic numeric values for unplaced tiles; eliminated redundant statistics from the Details tab; and automatically hid the Details tab when no complementary information exists. Preserved card dimensions and fixed non-scrolling HUD layout.
+- **Playable Build**: **Available** at `build/windows/Triumvirat.exe` (I08-P02-F05 build with verified `build-info.json` and passing standalone smoke test).
+- **Last Implemented Task**: `[I08-P02-F05] Segmented Defensive Gauges and Localized Compatibility Outline`
+- **Current Review Status**: Following Product Owner adjustments, represented Defense and Fervor using individual rectangular segments across all tile information contexts (draft, merchant acquisition, reserve/construction, and placed inspection) where each rectangle represents exactly one defensive point (total = maximum capacity, filled = remaining points, empty outlined = lost points with dark interior), using consistent segment dimensions and spacing without stretching; removed permanently displayed numeric values from Information view while providing exact current/maximum values through localized tooltips directly on the gauges; and restricted placement compatibility outlines (green/red) exclusively around the tile illustration, preserving the normal neutral medieval border on information cards and ensuring no compatibility outline appears during placed tile inspection. Preserved card dimensions and fixed non-scrolling HUD layout.
 - **Next Planned Task**: `I08-P03 — Playable Religious Confrontation` (requires Product Owner approval).
 - **Trading Post Connectivity**: Verified in the eleven-definition production catalog. The regression earns the construction cost, draws and places the Trading Post, then draws and places a 90° Straight Road to its south. Owner resolution adds a +3 ordinary record after an earlier disconnected resolution with zero from the post.
 
@@ -373,6 +373,15 @@ This document provides a concise operational status of the **Triumvirat** projec
   - Eliminated redundant defensive and offensive statistics from the Details tab; retained only meaningful complementary information (Barracks Manhattan targeting diagram and frontier rules, Trading Post and Merchant road connection requirements, Merchant market access rules).
   - Hidden Details tab when no complementary information exists (House, Roads, Bank, Church) with automatic fallback to Information tab when switching tiles.
   - Preserved card dimensions, fixed non-scrolling HUD layout, and full test suite (251 tests, 15,724 assertions passing).
+- **Segmented Defensive Gauges and Localized Compatibility Outline (I08-P02-F05, Completed & Validated)**:
+  - Displayed Defense (*Défense*) and Fervor (*Ferveur*) as segmented horizontal gauges composed of individual rectangular segments across all tile information contexts: standard draft, merchant acquisition, reserve/construction, and placed tile inspection.
+  - Enforced segment semantics: exactly one rectangle per defensive point (total = maximum capacity, filled = remaining points, empty outlined = lost points with characteristic color outline and dark interior).
+  - Maintained consistent segment dimensions and spacing across Defense and Fervor without stretching single segments, ensuring relative maximum capacities are visually comparable.
+  - Dynamically adjusted segment width for large values within available card width while preserving individual point representation without falling back to continuous bars.
+  - Removed permanently displayed numeric Defense and Fervor values from the Information view; exact current/maximum values provided through localized tooltips directly on the gauges (`Défense : X/Y` in French, `Defense: X/Y` in English; `Ferveur : X/Y` in French, `Fervor: X/Y` in English).
+  - Restricted placement compatibility outlines (green for compatible, red for incompatible) exclusively around the tile illustration, preserving the neutral medieval border around complete information cards across all unplaced surfaces. Placed tile inspection displays no compatibility outline.
+  - Updated and extended test suite (`tests/test_compact_layout_and_inspection.gd`, `tests/test_acquisition_modals.gd`, `tests/test_economy_interface_and_inspection.gd`; 252 tests, 15,733 assertions passing).
+  - Captured 4 Full HD review screenshots under `build/previews/i08-p02-f05/` via `tools/validation/capture_i08_p02_f05.gd`.
 
 | Task ID | Description | Status |
 | :--- | :--- | :--- |
@@ -382,6 +391,7 @@ This document provides a concise operational status of the **Triumvirat** projec
 | `I08-P02-F02` | Contextual tile card redesign and fixed HUD layout | **Completed and visually accepted** |
 | `I08-P02-F03` | Defense and fervor terminology | **Completed and validated** |
 | `I08-P02-F04` | Unified defense and fervor gauges and non-redundant details | **Completed and validated** |
+| `I08-P02-F05` | Segmented defensive gauges and localized compatibility outline | **Completed and validated** |
 | `I08-P03` | Playable religious confrontation | Planned (requires Product Owner approval) |
 | `I08-ART01` | Watchtower pixel-art tile asset | Planned |
 | `I08-ART02` | Monastery pixel-art tile asset | Planned |

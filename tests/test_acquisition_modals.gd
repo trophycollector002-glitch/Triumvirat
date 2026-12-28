@@ -326,13 +326,18 @@ func _assert_offer(index: int, id: StringName) -> void:
 		assert_eq(offer._production_amounts.get_amount(ResourceType.Type.GOLD), definition.production_gold)
 	var compatible: bool = _engine.is_definition_placeable_on_board(_engine.get_active_player_id(), id)
 	assert_eq(_offer_outline(index), TileInformation.compatibility_color(compatible))
+	assert_ne(_offer_card_border(index), TileInformation.compatibility_color(compatible))
 	assert_false(offer.get_node("%AcquisitionRow").visible)
 	assert_false(_offer_button(index).disabled)
 
 
-func _offer_outline(index: int) -> Color:
+func _offer_card_border(index: int) -> Color:
 	var surface: PanelContainer = _acquisition._offers.get_child(index)
 	return (surface.get_theme_stylebox(&"panel") as StyleBoxFlat).border_color
+
+
+func _offer_outline(index: int) -> Color:
+	return _offer_info(index).get_illustration_outline_color()
 
 
 func _offer_info(index: int) -> TileInformation:

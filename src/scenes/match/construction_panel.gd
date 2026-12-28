@@ -394,13 +394,12 @@ func _update_display() -> void:
 		var def: TileDefinition = _reserve_definitions[_selected_slot]
 		_empty_selection.hide()
 		_selected_tile_info.show()
-		_selected_tile_info.show_tile(def, _orientation, _can_rotate and _is_active_turn,
-			_player_gold, _player_military, _player_faith, TileInformation.Context.RESERVE, _selected_slot)
 		var compatibility: Variant = _reserve_compatibility.get(def.id)
 		if _construction_compatibility >= 0:
 			compatibility = _construction_compatibility == 1
-		if compatibility != null:
-			TileInformation.show_compatibility(card, compatibility)
+		_selected_tile_info.show_tile(def, _orientation, _can_rotate and _is_active_turn,
+			_player_gold, _player_military, _player_faith, TileInformation.Context.RESERVE, _selected_slot,
+			compatibility)
 
 		# Prioritized placement restriction feedback (D108, D140)
 		if _province_view:

@@ -193,7 +193,6 @@ func _add_offer_card(index: int, def: TileDefinition, placeable: bool) -> void:
 	card.theme_type_variation = &"TileOffer"
 	card.custom_minimum_size.x = 354
 	_offers.add_child(card)
-	TileInformation.show_compatibility(card, placeable)
 
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override(&"separation", 12)
@@ -203,7 +202,7 @@ func _add_offer_card(index: int, def: TileDefinition, placeable: bool) -> void:
 	information.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(information)
 	information.show_tile(def, 0, false, _player_gold, _player_military, _player_faith,
-		TileInformation.Context.MERCHANT)
+		TileInformation.Context.MERCHANT, -1, placeable)
 
 	var button := Button.new()
 	button.text = tr(&"CARD_PURCHASE_ACTION").format({"cost": def.purchase_price})

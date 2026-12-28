@@ -15,6 +15,11 @@ const _MILITARY := Color("#e67c76")
 const _RELIGIOUS := Color("#c384f5")
 const _MUTED := Color("#d9cbaa")
 const _AMBER := Color("#ffbf7d")
+const _MILITARY_DARK := Color("#2a1818")
+const _RELIGIOUS_DARK := Color("#24162e")
+const DEFAULT_SEGMENT_WIDTH: float = 14.0
+const SEGMENT_HEIGHT: float = 10.0
+const SEGMENT_GAP: float = 3.0
 const _ICONS := {
 	&"lock": preload("res://assets/icons/tile_card/lock.svg"),
 	&"rotation": preload("res://assets/icons/tile_card/rotation.svg"),
@@ -43,8 +48,14 @@ var _can_act: bool
 var _initial_delay: bool
 var _tile_key: Array = []
 var _active_tab: StringName = TAB_INFORMATION
+var _compatibility: Variant = null
+var _current_defense: int = 0
+var _max_defense: int = 0
+var _current_fervor: int = 0
+var _max_fervor: int = 0
 
 @onready var _illustration: TextureRect = %Illustration
+@onready var _illustration_outline: Panel = %IllustrationOutline
 @onready var _tile_name: Label = %TileName
 @onready var _cost: Label = %Cost
 @onready var _cost_amounts: ResourceAmountsBar = %CostAmounts
@@ -91,7 +102,8 @@ func _ready() -> void:
 
 func show_tile(definition: TileDefinition, orientation: int = 0, can_rotate: bool = false,
 		player_gold: int = -1, player_military: int = -1, player_faith: int = -1,
-		context: Context = Context.RESERVE, slot: int = -1) -> void:
+		context: Context = Context.RESERVE, slot: int = -1,
+		compatibility: Variant = null) -> void:
 	_context = context
 	_definition = definition
 	_tile = null
@@ -100,6 +112,7 @@ func show_tile(definition: TileDefinition, orientation: int = 0, can_rotate: boo
 	_gold = player_gold
 	_military = player_military
 	_faith = player_faith
+	_compatibility = compatibility
 	_update_selection([context, definition.id, slot])
 
 
@@ -118,14 +131,17 @@ func show_inspected_tile(tile: TileInstance, definition: TileDefinition, conditi
 	_can_act = can_act
 	_military = player_military
 	_initial_delay = initial_delay
+	_compatibility = null
 	_update_selection([_context, definition.id, tile.grid_coords, tile.owner_id, tile.placement_sequence])
 
 
 func clear_tile() -> void:
 	_definition = null
 	_tile = null
+	_compatibility = null
 	_tile_key.clear()
 	select_tab(TAB_INFORMATION)
+	_update_illustration_outline()
 
 
 func _update_selection(key: Array) -> void:
@@ -139,17 +155,65 @@ func _update_selection(key: Array) -> void:
 	else:
 		select_tab(_active_tab)
 	_update_text()
+	_update_illustration_outline()
+
+
+func set_compatibility(placeable: Variant) -> void:
+	_compatibility = placeable
+	_update_illustration_outline()
+
+
+func get_compatibility() -> Variant:
+	return _compatibility
+
+
+func get_illustration_outline_color() -> Color:
+	if is_node_ready() and %IllustrationOutline.visible and %IllustrationOutline.has_theme_stylebox(&"panel"):
+		var sb := %IllustrationOutline.get_theme_stylebox(&"panel") as StyleBoxFlat
+		if sb != null and sb.border_width_left > 0:
+			return sb.border_color
+	return Color.TRANSPARENT
+
+
+func has_illustration_outline() -> bool:
+	return is_node_ready() and %IllustrationOutline.visible
+
+
+func _update_illustration_outline() -> void:
+	if not is_node_ready():
+		return
+	var placeable_val: Variant = _compatibility
+	var show_outline: bool = (_tile == null and placeable_val != null and _context != Context.PLACED)
+	%IllustrationOutline.visible = show_outline
+	if show_outline:
+		var style: StyleBoxFlat
+		if %IllustrationOutline.has_theme_stylebox_override(&"panel"):
+			style = (%IllustrationOutline.get_theme_stylebox(&"panel") as StyleBoxFlat).duplicate() as StyleBoxFlat
+		elif %IllustrationOutline.has_theme_stylebox(&"panel"):
+			style = (%IllustrationOutline.get_theme_stylebox(&"panel") as StyleBoxFlat).duplicate() as StyleBoxFlat
+		else:
+			style = StyleBoxFlat.new()
+			style.bg_color = Color.TRANSPARENT
+		style.border_color = compatibility_color(bool(placeable_val))
+		style.set_border_width_all(2)
+		%IllustrationOutline.add_theme_stylebox_override(&"panel", style)
 
 
 static func compatibility_color(placeable: bool) -> Color:
 	return PLACEMENT_VALID if placeable else PLACEMENT_INVALID
 
 
-static func show_compatibility(surface: PanelContainer, placeable: bool) -> void:
-	var style := surface.get_theme_stylebox(&"panel").duplicate() as StyleBoxFlat
-	style.border_color = compatibility_color(placeable)
-	style.set_border_width_all(2)
-	surface.add_theme_stylebox_override(&"panel", style)
+static func show_compatibility(target: Control, placeable: bool) -> void:
+	if target is TileInformation:
+		(target as TileInformation).set_compatibility(placeable)
+	elif target != null:
+		var info: TileInformation = target.find_child("TileInformation", true, false) as TileInformation
+		if info == null:
+			for child: Node in target.find_children("*", "TileInformation", true, false):
+				info = child as TileInformation
+				break
+		if info != null:
+			info.set_compatibility(placeable)
 
 
 func has_details() -> bool:
@@ -292,30 +356,47 @@ func _update_production() -> void:
 
 
 func _update_defense() -> void:
+	if _definition == null:
+		return
+
 	var def := _definition
-	var defense_val: int = def.military_resistance
-	var fervor_val: int = def.religious_resistance
+	_max_defense = def.military_resistance
+	_max_fervor = def.religious_resistance
+
+	if _tile != null:
+		_current_defense = _tile.physical_integrity
+		_current_fervor = _max_fervor
+	else:
+		_current_defense = _max_defense
+		_current_fervor = _max_fervor
 
 	%IntegrityLabel.text = tr(&"CARD_DEFENSE")
-	%DefenseIcon.tooltip_text = tr(&"CARD_DEFENSE_TOOLTIP")
-
-	var is_placed: bool = (_tile != null)
-	%IntegrityGauge.visible = is_placed
-	%FervorGauge.visible = is_placed
-
-	if is_placed:
-		%IntegrityGauge.queue_redraw()
-		%FervorGauge.queue_redraw()
-		%ResistanceValue.text = "%d/%d" % [_tile.physical_integrity, defense_val]
-		%FervorValue.text = "%d/%d" % [fervor_val, fervor_val]
-	else:
-		%ResistanceValue.text = str(defense_val)
-		%FervorValue.text = str(fervor_val)
-
-	%ResistanceValue.modulate = _MILITARY
 	%FervorLabel.text = tr(&"CARD_FERVOR")
-	%FervorIcon.tooltip_text = tr(&"CARD_FERVOR_TOOLTIP")
-	%FervorValue.modulate = _RELIGIOUS
+
+	%IntegrityGauge.show()
+	%FervorGauge.show()
+
+	var defense_tooltip: String = tr(&"CARD_DEFENSE_VALUE_TOOLTIP").format({
+		"current": _current_defense,
+		"max": _max_defense,
+	})
+	var fervor_tooltip: String = tr(&"CARD_FERVOR_VALUE_TOOLTIP").format({
+		"current": _current_fervor,
+		"max": _max_fervor,
+	})
+
+	%IntegrityGauge.tooltip_text = defense_tooltip
+	%DefenseRow.tooltip_text = defense_tooltip
+	%DefenseIcon.tooltip_text = defense_tooltip
+	%IntegrityLabel.tooltip_text = defense_tooltip
+
+	%FervorGauge.tooltip_text = fervor_tooltip
+	%FervorRow.tooltip_text = fervor_tooltip
+	%FervorIcon.tooltip_text = fervor_tooltip
+	%FervorLabel.tooltip_text = fervor_tooltip
+
+	%IntegrityGauge.queue_redraw()
+	%FervorGauge.queue_redraw()
 
 	# Details view: Clear redundant defense text (Section 4)
 	%DefenseDetails.text = ""
@@ -440,31 +521,86 @@ func _resource_icon(type: ResourceType.Type) -> Texture2D:
 	return load(ResourceType.get_icon_path(type)) as Texture2D
 
 
-func _draw_gauge(gauge: Control, current: int, maximum: int, fill_color: Color, empty_color: Color) -> void:
+func _get_segment_width(gauge: Control, maximum: int) -> float:
+	if maximum <= 0:
+		return DEFAULT_SEGMENT_WIDTH
+	var available_width: float = gauge.size.x
+	var total_needed: float = maximum * DEFAULT_SEGMENT_WIDTH + (maximum - 1) * SEGMENT_GAP
+	if available_width > 0.0 and total_needed > available_width:
+		return maxf(2.0, (available_width - (maximum - 1) * SEGMENT_GAP) / maximum)
+	return DEFAULT_SEGMENT_WIDTH
+
+
+func _draw_gauge(gauge: Control, current: int, maximum: int, fill_color: Color, dark_interior: Color) -> void:
 	if maximum <= 0:
 		return
-	if maximum <= 8:
-		var width: float = (gauge.size.x - (maximum - 1) * 2.0) / maximum
-		for i: int in range(maximum):
-			var color: Color = fill_color if i < current else empty_color
-			gauge.draw_rect(Rect2(i * (width + 2.0), 0, width, gauge.size.y), color)
-	else:
-		gauge.draw_rect(Rect2(Vector2.ZERO, gauge.size), empty_color)
-		var fraction: float = clampf(float(current) / maximum, 0.0, 1.0)
-		gauge.draw_rect(Rect2(0, 0, gauge.size.x * fraction, gauge.size.y), fill_color)
+	var seg_width: float = _get_segment_width(gauge, maximum)
+	var y_offset: float = maxf(0.0, (gauge.size.y - SEGMENT_HEIGHT) / 2.0)
+	for i: int in range(maximum):
+		var rect := Rect2(i * (seg_width + SEGMENT_GAP), y_offset, seg_width, SEGMENT_HEIGHT)
+		if i < current:
+			gauge.draw_rect(rect, fill_color, true)
+		else:
+			gauge.draw_rect(rect, dark_interior, true)
+			gauge.draw_rect(rect, fill_color, false, 1.0)
 
 
 func _draw_integrity() -> void:
-	if _tile == null or _definition == null:
+	if _definition == null:
 		return
-	_draw_gauge(%IntegrityGauge, _tile.physical_integrity, _definition.military_resistance, _MILITARY, Color("#4c2c29"))
+	_draw_gauge(%IntegrityGauge, _current_defense, _max_defense, _MILITARY, _MILITARY_DARK)
 
 
 func _draw_fervor() -> void:
-	if _tile == null or _definition == null:
+	if _definition == null:
 		return
-	var fervor_val: int = _definition.religious_resistance
-	_draw_gauge(%FervorGauge, fervor_val, fervor_val, _RELIGIOUS, Color("#3d244c"))
+	_draw_gauge(%FervorGauge, _current_fervor, _max_fervor, _RELIGIOUS, _RELIGIOUS_DARK)
+
+
+func get_defense_gauge_data() -> Dictionary:
+	return {
+		"current": _current_defense,
+		"maximum": _max_defense,
+		"segments_total": _max_defense,
+		"segments_filled": _current_defense,
+		"segments_empty": _max_defense - _current_defense,
+		"segment_width": _get_segment_width(%IntegrityGauge, _max_defense),
+		"segment_height": SEGMENT_HEIGHT,
+		"segment_gap": SEGMENT_GAP,
+		"tooltip": %IntegrityGauge.tooltip_text,
+	}
+
+
+func get_fervor_gauge_data() -> Dictionary:
+	return {
+		"current": _current_fervor,
+		"maximum": _max_fervor,
+		"segments_total": _max_fervor,
+		"segments_filled": _current_fervor,
+		"segments_empty": _max_fervor - _current_fervor,
+		"segment_width": _get_segment_width(%FervorGauge, _max_fervor),
+		"segment_height": SEGMENT_HEIGHT,
+		"segment_gap": SEGMENT_GAP,
+		"tooltip": %FervorGauge.tooltip_text,
+	}
+
+
+static func calculate_gauge_segments(current: int, maximum: int, available_width: float = 180.0) -> Dictionary:
+	var total: int = maxi(0, maximum)
+	var filled: int = clampi(current, 0, total)
+	var empty: int = total - filled
+	var seg_width: float = DEFAULT_SEGMENT_WIDTH
+	var total_needed: float = total * DEFAULT_SEGMENT_WIDTH + (total - 1) * SEGMENT_GAP
+	if available_width > 0.0 and total_needed > available_width:
+		seg_width = maxf(2.0, (available_width - (total - 1) * SEGMENT_GAP) / total)
+	return {
+		"total": total,
+		"filled": filled,
+		"empty": empty,
+		"segment_width": seg_width,
+		"segment_height": SEGMENT_HEIGHT,
+		"segment_gap": SEGMENT_GAP,
+	}
 
 
 func _draw_range() -> void:

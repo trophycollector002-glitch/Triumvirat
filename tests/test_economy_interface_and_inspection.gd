@@ -167,7 +167,9 @@ func test_placement_restrictions_exhausted_allowance_and_rotation_feedback() -> 
 	assert_eq(_board.get_selected_orientation(), 0)
 	assert_false(_board.has_eligible_cells(), "Straight road at 0 deg has no legal cells next to house")
 	assert_eq(_panel.get_node("%Feedback").text, "")
-	assert_eq((_panel.get_node("Sidebar/Card").get_theme_stylebox(&"panel") as StyleBoxFlat).border_color,
+	var info: TileInformation = _panel.get_node("%SelectedTileInfo")
+	assert_eq(info.get_illustration_outline_color(), BoardView.PLACEMENT_INVALID)
+	assert_ne((_panel.get_node("Sidebar/Card").get_theme_stylebox(&"panel") as StyleBoxFlat).border_color,
 		BoardView.PLACEMENT_INVALID)
 	assert_eq(_panel.get_node("%Help").text, "")
 	# Rotation controls remain visible and functional!
@@ -179,6 +181,9 @@ func test_placement_restrictions_exhausted_allowance_and_rotation_feedback() -> 
 
 	assert_eq(_board.get_selected_orientation(), 1)
 	assert_true(_board.has_eligible_cells(), "Straight road at 90 deg is compatible with surrounding tiles")
+	assert_eq(info.get_illustration_outline_color(), BoardView.PLACEMENT_VALID)
+	assert_ne((_panel.get_node("Sidebar/Card").get_theme_stylebox(&"panel") as StyleBoxFlat).border_color,
+		BoardView.PLACEMENT_VALID)
 	assert_eq(_panel.get_node("%Feedback").text, "", "Feedback cleared when orientation becomes compatible")
 	assert_ne(_panel.get_node("%Help").text, "")
 	assert_true(_board.is_constructing())
@@ -223,17 +228,21 @@ func test_restriction_priority_and_orientation_metadata_in_both_languages() -> v
 		player.placement_allowance = 1
 		_screen._refresh()
 		_click_control(_panel.get_slot_button(0))
+		var info: TileInformation = _panel.get_node("%SelectedTileInfo")
 		assert_false(_board.has_eligible_cells())
 		assert_eq(feedback.text, "")
-		assert_eq((surface.get_theme_stylebox(&"panel") as StyleBoxFlat).border_color, BoardView.PLACEMENT_INVALID)
+		assert_eq(info.get_illustration_outline_color(), BoardView.PLACEMENT_INVALID)
+		assert_ne((surface.get_theme_stylebox(&"panel") as StyleBoxFlat).border_color, BoardView.PLACEMENT_INVALID)
 		assert_eq(help.text, "")
 		assert_false(_panel.get_node("%SelectedTileInfo/%RotateClockwise").visible)
 		_click_control(_panel.get_slot_button(1))
 		assert_eq(feedback.text, "")
-		assert_eq((surface.get_theme_stylebox(&"panel") as StyleBoxFlat).border_color, BoardView.PLACEMENT_INVALID)
+		assert_eq(info.get_illustration_outline_color(), BoardView.PLACEMENT_INVALID)
+		assert_ne((surface.get_theme_stylebox(&"panel") as StyleBoxFlat).border_color, BoardView.PLACEMENT_INVALID)
 		assert_eq(help.text, "")
 		_press_rotation_key()
 		assert_eq(feedback.text, "")
+		assert_eq(info.get_illustration_outline_color(), BoardView.PLACEMENT_VALID)
 		assert_eq(help.text, tr(&"CARD_PLACEMENT_HELP"))
 	TranslationServer.set_locale(previous_locale)
 
