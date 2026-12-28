@@ -18,7 +18,12 @@
 ### I08-P02-F02: Contextual Tile Card Redesign and Fixed HUD Layout
 - **Scope**: Share a compact graphical tile card across standard draft, merchant acquisition, reserve/construction, and placed inspection. Use two views, Information and Details, with a persistent contextual action. Show geometry through the board's green/red outline colors and orientation through icons. Distinguish acquisition and construction prices, effective production, integrity, and offensive readiness.
 - **Deliverables**: Shared `TileInformation`, compact reserve grid and fixed footer, updated acquisition surfaces, French/English regression and layout coverage, and the standalone Windows candidate.
-- **Status**: **Implemented**. Product Owner visual acceptance is pending and I08-P03 requires explicit approval.
+- **Status**: **Completed and validated**.
+
+### I08-P02-F03: Defense and Fervor Terminology
+- **Scope**: Apply final Product Owner terminology and presentation adjustments following visual acceptance of I08-P02-F02. Adopt approved player-facing terminology: Defense (*Défense*) for military resistance, Fervor (*Ferveur*) for religious resistance. Display both intrinsic characteristics using identical compact graphical structure (Defense: red shield icon + numeric value; Fervor: violet shield icon + numeric value) across all tile card contexts (standard draft, merchant acquisition, reserve/construction, placed inspection, and Details tab). Read authoritative D183 data from `TileDefinition`. Preserve card dimensions and fixed HUD layout.
+- **Deliverables**: Updated `TileInformation` and translations; dedicated terminology and dual-characteristic regression tests (`tests/test_compact_layout_and_inspection.gd`); refreshed Windows playtest executable at `build/windows/Triumvirat.exe`.
+- **Status**: **Completed and validated** (Ready for `I08-P03`).
 
 ### I08-P03: Playable Religious Confrontation
 - **Scope**: Implement persistent religious loyalty on `TileInstance`. Configure intrinsic religious resistance for all existing definitions. Implement `church` religious influence active ability (Power 2, Range 2, Cost 8 Faith, Cooldown 3 owner turns, initial turn availability lock). Implement religious weakening and conversion upon reaching zero loyalty. Implement full conversion state preservation (identity, coordinates, orientation, resistance, production cycle progress, natural recovery progress; physical integrity clamped; religious loyalty fully restored to new max). Implement one-turn active ability delay on converted tiles. Recalculate province control and production eligibility immediately. Complete full territorial elimination and sudden-death territorial victory integration. Deliver minimum playable religious visual feedback.

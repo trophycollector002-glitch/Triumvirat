@@ -254,12 +254,12 @@ theme_override_styles/panel = SubResource("Block")
 
 [node name="Content" type="HBoxContainer" parent="Body/Information/Defense"]
 layout_mode = 2
-theme_override_constants/separation = 7
+theme_override_constants/separation = 6
 
 [node name="DefenseIcon" type="TextureRect" parent="Body/Information/Defense/Content"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(22, 22)
+custom_minimum_size = Vector2(20, 20)
 expand_mode = 1
 stretch_mode = 5
 size_flags_vertical = 4
@@ -267,24 +267,42 @@ size_flags_vertical = 4
 [node name="IntegrityLabel" type="Label" parent="Body/Information/Defense/Content"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 16
-
-[node name="Gap" type="Control" parent="Body/Information/Defense/Content"]
-layout_mode = 2
-mouse_filter = 2
-size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 15
 
 [node name="IntegrityGauge" type="Control" parent="Body/Information/Defense/Content"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(64, 10)
+custom_minimum_size = Vector2(44, 10)
 size_flags_vertical = 4
 mouse_filter = 2
 
 [node name="ResistanceValue" type="Label" parent="Body/Information/Defense/Content"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 17
+
+[node name="Gap" type="Control" parent="Body/Information/Defense/Content"]
+layout_mode = 2
+mouse_filter = 2
+size_flags_horizontal = 3
+
+[node name="FervorIcon" type="TextureRect" parent="Body/Information/Defense/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(20, 20)
+expand_mode = 1
+stretch_mode = 5
+size_flags_vertical = 4
+
+[node name="FervorLabel" type="Label" parent="Body/Information/Defense/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+
+[node name="FervorValue" type="Label" parent="Body/Information/Defense/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
 
 [node name="Offense" type="PanelContainer" parent="Body/Information"]
 unique_name_in_owner = true
@@ -450,19 +468,19 @@ theme_override_constants/separation = 2
 [node name="DefenseDetails" type="Label" parent="Body/Details/DetailBlock/Content"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 15
 autowrap_mode = 2
 
 [node name="ProductionDetails" type="Label" parent="Body/Details/DetailBlock/Content"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 15
 autowrap_mode = 2
 
 [node name="SpecialDetails" type="Label" parent="Body/Details/DetailBlock/Content"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 15
 autowrap_mode = 2
 
 [node name="Targeting" type="PanelContainer" parent="Body/Details"]
@@ -477,7 +495,7 @@ theme_override_constants/separation = 7
 [node name="RangeDiagram" type="Control" parent="Body/Details/Targeting/Content"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(65, 65)
+custom_minimum_size = Vector2(60, 60)
 mouse_filter = 2
 
 [node name="TargetingDetails" type="Label" parent="Body/Details/Targeting/Content"]
@@ -485,12 +503,12 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 autowrap_mode = 2
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 15
 
 [node name="AttackDetails" type="Label" parent="Body/Details/DetailBlock/Content"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 15
 autowrap_mode = 2
 
 [node name="Action" type="VBoxContainer" parent="."]

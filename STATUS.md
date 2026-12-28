@@ -7,12 +7,12 @@ This document provides a concise operational status of the **Triumvirat** projec
 ## 1. Project Snapshot
 
 - **Current Iteration**: `I08 — Territorial Confrontation`
-- **Project State**: Active development of I08 (`I08-P01`, `I08-P02`, `I08-P02-F01` validated and revised `I08-P02-F02` pending Product Owner visual acceptance). Target release: `v0.8.0`.
+- **Project State**: Active development of I08 (`I08-P01`, `I08-P02`, `I08-P02-F01`, `I08-P02-F02`, and `I08-P02-F03` completed and validated). Target release: `v0.8.0`.
 - **Current Version**: `0.7.0` (Development baseline for `v0.8.0`; archived stable references in `build/windows/v0.3.0-stable/`, `build/windows/v0.4.0-stable/`, `build/windows/v0.5.0-stable/`, `build/windows/v0.6.0-stable/`, and `build/windows/v0.7.0-stable/`)
-- **Playable Build**: **Available** at `build/windows/Triumvirat.exe` (I08-P02-F02 build with verified `build-info.json` and passing standalone smoke test).
-- **Last Implemented Task**: `[I08-P02-F02] Contextual Tile Card Redesign and Fixed HUD Layout`
-- **Current Review Status**: Revised contextual tile cards and fixed non-scrolling HUD layout. Product Owner visual acceptance is pending.
-- **Next Planned Task**: Product Owner visual acceptance of `I08-P02-F02`. `I08-P03` requires explicit approval.
+- **Playable Build**: **Available** at `build/windows/Triumvirat.exe` (I08-P02-F03 build with verified `build-info.json` and passing standalone smoke test).
+- **Last Implemented Task**: `[I08-P02-F03] Defense and Fervor Terminology`
+- **Current Review Status**: Following Product Owner visual acceptance of the I08-P02-F02 layout, applied approved player-facing terminology: Defense (*Défense*) for military resistance and Fervor (*Ferveur*) for religious resistance across all tile information contexts (standard draft, merchant acquisition, reserve/construction, placed inspection, and Details tab). Displayed both intrinsic characteristics with compact red and violet shield icons and authoritative D183 values. Preserved card dimensions and fixed non-scrolling HUD layout.
+- **Next Planned Task**: `I08-P03 — Playable Religious Confrontation` (requires Product Owner approval).
 - **Trading Post Connectivity**: Verified in the eleven-definition production catalog. The regression earns the construction cost, draws and places the Trading Post, then draws and places a 90° Straight Road to its south. Owner resolution adds a +3 ordinary record after an earlier disconnected resolution with zero from the post.
 
 ---
@@ -357,17 +357,22 @@ This document provides a concise operational status of the **Triumvirat** projec
   - Hover preview card and basic visual feedback (spending pop, damage pop, localized impact flash, empty cell reveal).
   - Strict scope control removing premature religious ability from `church.tres`.
   - Dedicated automated test suite in `tests/test_confrontation_engine.gd` (14 tests) and verified 13-step public-command integration scenario in `simulate_i08_military.gd`.
-- **Contextual Tile Card Redesign and Fixed HUD Layout (I08-P02-F02)**:
+- **Contextual Tile Card Redesign and Fixed HUD Layout (I08-P02-F02, Completed & Visually Accepted)**:
   - Standard draft, merchant acquisition, reserve/construction, and placed inspection share one card. Information and Details have stable geometry and persistent contextual actions. Geometric compatibility uses the board palette, and orientation uses icons with localized tooltips.
-  - The original `0618ed9` Barracks inspection required a 1,065 px sidebar in a 945 px body, leading to a HUD at y = −60 and a Quit button ending at y = 1,114. The revised 1920 × 1080 layout keeps the two player HUD areas, 3 × 2 reserve, and footer visible.
-  - Production-scene regressions cover geometry, pricing, placement geometry, and operational inspection in French and English at 1920 × 1080 and 1280 × 720 physical window sizes. Product Owner visual acceptance remains pending.
+  - The revised 1920 × 1080 layout keeps the two player HUD areas, 3 × 2 reserve, and footer visible with zero overflow and zero scrolling.
+  - Visually accepted by Product Owner.
+- **Defense and Fervor Terminology (I08-P02-F03, Completed & Validated)**:
+  - Adopted approved player-facing terminology: Defense (*Défense*) for military resistance, Fervor (*Ferveur*) for religious resistance across all presentation contexts.
+  - Displayed both intrinsic characteristics side-by-side using red and violet shields with authoritative D183 values across all card contexts (draft, merchant acquisition, reserve/construction, placed inspection, and Details tab).
+  - Preserved card dimensions, fixed non-scrolling HUD layout, and full test suite (251 tests, 14,156 assertions passing).
 
 | Task ID | Description | Status |
 | :--- | :--- | :--- |
 | `I08-P01` | Specifications and formal setup | **Completed and documented** |
 | `I08-P02` | Playable military confrontation | **Completed** |
 | `I08-P02-F01` | Military confrontation corrective validation | **Completed and validated** |
-| `I08-P02-F02` | Contextual tile card redesign and fixed HUD layout | **Pending Product Owner visual acceptance** |
+| `I08-P02-F02` | Contextual tile card redesign and fixed HUD layout | **Completed and visually accepted** |
+| `I08-P02-F03` | Defense and fervor terminology | **Completed and validated** |
 | `I08-P03` | Playable religious confrontation | Planned (requires Product Owner approval) |
 | `I08-ART01` | Watchtower pixel-art tile asset | Planned |
 | `I08-ART02` | Monastery pixel-art tile asset | Planned |

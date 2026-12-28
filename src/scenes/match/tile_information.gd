@@ -12,6 +12,7 @@ const TAB_DETAILS: StringName = &"details"
 const PLACEMENT_VALID := BoardView.PLACEMENT_VALID
 const PLACEMENT_INVALID := BoardView.PLACEMENT_INVALID
 const _MILITARY := Color("#e67c76")
+const _RELIGIOUS := Color("#c384f5")
 const _MUTED := Color("#d9cbaa")
 const _AMBER := Color("#ffbf7d")
 const _ICONS := {
@@ -71,6 +72,8 @@ func _ready() -> void:
 	%AcquisitionIcon.texture = _ICONS[&"commerce"]
 	%DefenseIcon.texture = _ICONS[&"shield"]
 	%DefenseIcon.modulate = _MILITARY
+	%FervorIcon.texture = _ICONS[&"shield"]
+	%FervorIcon.modulate = _RELIGIOUS
 	%CommerceIcon.texture = _ICONS[&"commerce"]
 	%RotateClockwise.icon = _ICONS[&"rotation"]
 	%RotateCounterclockwise.icon = preload("res://assets/icons/tile_card/rotation_reverse.svg")
@@ -271,19 +274,29 @@ func _update_production() -> void:
 
 
 func _update_defense() -> void:
-	var maximum: int = _definition.military_resistance
-	var label_key: StringName = &"CARD_INTEGRITY" if _tile != null else &"CARD_RESISTANCE"
+	var def := _definition
+	var defense_val: int = def.military_resistance
+	var fervor_val: int = def.religious_resistance
+
+	var label_key: StringName = &"CARD_INTEGRITY" if _tile != null else &"CARD_DEFENSE"
 	%IntegrityLabel.text = tr(label_key)
-	%DefenseIcon.tooltip_text = tr(label_key)
+	%DefenseIcon.tooltip_text = tr(&"CARD_DEFENSE_TOOLTIP")
 	%IntegrityGauge.visible = _tile != null
 	%IntegrityGauge.queue_redraw()
-	%ResistanceValue.text = str(maximum) if _tile == null else "%d/%d" % [_tile.physical_integrity, maximum]
+	%ResistanceValue.text = str(defense_val) if _tile == null else "%d/%d" % [_tile.physical_integrity, defense_val]
 	%ResistanceValue.modulate = _MILITARY
-	%DefenseDetails.text = tr(&"DEFENSE_MIL_RESISTANCE").format({"res": maximum})
+
+	%FervorLabel.text = tr(&"CARD_FERVOR")
+	%FervorIcon.tooltip_text = tr(&"CARD_FERVOR_TOOLTIP")
+	%FervorValue.text = str(fervor_val)
+	%FervorValue.modulate = _RELIGIOUS
+
+	%DefenseDetails.text = tr(&"DEFENSE_MIL_RESISTANCE").format({"res": defense_val})
+	%DefenseDetails.text += "\n" + tr(&"DEFENSE_REL_RESISTANCE").format({"res": fervor_val})
 	if _tile != null:
 		%DefenseDetails.text += "\n" + tr(&"CARD_INTEGRITY_DETAILS").format({
-			"current": _tile.physical_integrity, "max": maximum,
-			"missing": maxi(0, maximum - _tile.physical_integrity)})
+			"current": _tile.physical_integrity, "max": defense_val,
+			"missing": maxi(0, defense_val - _tile.physical_integrity)})
 
 
 

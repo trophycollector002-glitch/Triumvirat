@@ -173,7 +173,8 @@ COST_TITLE,Coût de pose :,Placement cost:
 PROD_TITLE,Production :,Production:
 REQ_TERRITORIAL_ADJACENCY,Adjacence territoriale requise,Territorial adjacency required
 REQ_ROAD_CONNECTED,Connexion routière requise,Road connection required
-DEFENSE_MIL_RESISTANCE,Résistance militaire : {res},Military resistance: {res}
+DEFENSE_MIL_RESISTANCE,Défense : {res},Defense: {res}
+DEFENSE_REL_RESISTANCE,Ferveur : {res},Fervor: {res}
 DEFENSE_INTEGRITY,Intégrité physique : {current} / {max},Physical integrity: {current} / {max}
 DEFENSE_INITIAL_INTEGRITY,Intégrité initiale : {max},Initial integrity: {max}
 DEFENSE_DESTRUCTION_NOTE,Détruit si l'intégrité atteint 0.,Destroyed if integrity reaches 0.
@@ -209,7 +210,11 @@ CARD_ROAD_REQUIRED,Raccordement requis,Road connection required
 CARD_PRODUCTION_ACTIVE,Production active,Production active
 CARD_PRODUCTION_INACTIVE,Inactive · route non raccordée,Inactive · no road connection
 CARD_INTEGRITY,Intégrité,Integrity
-CARD_RESISTANCE,Résistance militaire,Military resistance
+CARD_RESISTANCE,Défense,Defense
+CARD_DEFENSE,Défense,Defense
+CARD_FERVOR,Ferveur,Fervor
+CARD_DEFENSE_TOOLTIP,Défense,Defense
+CARD_FERVOR_TOOLTIP,Ferveur,Fervor
 CARD_POWER,Puissance,Power
 CARD_RANGE,Portée,Range
 CARD_COOLDOWN,Recharge,Cooldown

@@ -214,6 +214,88 @@ func test_reserve_outline_separates_orientation_affordability_and_selection() ->
 	assert_false(_screen._board.is_constructing())
 
 
+func test_defense_and_fervor_terminology_and_dual_intrinsic_characteristics() -> void:
+	_skip_draft()
+	var catalog: TileCatalog = _engine.get_catalog()
+	var expected_d183: Dictionary = {
+		&"house": Vector2i(1, 1),
+		&"straight_road": Vector2i(1, 1),
+		&"road_curve": Vector2i(1, 1),
+		&"road_end": Vector2i(1, 1),
+		&"trading_post": Vector2i(1, 2),
+		&"bank": Vector2i(2, 2),
+		&"general_market": Vector2i(1, 2),
+		&"materials_merchant": Vector2i(2, 1),
+		&"merchants_guild": Vector2i(2, 2),
+		&"barracks": Vector2i(3, 1),
+		&"church": Vector2i(1, 3),
+	}
+
+	for locale: String in ["fr", "en"]:
+		TranslationServer.set_locale(locale)
+		var exp_defense_label: String = "Défense" if locale == "fr" else "Defense"
+		var exp_fervor_label: String = "Ferveur" if locale == "fr" else "Fervor"
+		var exp_integrity_label: String = "Intégrité" if locale == "fr" else "Integrity"
+
+		# Test unplaced (Reserve / Construction / Draft / Shop context)
+		for id: StringName in expected_d183:
+			var def: TileDefinition = catalog.get_definition(id)
+			assert_not_null(def)
+			var exp: Vector2i = expected_d183[id]
+
+			_info.show_tile(def, 0, false, 10, 10, 10)
+			await _settle()
+
+			# Terminology & Labels
+			assert_eq(_info.get_node("%IntegrityLabel").text, exp_defense_label, "[%s] Defense label on %s" % [locale, id])
+			assert_eq(_info.get_node("%FervorLabel").text, exp_fervor_label, "[%s] Fervor label on %s" % [locale, id])
+
+			# Authoritative D183 values displayed
+			assert_eq(_info.get_node("%ResistanceValue").text, str(exp.x), "[%s] Defense value on %s" % [locale, id])
+			assert_eq(_info.get_node("%FervorValue").text, str(exp.y), "[%s] Fervor value on %s" % [locale, id])
+
+			# Colors (Military red & Religious violet)
+			assert_eq(_info.get_node("%ResistanceValue").modulate, Color("#e67c76"), "Military red")
+			assert_eq(_info.get_node("%FervorValue").modulate, Color("#c384f5"), "Religious violet")
+			assert_eq(_info.get_node("%DefenseIcon").modulate, Color("#e67c76"))
+			assert_eq(_info.get_node("%FervorIcon").modulate, Color("#c384f5"))
+
+			# Details tab representation
+			_info.select_tab(TileInformation.TAB_DETAILS)
+			await _settle()
+			var details_text: String = _info.get_node("%DefenseDetails").text
+			var exp_def_line: String = "%s : %d" % [exp_defense_label, exp.x] if locale == "fr" else "%s: %d" % [exp_defense_label, exp.x]
+			var exp_ferv_line: String = "%s : %d" % [exp_fervor_label, exp.y] if locale == "fr" else "%s: %d" % [exp_fervor_label, exp.y]
+			assert_true(details_text.contains(exp_def_line), "[%s] Details must contain '%s' on %s" % [locale, exp_def_line, id])
+			assert_true(details_text.contains(exp_ferv_line), "[%s] Details must contain '%s' on %s" % [locale, exp_ferv_line, id])
+
+		# Test placed tile inspection (Barracks)
+		var barracks_tile := _place(&"barracks", Vector2i(2, 5))
+		barracks_tile.physical_integrity = 2 # Damaged 2/3
+		_screen._refresh()
+		await _settle()
+		assert_true(_screen._board.inspect_cell(barracks_tile.grid_coords))
+		await _settle()
+
+		assert_eq(_info.get_node("%IntegrityLabel").text, exp_integrity_label, "[%s] Placed tile shows Integrity label" % locale)
+		assert_eq(_info.get_node("%ResistanceValue").text, "2/3")
+		assert_eq(_info.get_node("%FervorLabel").text, exp_fervor_label, "[%s] Placed tile shows Fervor label" % locale)
+		assert_eq(_info.get_node("%FervorValue").text, "1", "Barracks Fervor is 1")
+
+		_info.select_tab(TileInformation.TAB_DETAILS)
+		await _settle()
+		var placed_details: String = _info.get_node("%DefenseDetails").text
+		var exp_placed_def: String = "%s : 3" % exp_defense_label if locale == "fr" else "%s: 3" % exp_defense_label
+		var exp_placed_ferv: String = "%s : 1" % exp_fervor_label if locale == "fr" else "%s: 1" % exp_fervor_label
+		assert_true(placed_details.contains(exp_placed_def), "[%s] Placed details must contain '%s'" % [locale, exp_placed_def])
+		assert_true(placed_details.contains(exp_placed_ferv), "[%s] Placed details must contain '%s'" % [locale, exp_placed_ferv])
+		assert_true(placed_details.contains("2/3"))
+
+		_engine._board.remove_tile(Vector2i(2, 5))
+
+	TranslationServer.set_locale("fr")
+
+
 func _skip_draft() -> void:
 	assert_true(_engine.resolve_acquisition_skip(1, _engine.get_turn_id()))
 	_screen._refresh()
