@@ -7,11 +7,11 @@ This document provides a concise operational status of the **Triumvirat** projec
 ## 1. Project Snapshot
 
 - **Current Iteration**: `I08 — Territorial Confrontation`
-- **Project State**: Active development of I08 (`I08-P01`, `I08-P02`, `I08-P02-F01`, `I08-P02-F02`, and `I08-P02-F03` completed and validated). Target release: `v0.8.0`.
+- **Project State**: Active development of I08 (`I08-P01`, `I08-P02`, `I08-P02-F01`, `I08-P02-F02`, `I08-P02-F03`, and `I08-P02-F04` completed and validated). Target release: `v0.8.0`.
 - **Current Version**: `0.7.0` (Development baseline for `v0.8.0`; archived stable references in `build/windows/v0.3.0-stable/`, `build/windows/v0.4.0-stable/`, `build/windows/v0.5.0-stable/`, `build/windows/v0.6.0-stable/`, and `build/windows/v0.7.0-stable/`)
-- **Playable Build**: **Available** at `build/windows/Triumvirat.exe` (I08-P02-F03 build with verified `build-info.json` and passing standalone smoke test).
-- **Last Implemented Task**: `[I08-P02-F03] Defense and Fervor Terminology`
-- **Current Review Status**: Following Product Owner visual acceptance of the I08-P02-F02 layout, applied approved player-facing terminology: Defense (*Défense*) for military resistance and Fervor (*Ferveur*) for religious resistance across all tile information contexts (standard draft, merchant acquisition, reserve/construction, placed inspection, and Details tab). Displayed both intrinsic characteristics with compact red and violet shield icons and authoritative D183 values. Preserved card dimensions and fixed non-scrolling HUD layout.
+- **Playable Build**: **Available** at `build/windows/Triumvirat.exe` (I08-P02-F04 build with verified `build-info.json` and passing standalone smoke test).
+- **Last Implemented Task**: `[I08-P02-F04] Unified Defense and Fervor Gauges and Non-Redundant Details`
+- **Current Review Status**: Following Product Owner adjustments, unified defensive terminology (Défense / Defense and Ferveur / Fervor, completely removing player-facing Intégrité / Integrity, Loyauté / Loyalty, and Résistance); implemented dual horizontal gauges (red Defense gauge and violet Fervor gauge) for placed tiles on separate rows within the compact defensive block; displayed compact intrinsic numeric values for unplaced tiles; eliminated redundant statistics from the Details tab; and automatically hid the Details tab when no complementary information exists. Preserved card dimensions and fixed non-scrolling HUD layout.
 - **Next Planned Task**: `I08-P03 — Playable Religious Confrontation` (requires Product Owner approval).
 - **Trading Post Connectivity**: Verified in the eleven-definition production catalog. The regression earns the construction cost, draws and places the Trading Post, then draws and places a 90° Straight Road to its south. Owner resolution adds a +3 ordinary record after an earlier disconnected resolution with zero from the post.
 
@@ -365,6 +365,14 @@ This document provides a concise operational status of the **Triumvirat** projec
   - Adopted approved player-facing terminology: Defense (*Défense*) for military resistance, Fervor (*Ferveur*) for religious resistance across all presentation contexts.
   - Displayed both intrinsic characteristics side-by-side using red and violet shields with authoritative D183 values across all card contexts (draft, merchant acquisition, reserve/construction, placed inspection, and Details tab).
   - Preserved card dimensions, fixed non-scrolling HUD layout, and full test suite (251 tests, 14,156 assertions passing).
+- **Unified Defense and Fervor Gauges and Non-Redundant Details (I08-P02-F04, Completed & Validated)**:
+  - Unified defensive terminology across cards, tooltips, previews, and feedback: Defense (*Défense*) and Fervor (*Ferveur*). Removed obsolete player-facing terms (*Intégrité*, *Loyauté*, *Résistance*).
+  - Placed tiles display Defense and Fervor on separate horizontal rows with unified graphical structure: shield icon, label, horizontal gauge, and current/maximum numeric value (red for Defense, violet for Fervor).
+  - Unplaced tiles display both intrinsic defensive characteristics as compact numeric values without dynamic gauges.
+  - Full Fervor gauge based on authoritative intrinsic religious resistance before I08-P03.
+  - Eliminated redundant defensive and offensive statistics from the Details tab; retained only meaningful complementary information (Barracks Manhattan targeting diagram and frontier rules, Trading Post and Merchant road connection requirements, Merchant market access rules).
+  - Hidden Details tab when no complementary information exists (House, Roads, Bank, Church) with automatic fallback to Information tab when switching tiles.
+  - Preserved card dimensions, fixed non-scrolling HUD layout, and full test suite (251 tests, 15,724 assertions passing).
 
 | Task ID | Description | Status |
 | :--- | :--- | :--- |
@@ -373,6 +381,7 @@ This document provides a concise operational status of the **Triumvirat** projec
 | `I08-P02-F01` | Military confrontation corrective validation | **Completed and validated** |
 | `I08-P02-F02` | Contextual tile card redesign and fixed HUD layout | **Completed and visually accepted** |
 | `I08-P02-F03` | Defense and fervor terminology | **Completed and validated** |
+| `I08-P02-F04` | Unified defense and fervor gauges and non-redundant details | **Completed and validated** |
 | `I08-P03` | Playable religious confrontation | Planned (requires Product Owner approval) |
 | `I08-ART01` | Watchtower pixel-art tile asset | Planned |
 | `I08-ART02` | Monastery pixel-art tile asset | Planned |

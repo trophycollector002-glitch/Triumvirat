@@ -61,6 +61,8 @@ func _ready() -> void:
 	%RangeDiagram.draw.connect(_draw_range)
 	%RangeDiagram.resized.connect(%RangeDiagram.queue_redraw)
 	%IntegrityGauge.resized.connect(%IntegrityGauge.queue_redraw)
+	%FervorGauge.draw.connect(_draw_fervor)
+	%FervorGauge.resized.connect(%FervorGauge.queue_redraw)
 	%AttackButton.pressed.connect(func() -> void:
 		if _tile != null and not %AttackButton.disabled:
 			attack_requested.emit(_tile.grid_coords))
@@ -131,8 +133,12 @@ func _update_selection(key: Array) -> void:
 		_active_tab = TAB_INFORMATION
 		_tile_key = key
 	_illustration.texture = load(_definition.get_texture_path(_orientation)) as Texture2D
+	%DetailsTab.visible = has_details()
+	if not has_details() and _active_tab == TAB_DETAILS:
+		select_tab(TAB_INFORMATION)
+	else:
+		select_tab(_active_tab)
 	_update_text()
-	select_tab(_active_tab)
 
 
 static func compatibility_color(placeable: bool) -> Color:
@@ -146,9 +152,20 @@ static func show_compatibility(surface: PanelContainer, placeable: bool) -> void
 	surface.add_theme_stylebox_override(&"panel", style)
 
 
+func has_details() -> bool:
+	if _definition == null:
+		return false
+	var has_targeting: bool = (_definition.has_offensive_ability and _definition.offensive_pillar == ResourceType.Type.MILITARY)
+	var has_conditional_road: bool = _definition.requires_road_connection
+	var has_merchant_rules: bool = _definition.is_merchant
+	return has_targeting or has_conditional_road or has_merchant_rules
+
+
 func select_tab(tab: StringName) -> void:
 	if tab not in [TAB_INFORMATION, TAB_DETAILS]:
 		return
+	if tab == TAB_DETAILS and not has_details():
+		tab = TAB_INFORMATION
 	_active_tab = tab
 	%Information.visible = tab == TAB_INFORMATION
 	%Details.visible = tab == TAB_DETAILS
@@ -192,6 +209,7 @@ func _update_text() -> void:
 	_update_defense()
 	_update_offense()
 	_update_commerce()
+	_update_details()
 
 
 func _category() -> String:
@@ -278,26 +296,30 @@ func _update_defense() -> void:
 	var defense_val: int = def.military_resistance
 	var fervor_val: int = def.religious_resistance
 
-	var label_key: StringName = &"CARD_INTEGRITY" if _tile != null else &"CARD_DEFENSE"
-	%IntegrityLabel.text = tr(label_key)
+	%IntegrityLabel.text = tr(&"CARD_DEFENSE")
 	%DefenseIcon.tooltip_text = tr(&"CARD_DEFENSE_TOOLTIP")
-	%IntegrityGauge.visible = _tile != null
-	%IntegrityGauge.queue_redraw()
-	%ResistanceValue.text = str(defense_val) if _tile == null else "%d/%d" % [_tile.physical_integrity, defense_val]
-	%ResistanceValue.modulate = _MILITARY
 
+	var is_placed: bool = (_tile != null)
+	%IntegrityGauge.visible = is_placed
+	%FervorGauge.visible = is_placed
+
+	if is_placed:
+		%IntegrityGauge.queue_redraw()
+		%FervorGauge.queue_redraw()
+		%ResistanceValue.text = "%d/%d" % [_tile.physical_integrity, defense_val]
+		%FervorValue.text = "%d/%d" % [fervor_val, fervor_val]
+	else:
+		%ResistanceValue.text = str(defense_val)
+		%FervorValue.text = str(fervor_val)
+
+	%ResistanceValue.modulate = _MILITARY
 	%FervorLabel.text = tr(&"CARD_FERVOR")
 	%FervorIcon.tooltip_text = tr(&"CARD_FERVOR_TOOLTIP")
-	%FervorValue.text = str(fervor_val)
 	%FervorValue.modulate = _RELIGIOUS
 
-	%DefenseDetails.text = tr(&"DEFENSE_MIL_RESISTANCE").format({"res": defense_val})
-	%DefenseDetails.text += "\n" + tr(&"DEFENSE_REL_RESISTANCE").format({"res": fervor_val})
-	if _tile != null:
-		%DefenseDetails.text += "\n" + tr(&"CARD_INTEGRITY_DETAILS").format({
-			"current": _tile.physical_integrity, "max": defense_val,
-			"missing": maxi(0, defense_val - _tile.physical_integrity)})
-
+	# Details view: Clear redundant defense text (Section 4)
+	%DefenseDetails.text = ""
+	%DefenseDetails.hide()
 
 
 func _update_offense() -> void:
@@ -305,7 +327,7 @@ func _update_offense() -> void:
 	var military_attack: bool = def.has_offensive_ability and def.offensive_pillar == ResourceType.Type.MILITARY
 	%Offense.visible = military_attack
 	%Targeting.visible = military_attack
-	%AttackDetails.visible = military_attack
+	%AttackDetails.visible = false
 	%AttackButton.visible = military_attack and _tile != null and _is_owned and _can_act
 	if not military_attack:
 		return
@@ -344,15 +366,48 @@ func _update_offense() -> void:
 	%AbilityStatusLabel.visible = _tile != null
 	%AbilityStatusLabel.text = status
 	%AbilityStatusLabel.modulate = PLACEMENT_VALID if ready else _AMBER
-	%AttackDetails.text = tr(&"CARD_ATTACK_DETAILS").format({
-		"power": def.offensive_power, "range": def.offensive_range})
-	%AttackDetails.text += "\n" + tr(&"CARD_ATTACK_RECURRENCE").format({
-		"cost": def.offensive_cost_military, "turns": def.offensive_cooldown_turns})
-	if not status.is_empty():
-		%AttackDetails.text += "\n" + status
-	%AttackDetails.tooltip_text = tr(&"CARD_COOLDOWN_TOOLTIP")
+
+	# Details view: Clear redundant attack stats (Section 4)
+	%AttackDetails.text = ""
+	%AttackDetails.hide()
+
 	%AttackButton.text = tr(&"CARD_ATTACK_ACTION").format({"cost": def.offensive_cost_military})
 	%AttackButton.disabled = not ready
+
+
+func _update_details() -> void:
+	var can_show: bool = has_details()
+	%DetailsTab.visible = can_show
+	if not can_show:
+		%DetailBlock.hide()
+		%Targeting.hide()
+		if _active_tab == TAB_DETAILS:
+			select_tab(TAB_INFORMATION)
+		return
+
+	var def := _definition
+	var is_military_attack: bool = def.has_offensive_ability and def.offensive_pillar == ResourceType.Type.MILITARY
+	%Targeting.visible = is_military_attack
+	if is_military_attack:
+		%TargetingDetails.text = tr(&"CARD_TARGETING_DETAILS")
+		%RangeDiagram.queue_redraw()
+
+	var has_prod_details: bool = def.requires_road_connection
+	%ProductionDetails.visible = has_prod_details
+	if has_prod_details:
+		%ProductionDetails.text = tr(&"SPECIAL_ROAD_REQ_DESC")
+
+	var has_special_details: bool = def.is_merchant
+	%SpecialDetails.visible = has_special_details
+	if has_special_details:
+		%SpecialDetails.text = tr(&"SPECIAL_MERCHANT_DESC")
+
+	%DefenseDetails.text = ""
+	%DefenseDetails.hide()
+	%AttackDetails.text = ""
+	%AttackDetails.hide()
+
+	%DetailBlock.visible = has_prod_details or has_special_details
 
 
 func _update_commerce() -> void:
@@ -385,22 +440,31 @@ func _resource_icon(type: ResourceType.Type) -> Texture2D:
 	return load(ResourceType.get_icon_path(type)) as Texture2D
 
 
-func _draw_integrity() -> void:
-	if _tile == null:
-		return
-	var gauge: Control = %IntegrityGauge
-	var maximum: int = _definition.military_resistance
+func _draw_gauge(gauge: Control, current: int, maximum: int, fill_color: Color, empty_color: Color) -> void:
 	if maximum <= 0:
 		return
 	if maximum <= 8:
 		var width: float = (gauge.size.x - (maximum - 1) * 2.0) / maximum
 		for i: int in range(maximum):
-			var color: Color = _MILITARY if i < _tile.physical_integrity else Color("#4c2c29")
+			var color: Color = fill_color if i < current else empty_color
 			gauge.draw_rect(Rect2(i * (width + 2.0), 0, width, gauge.size.y), color)
 	else:
-		gauge.draw_rect(Rect2(Vector2.ZERO, gauge.size), Color("#4c2c29"))
-		var fraction: float = clampf(float(_tile.physical_integrity) / maximum, 0.0, 1.0)
-		gauge.draw_rect(Rect2(0, 0, gauge.size.x * fraction, gauge.size.y), _MILITARY)
+		gauge.draw_rect(Rect2(Vector2.ZERO, gauge.size), empty_color)
+		var fraction: float = clampf(float(current) / maximum, 0.0, 1.0)
+		gauge.draw_rect(Rect2(0, 0, gauge.size.x * fraction, gauge.size.y), fill_color)
+
+
+func _draw_integrity() -> void:
+	if _tile == null or _definition == null:
+		return
+	_draw_gauge(%IntegrityGauge, _tile.physical_integrity, _definition.military_resistance, _MILITARY, Color("#4c2c29"))
+
+
+func _draw_fervor() -> void:
+	if _tile == null or _definition == null:
+		return
+	var fervor_val: int = _definition.religious_resistance
+	_draw_gauge(%FervorGauge, fervor_val, fervor_val, _RELIGIOUS, Color("#3d244c"))
 
 
 func _draw_range() -> void:

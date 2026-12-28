@@ -235,7 +235,6 @@ func test_defense_and_fervor_terminology_and_dual_intrinsic_characteristics() ->
 		TranslationServer.set_locale(locale)
 		var exp_defense_label: String = "Défense" if locale == "fr" else "Defense"
 		var exp_fervor_label: String = "Ferveur" if locale == "fr" else "Fervor"
-		var exp_integrity_label: String = "Intégrité" if locale == "fr" else "Integrity"
 
 		# Test unplaced (Reserve / Construction / Draft / Shop context)
 		for id: StringName in expected_d183:
@@ -246,13 +245,25 @@ func test_defense_and_fervor_terminology_and_dual_intrinsic_characteristics() ->
 			_info.show_tile(def, 0, false, 10, 10, 10)
 			await _settle()
 
-			# Terminology & Labels
+			# Terminology & Labels (Défense / Defense, Ferveur / Fervor)
 			assert_eq(_info.get_node("%IntegrityLabel").text, exp_defense_label, "[%s] Defense label on %s" % [locale, id])
 			assert_eq(_info.get_node("%FervorLabel").text, exp_fervor_label, "[%s] Fervor label on %s" % [locale, id])
+
+			# Absence of obsolete player-facing terminology
+			assert_false(_info.get_node("%IntegrityLabel").text.contains("Intégrité"))
+			assert_false(_info.get_node("%IntegrityLabel").text.contains("Integrity"))
+			assert_false(_info.get_node("%IntegrityLabel").text.contains("Résistance"))
+			assert_false(_info.get_node("%IntegrityLabel").text.contains("Resistance"))
+			assert_false(_info.get_node("%FervorLabel").text.contains("Loyauté"))
+			assert_false(_info.get_node("%FervorLabel").text.contains("Loyalty"))
 
 			# Authoritative D183 values displayed
 			assert_eq(_info.get_node("%ResistanceValue").text, str(exp.x), "[%s] Defense value on %s" % [locale, id])
 			assert_eq(_info.get_node("%FervorValue").text, str(exp.y), "[%s] Fervor value on %s" % [locale, id])
+
+			# Unplaced tiles must not display dynamic gauges
+			assert_false(_info.get_node("%IntegrityGauge").visible)
+			assert_false(_info.get_node("%FervorGauge").visible)
 
 			# Colors (Military red & Religious violet)
 			assert_eq(_info.get_node("%ResistanceValue").modulate, Color("#e67c76"), "Military red")
@@ -260,16 +271,39 @@ func test_defense_and_fervor_terminology_and_dual_intrinsic_characteristics() ->
 			assert_eq(_info.get_node("%DefenseIcon").modulate, Color("#e67c76"))
 			assert_eq(_info.get_node("%FervorIcon").modulate, Color("#c384f5"))
 
-			# Details tab representation
-			_info.select_tab(TileInformation.TAB_DETAILS)
-			await _settle()
-			var details_text: String = _info.get_node("%DefenseDetails").text
-			var exp_def_line: String = "%s : %d" % [exp_defense_label, exp.x] if locale == "fr" else "%s: %d" % [exp_defense_label, exp.x]
-			var exp_ferv_line: String = "%s : %d" % [exp_fervor_label, exp.y] if locale == "fr" else "%s: %d" % [exp_fervor_label, exp.y]
-			assert_true(details_text.contains(exp_def_line), "[%s] Details must contain '%s' on %s" % [locale, exp_def_line, id])
-			assert_true(details_text.contains(exp_ferv_line), "[%s] Details must contain '%s' on %s" % [locale, exp_ferv_line, id])
+			# Non-redundant Details: hidden if no complementary info, visible only if complementary info exists
+			var has_comp: bool = _info.has_details()
+			assert_eq(_info.get_node("%DetailsTab").visible, has_comp, "[%s] DetailsTab visibility on %s" % [locale, id])
+			if not has_comp:
+				_info.select_tab(TileInformation.TAB_DETAILS)
+				await _settle()
+				assert_eq(_info.get_active_tab(), TileInformation.TAB_INFORMATION, "Falls back to Information when no details")
+			else:
+				_info.select_tab(TileInformation.TAB_DETAILS)
+				await _settle()
+				assert_eq(_info.get_active_tab(), TileInformation.TAB_DETAILS)
+				# Non-redundancy: Defense and attack values must not be duplicated in Details
+				assert_eq(_info.get_node("%DefenseDetails").text, "")
+				assert_eq(_info.get_node("%AttackDetails").text, "")
 
-		# Test placed tile inspection (Barracks)
+		# Test placed undamaged Church: Defense 1/1, full red gauge; Fervor 3/3, full violet gauge
+		var church_tile := _place(&"church", Vector2i(2, 4))
+		_screen._refresh()
+		await _settle()
+		assert_true(_screen._board.inspect_cell(church_tile.grid_coords))
+		await _settle()
+		assert_eq(_info.get_node("%IntegrityLabel").text, exp_defense_label, "[%s] Placed Church shows Defense label" % locale)
+		assert_eq(_info.get_node("%FervorLabel").text, exp_fervor_label, "[%s] Placed Church shows Fervor label" % locale)
+		assert_eq(_info.get_node("%ResistanceValue").text, "1/1")
+		assert_eq(_info.get_node("%FervorValue").text, "3/3")
+		assert_true(_info.get_node("%IntegrityGauge").visible)
+		assert_true(_info.get_node("%FervorGauge").visible)
+		assert_eq(_info.get_node("%IntegrityGauge").custom_minimum_size, Vector2(44, 10))
+		assert_eq(_info.get_node("%FervorGauge").custom_minimum_size, Vector2(44, 10))
+		assert_false(_info.has_details())
+		assert_false(_info.get_node("%DetailsTab").visible)
+
+		# Test placed tile inspection (Barracks, damaged 2/3)
 		var barracks_tile := _place(&"barracks", Vector2i(2, 5))
 		barracks_tile.physical_integrity = 2 # Damaged 2/3
 		_screen._refresh()
@@ -277,20 +311,39 @@ func test_defense_and_fervor_terminology_and_dual_intrinsic_characteristics() ->
 		assert_true(_screen._board.inspect_cell(barracks_tile.grid_coords))
 		await _settle()
 
-		assert_eq(_info.get_node("%IntegrityLabel").text, exp_integrity_label, "[%s] Placed tile shows Integrity label" % locale)
+		# Consistent graphical structure: label, gauge, current/max
+		assert_eq(_info.get_node("%IntegrityLabel").text, exp_defense_label, "[%s] Placed tile shows Defense label" % locale)
 		assert_eq(_info.get_node("%ResistanceValue").text, "2/3")
 		assert_eq(_info.get_node("%FervorLabel").text, exp_fervor_label, "[%s] Placed tile shows Fervor label" % locale)
-		assert_eq(_info.get_node("%FervorValue").text, "1", "Barracks Fervor is 1")
+		assert_eq(_info.get_node("%FervorValue").text, "1/1", "Barracks Fervor is 1/1")
+		assert_true(_info.get_node("%IntegrityGauge").visible)
+		assert_true(_info.get_node("%FervorGauge").visible)
 
+		# Barracks has complementary targeting info in Details
+		assert_true(_info.has_details())
+		assert_true(_info.get_node("%DetailsTab").visible)
 		_info.select_tab(TileInformation.TAB_DETAILS)
 		await _settle()
-		var placed_details: String = _info.get_node("%DefenseDetails").text
-		var exp_placed_def: String = "%s : 3" % exp_defense_label if locale == "fr" else "%s: 3" % exp_defense_label
-		var exp_placed_ferv: String = "%s : 1" % exp_fervor_label if locale == "fr" else "%s: 1" % exp_fervor_label
-		assert_true(placed_details.contains(exp_placed_def), "[%s] Placed details must contain '%s'" % [locale, exp_placed_def])
-		assert_true(placed_details.contains(exp_placed_ferv), "[%s] Placed details must contain '%s'" % [locale, exp_placed_ferv])
-		assert_true(placed_details.contains("2/3"))
+		assert_eq(_info.get_active_tab(), TileInformation.TAB_DETAILS)
+		assert_true(_info.get_node("%RangeDiagram").is_visible_in_tree())
+		assert_false(_info.get_node("%TargetingDetails").text.is_empty())
+		# Zero redundant stats
+		assert_eq(_info.get_node("%DefenseDetails").text, "")
+		assert_eq(_info.get_node("%AttackDetails").text, "")
 
+		# Switching from Barracks (has details) to Church (no details) automatically returns to Information
+		assert_true(_screen._board.inspect_cell(church_tile.grid_coords))
+		await _settle()
+		assert_eq(_info.get_active_tab(), TileInformation.TAB_INFORMATION)
+		assert_false(_info.get_node("%DetailsTab").visible)
+
+		# Preview card translation check
+		var preview_text: String = TranslationServer.translate(&"PREVIEW_INTEGRITY")
+		assert_false(preview_text.contains("Intégrité"))
+		assert_false(preview_text.contains("Integrity"))
+		assert_true(preview_text.contains(exp_defense_label))
+
+		_engine._board.remove_tile(Vector2i(2, 4))
 		_engine._board.remove_tile(Vector2i(2, 5))
 
 	TranslationServer.set_locale("fr")

@@ -155,13 +155,13 @@ BTN_INFLUENCE,Influencer,Influence
 STATUS_ABILITY_LOCKED,Bloquée ce tour-ci,Locked this turn
 STATUS_COOLDOWN,Recharge: {turns} tour(s),Cooldown: {turns} turn(s)
 STATUS_READY,Prêt,Ready
-INSPECTION_INTEGRITY,Intégrité : {current}/{max},Integrity: {current}/{max}
+INSPECTION_INTEGRITY,Défense : {current}/{max},Defense: {current}/{max}
 VICTORY_TITLE_TERRITORIAL,Victoire territoriale,Territorial Victory
 VICTORY_PILLAR_TERRITORIAL,Conquête territoriale,Territorial Conquest
 VICTORY_OBJECTIVE_ELIMINATION,Adversaire éliminé,Opponent Eliminated
 VICTORY_CONQUEST_COMPLETE,Domination totale,Total Domination
 PREVIEW_TARGET_TITLE,Cible : {name} (Joueur {player}),Target: {name} (Player {player})
-PREVIEW_INTEGRITY,Intégrité : {current}/{max} -> {post}/{max} (Dégâts : {damage}),Integrity: {current}/{max} -> {post}/{max} (Damage: {damage})
+PREVIEW_INTEGRITY,Défense : {current}/{max} -> {post}/{max} (Dégâts : {damage}),Defense: {current}/{max} -> {post}/{max} (Damage: {damage})
 PREVIEW_COST,Coût : {cost} Militaire,Cost: {cost} Military
 OUTCOME_DESTRUCTION,Résultat : DESTRUCTION,Result: DESTRUCTION
 OUTCOME_DAMAGE,Résultat : Dégâts infligés (-{loss}),Result: Damage Inflicted (-{loss})
@@ -175,9 +175,9 @@ REQ_TERRITORIAL_ADJACENCY,Adjacence territoriale requise,Territorial adjacency r
 REQ_ROAD_CONNECTED,Connexion routière requise,Road connection required
 DEFENSE_MIL_RESISTANCE,Défense : {res},Defense: {res}
 DEFENSE_REL_RESISTANCE,Ferveur : {res},Fervor: {res}
-DEFENSE_INTEGRITY,Intégrité physique : {current} / {max},Physical integrity: {current} / {max}
-DEFENSE_INITIAL_INTEGRITY,Intégrité initiale : {max},Initial integrity: {max}
-DEFENSE_DESTRUCTION_NOTE,Détruit si l'intégrité atteint 0.,Destroyed if integrity reaches 0.
+DEFENSE_INTEGRITY,Défense : {current} / {max},Defense: {current} / {max}
+DEFENSE_INITIAL_INTEGRITY,Défense initiale : {max},Initial defense: {max}
+DEFENSE_DESTRUCTION_NOTE,Détruit si la défense atteint 0.,Destroyed if defense reaches 0.
 ATTACK_POWER_STAT,Puis. : {power},Pwr: {power}
 ATTACK_RANGE_STAT,Portée : {range},Rng: {range}
 ATTACK_COOLDOWN_STAT,Recharge : {turns} t.,CD: {turns} t.
@@ -209,7 +209,7 @@ CARD_BANK_DUE,Intérêts dus à la prochaine résolution du propriétaire.,Inter
 CARD_ROAD_REQUIRED,Raccordement requis,Road connection required
 CARD_PRODUCTION_ACTIVE,Production active,Production active
 CARD_PRODUCTION_INACTIVE,Inactive · route non raccordée,Inactive · no road connection
-CARD_INTEGRITY,Intégrité,Integrity
+CARD_INTEGRITY,Défense,Defense
 CARD_RESISTANCE,Défense,Defense
 CARD_DEFENSE,Défense,Defense
 CARD_FERVOR,Ferveur,Fervor
@@ -235,5 +235,5 @@ CARD_TRADES_LEFT,Route raccordée · achats restants : {count},Road connected ·
 CARD_PLACEMENT_HELP,Cliquez sur une case surlignée. Échap ou clic droit pour annuler.,Click a highlighted cell. Esc or right-click to cancel.
 CARD_DUE,À échéance,Due
 CARD_PRODUCTION,Production,Production
-CARD_INTEGRITY_DETAILS,Intégrité {current}/{max} · manque {missing},Integrity {current}/{max} · {missing} missing
+CARD_INTEGRITY_DETAILS,Défense {current}/{max} · manque {missing},Defense {current}/{max} · {missing} missing
 CARD_PURCHASE_ACTION,Acheter · {cost},Purchase · {cost}
