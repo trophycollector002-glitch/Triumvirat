@@ -165,6 +165,10 @@ PREVIEW_INTEGRITY,Défense : {current}/{max} -> {post}/{max} (Dégâts : {damage
 PREVIEW_COST,Coût : {cost} Militaire,Cost: {cost} Military
 OUTCOME_DESTRUCTION,Résultat : DESTRUCTION,Result: DESTRUCTION
 OUTCOME_DAMAGE,Résultat : Dégâts infligés (-{loss}),Result: Damage Inflicted (-{loss})
+PREVIEW_FERVOR,Ferveur : {current}/{max} -> {post}/{max} (Perte : {loss}),Fervor: {current}/{max} -> {post}/{max} (Lost: {loss})
+PREVIEW_COST_FAITH,Coût : {cost} Foi,Cost: {cost} Faith
+OUTCOME_WEAKENING,Résultat : Affaiblissement (-{loss}),Result: Weakening (-{loss})
+OUTCOME_CONVERSION,Résultat : CONVERSION (Ferveur après conversion : {post_conv}/{post_conv}),Result: CONVERSION (Fervor after conversion: {post_conv}/{post_conv})
 TAB_CONSTRUCTION,Construction,Construction
 TAB_DEFENSE,Défense,Defense
 TAB_ATTACK,Attaque,Attack
@@ -182,6 +186,7 @@ ATTACK_POWER_STAT,Puis. : {power},Pwr: {power}
 ATTACK_RANGE_STAT,Portée : {range},Rng: {range}
 ATTACK_COOLDOWN_STAT,Recharge : {turns} t.,CD: {turns} t.
 STATUS_INSUFFICIENT_MILITARY,Puissance militaire insuffisante,Insufficient Military Power
+STATUS_INSUFFICIENT_FAITH,Foi insuffisante,Insufficient Faith
 BTN_ATTACK_WITH_COST,Attaquer ({cost} Militaire),Attack ({cost} Military)
 CATEGORY_MILITARY,Bâtiment militaire,Military Building
 CATEGORY_ECONOMIC,Bâtiment économique,Economic Building
@@ -231,6 +236,8 @@ CARD_INITIAL_DELAY,Activation au prochain tour du propriétaire,Activates on the
 CARD_COOLDOWN_LEFT,Recharge restante : {turns} tour(s),Cooldown remaining: {turns} turn(s)
 CARD_ACTION_PHASE_ONLY,Disponible en phase d’action,Available during the action phase
 CARD_ATTACK_ACTION,Attaquer · {cost},Attack · {cost}
+CARD_CONVERT_ACTION,Convertir · {cost},Convert · {cost}
+CARD_ATTACK_COST_FAITH_TOOLTIP,Coût d’activation en Foi,Activation cost in Faith
 CARD_COMMERCE,Commerce,Commerce
 CARD_MERCHANT_OFFERS,Offres avec route raccordée,Offers with a road connection
 CARD_TRADES_LEFT,Route raccordée · achats restants : {count},Road connected · purchases left: {count}

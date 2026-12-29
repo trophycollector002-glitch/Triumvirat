@@ -7,12 +7,12 @@ This document provides a concise operational status of the **Triumvirat** projec
 ## 1. Project Snapshot
 
 - **Current Iteration**: `I08 — Territorial Confrontation`
-- **Project State**: Active development of I08 (`I08-P01`, `I08-P02`, `I08-P02-F01`, `I08-P02-F02`, `I08-P02-F03`, `I08-P02-F04`, and `I08-P02-F05` completed and validated). Target release: `v0.8.0`.
+- **Project State**: Active development of I08 (`I08-P01`, `I08-P02`, `I08-P02-F01`, `I08-P02-F02`, `I08-P02-F03`, `I08-P02-F04`, `I08-P02-F05`, and `I08-P03` completed and validated). Target release: `v0.8.0`.
 - **Current Version**: `0.7.0` (Development baseline for `v0.8.0`; archived stable references in `build/windows/v0.3.0-stable/`, `build/windows/v0.4.0-stable/`, `build/windows/v0.5.0-stable/`, `build/windows/v0.6.0-stable/`, and `build/windows/v0.7.0-stable/`)
-- **Playable Build**: **Available** at `build/windows/Triumvirat.exe` (I08-P02-F05 build with verified `build-info.json` and passing standalone smoke test).
-- **Last Implemented Task**: `[I08-P02-F05] Segmented Defensive Gauges and Localized Compatibility Outline`
-- **Current Review Status**: Following Product Owner adjustments, represented Defense and Fervor using individual rectangular segments across all tile information contexts (draft, merchant acquisition, reserve/construction, and placed inspection) where each rectangle represents exactly one defensive point (total = maximum capacity, filled = remaining points, empty outlined = lost points with dark interior), using consistent segment dimensions and spacing without stretching; removed permanently displayed numeric values from Information view while providing exact current/maximum values through localized tooltips directly on the gauges; and restricted placement compatibility outlines (green/red) exclusively around the tile illustration, preserving the normal neutral medieval border on information cards and ensuring no compatibility outline appears during placed tile inspection. Preserved card dimensions and fixed non-scrolling HUD layout.
-- **Next Planned Task**: `I08-P03 — Playable Religious Confrontation` (requires Product Owner approval).
+- **Playable Build**: **Available** at `build/windows/Triumvirat.exe` (I08-P03 build with verified `build-info.json` and passing standalone smoke test).
+- **Last Implemented Task**: `[I08-P03] Playable Religious Confrontation`
+- **Current Review Status**: Implemented playable religious confrontation as the second offensive strategy in Triumvirat. Configured Church offensive ability (Power 2, Range 2, Cost 8 Faith, Cooldown 3 owner turns, initial turn availability lock). Connected persistent religious defensive state (`religious_loyalty`) to segmented Fervor gauges across all tile cards. Extended `ConfrontationService` and `MatchController` with religious weakening (subtracting power from Fervor) and religious conversion (ownership transfer at 0 Fervor, Fervor restored to maximum, physical damage and periodic production progress preserved, converted offensive abilities and merchants locked until next owner turn, territory and provinces recalculated immediately, territorial victory evaluated). Integrated violet religious targeting mode, deterministic conversion preview, and board feedback. All 262 tests passing (16,075 assertions).
+- **Next Planned Task**: `I08-ART01 — Watchtower Pixel-Art Tile Asset` or `I08-P04 — Territorial Defenses` (requires Product Owner approval).
 - **Trading Post Connectivity**: Verified in the eleven-definition production catalog. The regression earns the construction cost, draws and places the Trading Post, then draws and places a 90° Straight Road to its south. Owner resolution adds a +3 ordinary record after an earlier disconnected resolution with zero from the post.
 
 ---
@@ -382,18 +382,32 @@ This document provides a concise operational status of the **Triumvirat** projec
   - Restricted placement compatibility outlines (green for compatible, red for incompatible) exclusively around the tile illustration, preserving the neutral medieval border around complete information cards across all unplaced surfaces. Placed tile inspection displays no compatibility outline.
   - Updated and extended test suite (`tests/test_compact_layout_and_inspection.gd`, `tests/test_acquisition_modals.gd`, `tests/test_economy_interface_and_inspection.gd`; 252 tests, 15,733 assertions passing).
   - Captured 4 Full HD review screenshots under `build/previews/i08-p02-f05/` via `tools/validation/capture_i08_p02_f05.gd`.
+- **Playable Religious Confrontation (I08-P03, Completed & Validated)**:
+  - Implemented persistent religious defensive state (`religious_loyalty` on `TileInstance`, matching technical specification) initialized to intrinsic religious resistance (D183).
+  - Configured Church offensive ability in `church.tres`: Power 2, Range 2 (Manhattan diamond), Cost 8 Faith, Cooldown 3 owner turns, initial turn availability lock (`has_initial_attack_delay = true`), Faith pillar.
+  - Extended `ConfrontationService` to support the Faith offensive pillar with deterministic resolution, target eligibility validation, religious weakening, and religious conversion upon reaching 0 Fervor.
+  - Extended `MatchController.try_activate_offensive_ability`:
+    - Atomic deduction of 8 Faith and source cooldown setting (3 owner turns).
+    - Nonterminal religious attack: reduces target Fervor, preserves ownership and physical integrity.
+    - Terminal religious attack: transfers ownership immediately to attacker, restores Fervor to maximum, clamps physical integrity, preserves orientation and production/bank cycle progress.
+    - Converted offensive buildings and merchants locked on conversion turn (`is_active_ability_locked`, `has_initial_attack_delay`, `cooldown = 1`, `purchase_allowance = 0`, offers cleared), becoming operational on the new owner's subsequent turn.
+    - Immediate territory expansion, province recalculation, territorial elimination, and immediate territorial victory evaluation.
+  - Connected segmented Fervor gauge to authoritative persistent religious defensive state across all tile cards (Information view and tooltips).
+  - Integrated violet religious targeting mode, deterministic conversion preview card, and board visual feedback (violet influence pulses and discrete board fervor gauges) in `BoardView`.
+  - Added dedicated regression suite in `tests/test_religious_confrontation.gd` (10 tests) covering all 7 requirement categories and multi-turn public-command integration scenarios (262 tests, 16,075 assertions passing).
+  - Captured 6 Full HD review screenshots under `build/previews/i08-p03/` via `tools/validation/capture_i08_p03.gd`.
 
 | Task ID | Description | Status |
 | :--- | :--- | :--- |
 | `I08-P01` | Specifications and formal setup | **Completed and documented** |
-| `I08-P02` | Playable military confrontation | **Completed** |
-| `I08-P02-F01` | Military confrontation corrective validation | **Completed and validated** |
-| `I08-P02-F02` | Contextual tile card redesign and fixed HUD layout | **Completed and visually accepted** |
-| `I08-P02-F03` | Defense and fervor terminology | **Completed and validated** |
-| `I08-P02-F04` | Unified defense and fervor gauges and non-redundant details | **Completed and validated** |
-| `I08-P02-F05` | Segmented defensive gauges and localized compatibility outline | **Completed and validated** |
-| `I08-P03` | Playable religious confrontation | Planned (requires Product Owner approval) |
-| `I08-ART01` | Watchtower pixel-art tile asset | Planned |
+| `I08-P02` | Playable military confrontation | **Completed and approved by Product Owner** |
+| `I08-P02-F01` | Military confrontation corrective validation | **Completed and approved by Product Owner** |
+| `I08-P02-F02` | Contextual tile card redesign and fixed HUD layout | **Completed and approved by Product Owner** |
+| `I08-P02-F03` | Defense and fervor terminology | **Completed and approved by Product Owner** |
+| `I08-P02-F04` | Unified defense and fervor gauges and non-redundant details | **Completed and approved by Product Owner** |
+| `I08-P02-F05` | Segmented defensive gauges and localized compatibility outline | **Completed and approved by Product Owner** |
+| `I08-P03` | Playable religious confrontation | **Completed and validated** |
+| `I08-ART01` | Watchtower pixel-art tile asset | Planned (requires Product Owner approval) |
 | `I08-ART02` | Monastery pixel-art tile asset | Planned |
 | `I08-P04` | Territorial defenses | Planned |
 | `I08-P05` | Repair and natural recovery | Planned |

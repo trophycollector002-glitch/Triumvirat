@@ -39,7 +39,7 @@ func test_intrinsic_resistance_catalog() -> void:
 			assert_eq(def.religious_resistance, exp.y, "Religious resistance for %s" % id)
 
 
-func test_barracks_offensive_ability_definition_and_church_scope_control() -> void:
+func test_barracks_and_church_offensive_ability_definitions() -> void:
 	var catalog := TileCatalog.new()
 	var barracks_def: TileDefinition = catalog.get_definition(&"barracks")
 	assert_not_null(barracks_def)
@@ -50,10 +50,16 @@ func test_barracks_offensive_ability_definition_and_church_scope_control() -> vo
 	assert_eq(barracks_def.offensive_cost_military, 5, "Barracks cost must be 5 Military")
 	assert_eq(barracks_def.offensive_cooldown_turns, 2, "Barracks cooldown must be 2 owner turns")
 
-	# Scope control for I08-P02: Church must not have offensive ability enabled
+	# Church offensive ability enabled in I08-P03
 	var church_def: TileDefinition = catalog.get_definition(&"church")
 	assert_not_null(church_def)
-	assert_false(church_def.has_offensive_ability, "Church offensive ability must be disabled in I08-P02")
+	assert_true(church_def.has_offensive_ability, "Church must have offensive ability in I08-P03")
+	assert_eq(church_def.offensive_pillar, ResourceType.Type.FAITH, "Church must be FAITH")
+	assert_eq(church_def.offensive_power, 2, "Church power must be 2")
+	assert_eq(church_def.offensive_range, 2, "Church range must be 2")
+	assert_eq(church_def.offensive_cost_faith, 8, "Church cost must be 8 Faith")
+	assert_eq(church_def.offensive_cost_military, 0)
+	assert_eq(church_def.offensive_cooldown_turns, 3, "Church cooldown must be 3 owner turns")
 
 
 func test_tile_integrity_initialization_on_start_and_placement() -> void:

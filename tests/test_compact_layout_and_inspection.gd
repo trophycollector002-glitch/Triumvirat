@@ -342,8 +342,8 @@ func test_defense_and_fervor_terminology_and_dual_intrinsic_characteristics() ->
 		var exp_church_fer_tt: String = "Ferveur : 3/3" if locale == "fr" else "Fervor: 3/3"
 		assert_eq(_info.get_node("%IntegrityGauge").tooltip_text, exp_church_def_tt)
 		assert_eq(_info.get_node("%FervorGauge").tooltip_text, exp_church_fer_tt)
-		assert_false(_info.has_details())
-		assert_false(_info.get_node("%DetailsTab").visible)
+		assert_true(_info.has_details(), "Church has targeting details in I08-P03")
+		assert_true(_info.get_node("%DetailsTab").visible)
 		assert_false(_info.has_illustration_outline())
 
 		# Test placed tile inspection (Barracks, damaged 2/3)
@@ -391,8 +391,8 @@ func test_defense_and_fervor_terminology_and_dual_intrinsic_characteristics() ->
 		assert_eq(_info.get_node("%DefenseDetails").text, "")
 		assert_eq(_info.get_node("%AttackDetails").text, "")
 
-		# Switching from Barracks (has details) to Church (no details) automatically returns to Information
-		assert_true(_screen._board.inspect_cell(church_tile.grid_coords))
+		# Switching from Barracks (has details) to House (no details) automatically returns to Information
+		assert_true(_screen._board.inspect_cell(Vector2i(0, 5)))
 		await _settle()
 		assert_eq(_info.get_active_tab(), TileInformation.TAB_INFORMATION)
 		assert_false(_info.get_node("%DetailsTab").visible)
@@ -487,7 +487,9 @@ func _skip_draft() -> void:
 
 func _place(id: StringName, cell: Vector2i, owner: int = 1, orientation: int = 0) -> TileInstance:
 	var tile := TileInstance.new(id, owner, cell, orientation)
-	tile.physical_integrity = _engine.get_tile_definition(id).military_resistance
+	var def: TileDefinition = _engine.get_tile_definition(id)
+	tile.physical_integrity = def.military_resistance
+	tile.religious_loyalty = def.religious_resistance
 	assert_true(_engine._board.place_tile(tile))
 	return tile
 

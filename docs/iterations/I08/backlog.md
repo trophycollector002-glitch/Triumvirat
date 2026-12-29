@@ -8,27 +8,37 @@
 ### I08-P02: Playable Military Confrontation
 - **Scope**: Implement initial confrontation data model and `ConfrontationService`. Configure intrinsic military resistance for all existing tile definitions. Implement persistent physical integrity on `TileInstance`. Implement `barracks` military attack active ability (Power 2, Range 2, Cost 5 Military, Cooldown 2 owner turns, initial turn availability lock). Implement frontier targeting rules (target is opponent-owned, in range/geometry, and orthogonally adjacent to >= 1 allied tile). Implement military damage and permanent destruction (cell cleared to neutral empty, province deactivation, immediate frontier update). Implement minimum safe zero-tile territorial elimination/victory handling. Deliver minimum playable inspection, targeting reticles, deterministic preview, and localized impact feedback.
 - **Deliverables**: Extended `TileDefinition`, `TileInstance`, `BoardState`, `ConfrontationService`, and `MatchController`; updated `TileInspectionPanel`, `BoardView`, and `MatchScreen`; refreshed Windows playtest executable at `build/windows/Triumvirat.exe`.
-- **Status**: **Completed**.
+- **Status**: **Completed and approved by Product Owner**.
 
 ### I08-P02-F01: Military Confrontation Corrective Validation
 - **Scope**: Correct functional, architectural, and validation deficiencies identified during I08-P02 review. Enforce initial offensive delay on construction turn and strict owner-turn cooldown counting. Explicitly represent territorial victory in authoritative match state and `VictoryModal` (remove temporary mapping to GOLD). Stabilize `_match_generation` and introduce `_board_revision` for stale-command protection. Ensure atomic state commitment before notifying presentation subscribers with detached event data under reentrancy lock. Unify preview and execution calculation into `ConfrontationService.calculate_offensive_resolution`. Complete hover preview card and minimum confrontation feedback. Enforce strict scope control removing premature religious ability from `church.tres`. Implement comprehensive regression suite in `tests/test_confrontation_engine.gd` (14 tests) and verify mandatory 13-step public-command integration scenario in `simulate_i08_military.gd`.
 - **Deliverables**: Hardened `MatchController`, `ConfrontationService`, `BoardView`, and `VictoryModal`; automated regression suite (`tests/test_confrontation_engine.gd`); corrected simulation script (`simulate_i08_military.gd`); refreshed Windows playtest executable at `build/windows/Triumvirat.exe`.
-- **Status**: **Completed and validated**.
+- **Status**: **Completed and approved by Product Owner**.
 
 ### I08-P02-F02: Contextual Tile Card Redesign and Fixed HUD Layout
 - **Scope**: Share a compact graphical tile card across standard draft, merchant acquisition, reserve/construction, and placed inspection. Use two views, Information and Details, with a persistent contextual action. Show geometry through the board's green/red outline colors and orientation through icons. Distinguish acquisition and construction prices, effective production, integrity, and offensive readiness.
 - **Deliverables**: Shared `TileInformation`, compact reserve grid and fixed footer, updated acquisition surfaces, French/English regression and layout coverage, and the standalone Windows candidate.
-- **Status**: **Completed and validated**.
+- **Status**: **Completed and approved by Product Owner**.
 
 ### I08-P02-F03: Defense and Fervor Terminology
 - **Scope**: Apply final Product Owner terminology and presentation adjustments following visual acceptance of I08-P02-F02. Adopt approved player-facing terminology: Defense (*Défense*) for military resistance, Fervor (*Ferveur*) for religious resistance. Display both intrinsic characteristics using identical compact graphical structure (Defense: red shield icon + numeric value; Fervor: violet shield icon + numeric value) across all tile card contexts (standard draft, merchant acquisition, reserve/construction, placed inspection, and Details tab). Read authoritative D183 data from `TileDefinition`. Preserve card dimensions and fixed HUD layout.
 - **Deliverables**: Updated `TileInformation` and translations; dedicated terminology and dual-characteristic regression tests (`tests/test_compact_layout_and_inspection.gd`); refreshed Windows playtest executable at `build/windows/Triumvirat.exe`.
-- **Status**: **Completed and validated** (Ready for `I08-P03`).
+- **Status**: **Completed and approved by Product Owner**.
+
+### I08-P02-F04: Unified Defense and Fervor Gauges and Non-Redundant Details
+- **Scope**: Display dual horizontal gauges (red Defense and violet Fervor) for placed tiles on separate rows. Display compact numeric intrinsic values for unplaced tiles. Eliminate redundant statistics from Details tab and automatically hide Details tab when no complementary information exists.
+- **Deliverables**: Updated `TileInformation`, bilingual translations, expanded test coverage, Full HD captures, refreshed Windows playtest executable.
+- **Status**: **Completed and approved by Product Owner**.
+
+### I08-P02-F05: Segmented Defensive Gauges and Localized Compatibility Outline
+- **Scope**: Represent Defense and Fervor using individual rectangular segments across all tile information contexts (1 rectangle = 1 point; total = max capacity, filled = remaining, empty outlined = lost points). Ensure consistent segment dimensions and spacing. Restrict green/red placement compatibility outlines exclusively to the tile illustration, preserving neutral borders on information cards and displaying no outline on placed inspection. Remove permanent numeric values from Information view and provide exact values via localized tooltips.
+- **Deliverables**: Updated `TileInformation`, bilingual translations, expanded test coverage (`test_compact_layout_and_inspection.gd`, `test_acquisition_modals.gd`, `test_economy_interface_and_inspection.gd`), Full HD captures, refreshed Windows playtest executable.
+- **Status**: **Completed and approved by Product Owner**.
 
 ### I08-P03: Playable Religious Confrontation
 - **Scope**: Implement persistent religious loyalty on `TileInstance`. Configure intrinsic religious resistance for all existing definitions. Implement `church` religious influence active ability (Power 2, Range 2, Cost 8 Faith, Cooldown 3 owner turns, initial turn availability lock). Implement religious weakening and conversion upon reaching zero loyalty. Implement full conversion state preservation (identity, coordinates, orientation, resistance, production cycle progress, natural recovery progress; physical integrity clamped; religious loyalty fully restored to new max). Implement one-turn active ability delay on converted tiles. Recalculate province control and production eligibility immediately. Complete full territorial elimination and sudden-death territorial victory integration. Deliver minimum playable religious visual feedback.
 - **Deliverables**: Extended `ConfrontationService`, `MatchController`, and `BoardState`; updated inspection and targeting UI; dedicated regression suite (`tests/test_religious_confrontation.gd`); refreshed Windows playtest executable at `build/windows/Triumvirat.exe`.
-- **Status**: Planned.
+- **Status**: **Completed and validated**.
 
 ### I08-ART01: Watchtower Pixel-Art Tile Asset
 - **Scope**: Produce canonical 128 × 128 pixel-art illustration for `watchtower` (*Tour de garde*) following artistic direction (D008, medieval stone battlement, 4 Grass edges). Validate with `tools/assets/validate_assets.py`.

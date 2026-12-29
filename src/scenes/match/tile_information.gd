@@ -118,7 +118,8 @@ func show_tile(definition: TileDefinition, orientation: int = 0, can_rotate: boo
 
 func show_inspected_tile(tile: TileInstance, definition: TileDefinition, condition_met: bool,
 		owner_key: String, owner_color: Color, is_owned: bool, can_act: bool,
-		player_military: int, province_key: StringName, initial_delay: bool) -> void:
+		player_military: int, province_key: StringName, initial_delay: bool,
+		player_faith: int = -1) -> void:
 	_context = Context.PLACED
 	_definition = definition
 	_tile = tile
@@ -130,6 +131,7 @@ func show_inspected_tile(tile: TileInstance, definition: TileDefinition, conditi
 	_is_owned = is_owned
 	_can_act = can_act
 	_military = player_military
+	_faith = player_faith
 	_initial_delay = initial_delay
 	_compatibility = null
 	_update_selection([_context, definition.id, tile.grid_coords, tile.owner_id, tile.placement_sequence])
@@ -219,7 +221,7 @@ static func show_compatibility(target: Control, placeable: bool) -> void:
 func has_details() -> bool:
 	if _definition == null:
 		return false
-	var has_targeting: bool = (_definition.has_offensive_ability and _definition.offensive_pillar == ResourceType.Type.MILITARY)
+	var has_targeting: bool = _definition.has_offensive_ability
 	var has_conditional_road: bool = _definition.requires_road_connection
 	var has_merchant_rules: bool = _definition.is_merchant
 	return has_targeting or has_conditional_road or has_merchant_rules
@@ -365,7 +367,7 @@ func _update_defense() -> void:
 
 	if _tile != null:
 		_current_defense = _tile.physical_integrity
-		_current_fervor = _max_fervor
+		_current_fervor = _tile.religious_loyalty
 	else:
 		_current_defense = _max_defense
 		_current_fervor = _max_fervor
@@ -405,18 +407,25 @@ func _update_defense() -> void:
 
 func _update_offense() -> void:
 	var def := _definition
-	var military_attack: bool = def.has_offensive_ability and def.offensive_pillar == ResourceType.Type.MILITARY
-	%Offense.visible = military_attack
-	%Targeting.visible = military_attack
+	var has_attack: bool = def.has_offensive_ability
+	%Offense.visible = has_attack
+	%Targeting.visible = has_attack
 	%AttackDetails.visible = false
-	%AttackButton.visible = military_attack and _tile != null and _is_owned and _can_act
-	if not military_attack:
+	%AttackButton.visible = has_attack and _tile != null and _is_owned and _can_act
+	if not has_attack:
 		return
+
+	var is_faith: bool = (def.offensive_pillar == ResourceType.Type.FAITH)
+	var cost: int = def.offensive_cost_faith if is_faith else def.offensive_cost_military
 
 	%PowerStat.text = str(def.offensive_power)
 	%RangeStat.text = str(def.offensive_range)
 	%CooldownStat.text = str(def.offensive_cooldown_turns)
-	%ActivationStat.text = str(def.offensive_cost_military)
+	%ActivationStat.text = str(cost)
+	%ActivationIcon.texture = _resource_icon(def.offensive_pillar)
+	%ActivationIcon.modulate = _RELIGIOUS if is_faith else _MILITARY
+	%ActivationIcon.tooltip_text = tr(&"CARD_ATTACK_COST_FAITH_TOOLTIP" if is_faith else &"CARD_ATTACK_COST_TOOLTIP")
+
 	%PowerCaption.text = tr(&"CARD_POWER")
 	%RangeCaption.text = tr(&"CARD_RANGE")
 	%CooldownCaption.text = tr(&"CARD_COOLDOWN")
@@ -424,7 +433,6 @@ func _update_offense() -> void:
 	%PowerIcon.tooltip_text = %PowerCaption.text
 	%RangeIcon.tooltip_text = tr(&"CARD_RANGE_TOOLTIP")
 	%CooldownIcon.tooltip_text = tr(&"CARD_COOLDOWN_TOOLTIP")
-	%ActivationIcon.tooltip_text = tr(&"CARD_ATTACK_COST_TOOLTIP")
 	%TargetingDetails.text = tr(&"CARD_TARGETING_DETAILS")
 	%RangeDiagram.queue_redraw()
 
@@ -437,7 +445,9 @@ func _update_offense() -> void:
 			status = tr(&"STATUS_ABILITY_LOCKED")
 		elif _tile.offensive_cooldown_turns > 0:
 			status = tr(&"CARD_COOLDOWN_LEFT").format({"turns": _tile.offensive_cooldown_turns})
-		elif _military >= 0 and _military < def.offensive_cost_military:
+		elif is_faith and _faith >= 0 and _faith < cost:
+			status = tr(&"STATUS_INSUFFICIENT_FAITH")
+		elif not is_faith and _military >= 0 and _military < cost:
 			status = tr(&"STATUS_INSUFFICIENT_MILITARY")
 		elif _is_owned and not _can_act:
 			status = tr(&"CARD_ACTION_PHASE_ONLY")
@@ -452,7 +462,8 @@ func _update_offense() -> void:
 	%AttackDetails.text = ""
 	%AttackDetails.hide()
 
-	%AttackButton.text = tr(&"CARD_ATTACK_ACTION").format({"cost": def.offensive_cost_military})
+	var action_key: StringName = &"CARD_CONVERT_ACTION" if is_faith else &"CARD_ATTACK_ACTION"
+	%AttackButton.text = tr(action_key).format({"cost": cost})
 	%AttackButton.disabled = not ready
 
 
@@ -467,9 +478,9 @@ func _update_details() -> void:
 		return
 
 	var def := _definition
-	var is_military_attack: bool = def.has_offensive_ability and def.offensive_pillar == ResourceType.Type.MILITARY
-	%Targeting.visible = is_military_attack
-	if is_military_attack:
+	var has_targeting: bool = def.has_offensive_ability
+	%Targeting.visible = has_targeting
+	if has_targeting:
 		%TargetingDetails.text = tr(&"CARD_TARGETING_DETAILS")
 		%RangeDiagram.queue_redraw()
 
@@ -611,8 +622,10 @@ func _draw_range() -> void:
 	var step: float = diagram.size.x / (2 * radius + 1)
 	var gap: float = minf(1.0, step * 0.2)
 	var center: Vector2 = diagram.size / 2.0
+	var is_faith: bool = (_definition.offensive_pillar == ResourceType.Type.FAITH)
+	var outer_color: Color = Color("#5a2e72") if is_faith else Color("#7d4740")
 	for y: int in range(-radius, radius + 1):
 		for x: int in range(-(radius - absi(y)), radius - absi(y) + 1):
-			var color: Color = Color("#d8bc85") if x == 0 and y == 0 else Color("#7d4740")
+			var color: Color = Color("#d8bc85") if x == 0 and y == 0 else outer_color
 			var position: Vector2 = center + Vector2(x - 0.5, y - 0.5) * step
 			diagram.draw_rect(Rect2(position, Vector2.ONE * (step - gap)), color)

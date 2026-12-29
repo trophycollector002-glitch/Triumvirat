@@ -495,39 +495,78 @@ func try_activate_offensive_ability(
 	if not res.get("is_valid", false):
 		return false
 
+	var pillar: int = res.get("pillar", ResourceType.Type.MILITARY)
 	var cost_mil: int = res.get("cost_military", 0)
-	if player.military < cost_mil:
+	var cost_faith: int = res.get("cost_faith", 0)
+
+	if pillar == ResourceType.Type.MILITARY and player.military < cost_mil:
+		return false
+	elif pillar == ResourceType.Type.FAITH and player.faith < cost_faith:
 		return false
 
 	# 1. Authoritative state mutations committed FIRST (Section 5)
-	player.military -= cost_mil
+	if pillar == ResourceType.Type.MILITARY:
+		player.military -= cost_mil
+	elif pillar == ResourceType.Type.FAITH:
+		player.faith -= cost_faith
 
 	var source_tile: TileInstance = _board.get_tile(source_coords)
 	if source_tile != null:
 		var def: TileDefinition = _catalog.get_definition(source_tile.definition_id)
 		source_tile.offensive_cooldown_turns = def.offensive_cooldown_turns if def != null else 2
 
-	var is_destroyed: bool = (res.get("outcome", "") == "destruction")
+	var outcome: String = res.get("outcome", "")
+	var is_destroyed: bool = (outcome == "destruction")
+	var is_converted: bool = (outcome == "conversion")
+
 	if is_destroyed:
 		_board.remove_tile(target_coords)
+		_recalculate_territory_and_provinces_after_mutation(target_coords)
+		_check_territorial_elimination()
+	elif is_converted:
+		var prev_owner_id: int = res.get("target_owner_id", 0)
+		_board.transfer_tile_ownership(target_coords, player_id)
+		var target_tile: TileInstance = _board.get_tile(target_coords)
+		if target_tile != null:
+			var target_gauges := ConfrontationService.calculate_effective_max_gauges(_board, target_coords, _catalog)
+			target_tile.religious_loyalty = target_gauges.max_loyalty
+			target_tile.physical_integrity = mini(target_tile.physical_integrity, target_gauges.max_physical)
+			var target_def: TileDefinition = _catalog.get_definition(target_tile.definition_id)
+			if target_def != null and target_def.has_offensive_ability:
+				target_tile.has_initial_attack_delay = true
+				target_tile.offensive_cooldown_turns = 1
+				target_tile.is_active_ability_locked = true
+			if target_def != null and target_def.is_merchant:
+				target_tile.purchase_allowance = 0
+				target_tile.merchant_offers.clear()
 		_recalculate_territory_and_provinces_after_mutation(target_coords)
 		_check_territorial_elimination()
 	else:
 		var target_tile: TileInstance = _board.get_tile(target_coords)
 		if target_tile != null:
-			target_tile.physical_integrity = res.get("post_gauge", 0)
+			if pillar == ResourceType.Type.MILITARY:
+				target_tile.physical_integrity = res.get("post_gauge", 0)
+			elif pillar == ResourceType.Type.FAITH:
+				target_tile.religious_loyalty = res.get("post_gauge", 0)
 
 	_board_revision += 1
 
 	# 2. Presentation notifications published under reentrancy lock (_notifying = true) (Section 5)
 	_notifying = true
-	tile_attacked.emit(source_coords, target_coords, ResourceType.Type.MILITARY, res.get("actual_damage", 0), res)
+	tile_attacked.emit(source_coords, target_coords, pillar, res.get("actual_damage", 0), res)
 	if is_destroyed:
 		tile_destroyed.emit(
 			target_coords,
 			res.get("target_owner_id", 0),
 			res.get("target_definition_id", &""),
 			res.get("target_orientation", 0)
+		)
+	elif is_converted:
+		tile_converted.emit(
+			target_coords,
+			res.get("target_owner_id", 0),
+			player_id,
+			res.get("target_definition_id", &"")
 		)
 	state_changed.emit()
 	_notifying = false

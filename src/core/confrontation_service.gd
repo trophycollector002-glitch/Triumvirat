@@ -88,11 +88,13 @@ static func calculate_offensive_resolution(
 	var result := {
 		"is_valid": false,
 		"failure_reason": "",
+		"pillar": ResourceType.Type.MILITARY,
 		"cost_military": 0,
 		"cost_faith": 0,
 		"current_gauge": 0,
 		"max_gauge": 0,
 		"post_gauge": 0,
+		"post_conversion_gauge": 0,
 		"actual_damage": 0,
 		"outcome": "", # "damage" | "destruction" | "weakening" | "conversion"
 		"target_definition_id": &"",
@@ -112,9 +114,8 @@ static func calculate_offensive_resolution(
 		result.failure_reason = "Source tile has no offensive ability"
 		return result
 
-	# Scope control for I08-P02: only military attacks are permitted (D181, Section 8)
-	if def.offensive_pillar != ResourceType.Type.MILITARY:
-		result.failure_reason = "Only military offensive abilities are enabled in I08-P02"
+	if def.offensive_pillar != ResourceType.Type.MILITARY and def.offensive_pillar != ResourceType.Type.FAITH:
+		result.failure_reason = "Unsupported offensive pillar"
 		return result
 
 	if source_tile.offensive_cooldown_turns > 0 or source_tile.is_active_ability_locked:
@@ -126,24 +127,39 @@ static func calculate_offensive_resolution(
 		return result
 
 	var target_tile: TileInstance = board.get_tile(target_coords)
+	var target_def: TileDefinition = catalog.get_definition(target_tile.definition_id)
 	var gauges: Dictionary = calculate_effective_max_gauges(board, target_coords, catalog)
 
 	result.is_valid = true
+	result.pillar = def.offensive_pillar
 	result.cost_military = def.offensive_cost_military
 	result.cost_faith = def.offensive_cost_faith
 	result.target_definition_id = target_tile.definition_id
 	result.target_orientation = target_tile.orientation
 	result.target_owner_id = target_tile.owner_id
 
-	result.current_gauge = target_tile.physical_integrity
-	result.max_gauge = gauges.max_physical
-	result.post_gauge = maxi(0, target_tile.physical_integrity - def.offensive_power)
-	result.actual_damage = target_tile.physical_integrity - result.post_gauge
+	if def.offensive_pillar == ResourceType.Type.MILITARY:
+		result.current_gauge = target_tile.physical_integrity
+		result.max_gauge = gauges.max_physical
+		result.post_gauge = maxi(0, target_tile.physical_integrity - def.offensive_power)
+		result.actual_damage = target_tile.physical_integrity - result.post_gauge
 
-	if result.post_gauge == 0:
-		result.outcome = "destruction"
-	else:
-		result.outcome = "damage"
+		if result.post_gauge == 0:
+			result.outcome = "destruction"
+		else:
+			result.outcome = "damage"
+	elif def.offensive_pillar == ResourceType.Type.FAITH:
+		result.current_gauge = target_tile.religious_loyalty
+		result.max_gauge = gauges.max_loyalty
+		result.post_gauge = maxi(0, target_tile.religious_loyalty - def.offensive_power)
+		result.actual_damage = target_tile.religious_loyalty - result.post_gauge
+
+		if result.post_gauge == 0:
+			result.outcome = "conversion"
+			var intrinsic_rel: int = target_def.religious_resistance if target_def != null else 1
+			result.post_conversion_gauge = intrinsic_rel
+		else:
+			result.outcome = "weakening"
 
 	return result
 

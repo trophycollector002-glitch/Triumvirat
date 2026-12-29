@@ -117,6 +117,7 @@ func bind_match(match_engine: MatchController) -> void:
 		_match.state_changed.connect(_queue_refresh)
 		_match.tile_attacked.connect(_on_tile_attacked)
 		_match.tile_destroyed.connect(_on_tile_destroyed)
+		_match.tile_converted.connect(_on_tile_converted)
 	_queue_refresh()
 
 
@@ -410,17 +411,30 @@ func confirm_offensive_target(viewport_position: Vector2) -> bool:
 	return ok
 
 
-func _on_tile_attacked(source_coords: Vector2i, target_coords: Vector2i, _pillar: int, damage: int, attack_data: Dictionary = {}) -> void:
-	var cost: int = attack_data.get("cost_military", 5)
-	show_resource_pop(source_coords, -cost, 0.60, _MATCH_THEME, ResourceType.Type.MILITARY)
-	show_resource_pop(target_coords, -damage, 0.60, _MATCH_THEME, ResourceType.Type.MILITARY, Vector2(0, -18))
-	_impact_flash_cells[target_coords] = 0.35
+func _on_tile_attacked(source_coords: Vector2i, target_coords: Vector2i, pillar: int, damage: int, attack_data: Dictionary = {}) -> void:
+	if pillar == ResourceType.Type.FAITH:
+		var cost: int = attack_data.get("cost_faith", 8)
+		show_resource_pop(source_coords, -cost, 0.60, _MATCH_THEME, ResourceType.Type.FAITH)
+		show_resource_pop(target_coords, -damage, 0.60, _MATCH_THEME, ResourceType.Type.FAITH, Vector2(0, -18))
+		_impact_flash_cells[target_coords] = 0.40
+	else:
+		var cost: int = attack_data.get("cost_military", 5)
+		show_resource_pop(source_coords, -cost, 0.60, _MATCH_THEME, ResourceType.Type.MILITARY)
+		show_resource_pop(target_coords, -damage, 0.60, _MATCH_THEME, ResourceType.Type.MILITARY, Vector2(0, -18))
+		_impact_flash_cells[target_coords] = 0.35
 	queue_redraw()
 
 
 func _on_tile_destroyed(coords: Vector2i, _previous_owner_id: int, _definition_id: StringName, _orientation: int = 0) -> void:
 	if _inspected_cell == coords:
 		clear_inspection()
+	queue_redraw()
+
+
+func _on_tile_converted(coords: Vector2i, _previous_owner_id: int, _new_owner_id: int, _definition_id: StringName) -> void:
+	if _inspected_cell == coords:
+		clear_inspection()
+	_impact_flash_cells[coords] = 0.50
 	queue_redraw()
 
 
@@ -498,22 +512,49 @@ func _show_offensive_preview_card(preview: Dictionary) -> void:
 	var target_def: TileDefinition = _match.get_tile_definition(def_id) if _match != null else null
 	var target_name: String = target_def.display_name if target_def != null else String(def_id)
 	var owner_id: int = preview.get("target_owner_id", 0)
+	var pillar: int = preview.get("pillar", ResourceType.Type.MILITARY)
+	var outcome: String = preview.get("outcome", "")
 
 	_preview_title_label.text = tr(&"PREVIEW_TARGET_TITLE").format({"name": target_name, "player": owner_id})
-	_preview_details_label.text = tr(&"PREVIEW_INTEGRITY").format({
-		"current": preview.get("current_gauge", 0),
-		"max": preview.get("max_gauge", 0),
-		"post": preview.get("post_gauge", 0),
-		"damage": preview.get("actual_damage", 0)
-	})
-	_preview_cost_label.text = tr(&"PREVIEW_COST").format({"cost": preview.get("cost_military", 5)})
 
-	if preview.get("outcome", "") == "destruction":
-		_preview_outcome_label.text = tr(&"OUTCOME_DESTRUCTION")
-		_preview_outcome_label.modulate = Color("#ff6b6b")
+	var surface := _offensive_preview_card.get_theme_stylebox(&"panel") as StyleBoxFlat
+	if pillar == ResourceType.Type.FAITH:
+		if surface != null:
+			surface.border_color = Color("#c384f5")
+		_preview_details_label.text = tr(&"PREVIEW_FERVOR").format({
+			"current": preview.get("current_gauge", 0),
+			"max": preview.get("max_gauge", 0),
+			"post": preview.get("post_gauge", 0),
+			"loss": preview.get("actual_damage", 0)
+		})
+		_preview_cost_label.text = tr(&"PREVIEW_COST_FAITH").format({"cost": preview.get("cost_faith", 8)})
+		_preview_cost_label.modulate = Color("#c384f5")
+
+		if outcome == "conversion":
+			var post_conv: int = preview.get("post_conversion_gauge", target_def.religious_resistance if target_def != null else 1)
+			_preview_outcome_label.text = tr(&"OUTCOME_CONVERSION").format({"post_conv": post_conv})
+			_preview_outcome_label.modulate = Color("#c384f5")
+		else:
+			_preview_outcome_label.text = tr(&"OUTCOME_WEAKENING").format({"loss": preview.get("actual_damage", 0)})
+			_preview_outcome_label.modulate = Color("#d8b4f8")
 	else:
-		_preview_outcome_label.text = tr(&"OUTCOME_DAMAGE").format({"loss": preview.get("actual_damage", 0)})
-		_preview_outcome_label.modulate = Color("#ffa94d")
+		if surface != null:
+			surface.border_color = Color("#e05252")
+		_preview_details_label.text = tr(&"PREVIEW_INTEGRITY").format({
+			"current": preview.get("current_gauge", 0),
+			"max": preview.get("max_gauge", 0),
+			"post": preview.get("post_gauge", 0),
+			"damage": preview.get("actual_damage", 0)
+		})
+		_preview_cost_label.text = tr(&"PREVIEW_COST").format({"cost": preview.get("cost_military", 5)})
+		_preview_cost_label.modulate = Color("#e05252")
+
+		if outcome == "destruction":
+			_preview_outcome_label.text = tr(&"OUTCOME_DESTRUCTION")
+			_preview_outcome_label.modulate = Color("#ff6b6b")
+		else:
+			_preview_outcome_label.text = tr(&"OUTCOME_DAMAGE").format({"loss": preview.get("actual_damage", 0)})
+			_preview_outcome_label.modulate = Color("#ffa94d")
 
 	_reposition_offensive_preview_card()
 	_offensive_preview_card.show()
@@ -1002,6 +1043,15 @@ func _draw_offensive_targeting() -> void:
 	if _match == null or _offensive_source_cell == NO_CELL:
 		return
 
+	var source_tile: TileInstance = _match._board.get_tile(_offensive_source_cell)
+	var source_def: TileDefinition = _match.get_tile_definition(source_tile.definition_id) if source_tile != null else null
+	var is_faith: bool = (source_def != null and source_def.offensive_pillar == ResourceType.Type.FAITH)
+
+	var range_tint: Color = Color(0.7, 0.3, 0.9, 0.12) if is_faith else Color(0.8, 0.2, 0.2, 0.1)
+	var reticle_color: Color = Color(0.8, 0.4, 0.95, 0.85) if is_faith else Color(0.9, 0.3, 0.3, 0.8)
+	var hover_color: Color = Color(0.95, 0.6, 1.0, 1.0) if is_faith else Color(1.0, 0.5, 0.5, 1.0)
+	var hover_box: Color = Color(0.8, 0.4, 0.95, 0.35) if is_faith else Color(0.9, 0.3, 0.3, 0.3)
+
 	var size: Vector2i = _match.get_board_size()
 
 	# Draw range tint
@@ -1011,17 +1061,16 @@ func _draw_offensive_targeting() -> void:
 			var dist := absi(_offensive_source_cell.x - cell.x) + absi(_offensive_source_cell.y - cell.y)
 			if dist <= _offensive_range:
 				var rect := _cell_rect(cell)
-				draw_rect(rect, Color(0.8, 0.2, 0.2, 0.1)) # Subtle red tint for military range
+				draw_rect(rect, range_tint)
 
 	# Draw valid target reticles
 	for cell: Vector2i in _offensive_valid_targets:
 		var rect := _cell_rect(cell)
 		var center := rect.get_center()
-		# Simple reticle
-		var c := Color(0.9, 0.3, 0.3, 0.8)
+		var c := reticle_color
 		if cell == _offensive_hover_cell:
-			c = Color(1.0, 0.5, 0.5, 1.0)
-			draw_rect(rect.grow(-4), Color(0.9, 0.3, 0.3, 0.3), false, 4.0)
+			c = hover_color
+			draw_rect(rect.grow(-4), hover_box, false, 4.0)
 
 		# Draw crosshair
 		var cross_size: float = 24.0
@@ -1051,8 +1100,24 @@ func _draw_damage_indicators(cell: Vector2i, tile: TileInstance) -> void:
 		var fill_rect := Rect2(rect.position.x + margin, bar_y, fill_w, bar_h)
 		draw_rect(fill_rect, Color(0.8, 0.2, 0.2, 0.9))
 
-		# Optional: Draw cracks overlay (D200) - For now just a subtle tint or border on the tile itself
 		draw_rect(rect, Color(0.5, 0.1, 0.1, 0.2), true)
+
+	if tile.religious_loyalty < gauges.max_loyalty:
+		# Draw discrete violet fervor gauge at the top of the cell (I08-P03)
+		var rect := _cell_rect(cell)
+		var bar_h: float = 6.0
+		var margin: float = 8.0
+		var bar_w: float = rect.size.x - 2 * margin
+		var bar_y: float = rect.position.y + margin
+
+		var bg_rect := Rect2(rect.position.x + margin, bar_y, bar_w, bar_h)
+		draw_rect(bg_rect, Color(0.08, 0.05, 0.12, 0.8))
+
+		var fill_w: float = bar_w * (float(tile.religious_loyalty) / float(gauges.max_loyalty))
+		var fill_rect := Rect2(rect.position.x + margin, bar_y, fill_w, bar_h)
+		draw_rect(fill_rect, Color(0.76, 0.52, 0.96, 0.9))
+
+		draw_rect(rect, Color(0.6, 0.2, 0.8, 0.15), true)
 
 
 func _draw_board(states: Dictionary, colors: Array[Color], p: float) -> void:
